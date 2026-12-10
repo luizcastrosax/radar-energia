@@ -93,6 +93,8 @@ window.CUSTOS = (() => {
       <tbody>${t.map(l => `<tr style="border-top:1px solid var(--line)"><td style="padding:7px 0">${e(l.faixa)} <small style="color:var(--mute)">· ${l.marg}%</small></td><td style="text-align:right;color:var(--mute)">${rs(l.custo)}</td><td style="text-align:right"><b>${isFinite(l.venda) ? rs(l.venda) : '—'}</b></td></tr>`).join('')}</tbody></table>
       <p class="lead" style="font-size:12px;margin:8px 0 0">Preço calculado no menor número de cada faixa (o pior caso). Dentro da faixa, quanto maior o pedido, maior o lucro. O % é a margem da faixa. Preços na fábrica: <b>frete de entrega à parte</b>, conforme o pedido. Silk e bordado têm tela/matriz por pedido, por isso ficam caros em poucas peças.</p>`;
   }
+  // o que o vendedor pode ver (sem custos): faixa, menor quantidade e preço sugerido
+  const tabelaPublica = d => tabelaPrecos(d).map(l => ({ faixa: l.faixa, de: l.de, venda: isFinite(l.venda) ? Math.round(l.venda * 100) / 100 : null }));
   function tabelaTexto(nome, d) {
     return `*${nome}* · T-Shirt Horizontal\nPreço por peça conforme a quantidade:\n` + tabelaPrecos(d).map(l => `• ${l.faixa} peças: ${isFinite(l.venda) ? rs(l.venda) : 'sob consulta'}`).join('\n') + '\n_Frete de entrega à parte._';
   }
@@ -114,7 +116,7 @@ window.CUSTOS = (() => {
         const pend = lerLocal();  // peças guardadas no celular antes de a tabela existir: sobem para o banco
         if (pend.length) {
           for (const p of pend) if (!r.data.some(x => x.nome.trim().toLowerCase() === p.nome.trim().toLowerCase())) {
-            const ins = await sb.from('hz_pecas').insert({ nome: p.nome, dados: p.dados, custo: p.custo, venda: p.venda, historico: p.historico || [] }).select('id,nome,dados,custo,venda,historico,atualizado_em').single();
+            const ins = await sb.from('hz_pecas').insert({ nome: p.nome, dados: p.dados, custo: p.custo, venda: p.venda, historico: p.historico || [], tabela: tabelaPublica(p.dados) }).select('id,nome,dados,custo,venda,historico,atualizado_em').single();
             if (!ins.error) r.data.push(ins.data);
           }
           gravarLocal([]); r.data.sort((a, b) => a.nome.localeCompare(b.nome));
@@ -128,7 +130,7 @@ window.CUSTOS = (() => {
           else { if (l.some(x => x.nome.trim().toLowerCase() === p.nome.trim().toLowerCase())) throw new Error('Já existe uma peça com esse nome.'); p = { ...p, id: 'L' + Date.now(), atualizado_em: agora }; l.push(p); }
           gravarLocal(l); return p.id;
         }
-        const campos = { nome: p.nome, dados: p.dados, custo: p.custo, venda: p.venda, historico: p.historico };
+        const campos = { nome: p.nome, dados: p.dados, custo: p.custo, venda: p.venda, historico: p.historico, tabela: tabelaPublica(p.dados) };
         const r = p.id ? await sb.from('hz_pecas').update(campos).eq('id', p.id).select('id').single() : await sb.from('hz_pecas').insert(campos).select('id').single();
         if (r.error) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Já existe uma peça com esse nome.' : r.error.message);
         return r.data.id;

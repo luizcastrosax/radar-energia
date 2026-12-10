@@ -83,6 +83,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .vercomo{position:sticky;top:0;z-index:40;background:var(--gold);color:#0a1036;text-align:center;font-weight:800;font-size:13px;padding:8px}.vercomo button{min-height:30px;padding:4px 10px;margin-left:8px;background:#0a1036;color:#fff;font-size:12px}
 .switch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}.switch input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--gold)}
 .hero{text-align:center;margin:4px 0 10px}.hero img{width:min(220px,58vw);border-radius:24px;box-shadow:0 10px 40px #1f4fd655}
+.chat{background:#050c3a;border:1px solid var(--line);border-radius:14px;padding:10px;max-height:58vh;min-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.cvb{max-width:86%;padding:8px 11px;border-radius:14px;font-size:14.5px;line-height:1.4;word-wrap:break-word}
+.cvb.eu{align-self:flex-end;background:#2a2508;border:1px solid #6b5a1a;border-bottom-right-radius:4px}.cvb.ele{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.cvq{font-size:11px;color:var(--mute);margin-bottom:3px;font-weight:600}.cvcard small{display:block;color:var(--mute);margin-top:4px}.cvcard details{margin-top:4px}
+.cvit{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-top:1px solid var(--line);padding:4px 0}.cvit span:last-child{white-space:nowrap}
+.chatbox{display:flex;gap:8px;align-items:flex-end}.chatbox textarea{flex:1;min-height:46px;margin:0}.chatbox button{flex:none}
 </style>
 </head>
 <body>
@@ -93,7 +99,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <button data-r="buscar"><span>🔎</span>Buscar</button>
   <button data-r="licitacoes"><span>🏛️</span>Licitações<b class="badge" id="bLic" hidden></b></button>
   <button data-r="secretaria"><span>🤖</span>Secretária</button>
-  <button data-r="crm"><span>📋</span>CRM</button>
+  <button data-r="crm"><span>📋</span>CRM<b class="badge" id="bCrm" hidden></b></button>
   <button data-r="orcamentos"><span>🧾</span>Orçamentos<b class="badge" id="bPed" hidden></b></button>
   <button data-r="treinamento"><span>🎓</span>Treino</button>
   <button data-r="custos"><span>🧮</span>Custos</button>
@@ -110,6 +116,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <script src="jszip.min.js"></script>
 <script src="secretaria.js"></script>
 <script src="treino.js"></script>
+<script src="conversa.js"></script>
 <script>
 'use strict';
 /* ============ base ============ */
@@ -167,6 +174,7 @@ const PRESETS = { vendedor: ['buscar', 'crm', 'orcamentos', 'treinamento'], lici
 const verComo = () => { try { return ME?.papel === 'admin' && sessionStorage.getItem('hz_vercomo') === '1'; } catch (_) { return false; } };
 function pode(r) {
   if (r === 'conta') return true;
+  if (r === 'conversa') return pode('crm');
   if (r === 'admin') return ME?.papel === 'admin' && !verComo();
   if (ME?.papel === 'admin' && !verComo()) return true;
   return (verComo() ? PRESETS.vendedor : (ME?.modulos || [])).includes(r);
@@ -200,6 +208,7 @@ async function iniciar() {
   if (params.has('ref') || params.has('orcamento')) return telaPedidoPublico(params.get('ref'));
   if (params.has('sair')) return telaOptout();
   if (params.has('grade')) return telaGradePublica(params.get('grade'));
+  if (params.has('chat')) return window.CONVERSA.publico(params.get('chat'));
   if (params.has('convite')) { try { localStorage.setItem('hz_convite', params.get('convite')); } catch (_) {} const { data: ss } = await sb.auth.getSession(); if (!ss.session) return telaConvite(params.get('convite')); }
   const erroLink = /error_code=|error=/.test(location.hash);  // link antigo do e-mail, já usado ou vencido
   if (erroLink) history.replaceState(null, '', location.pathname + location.search);
@@ -231,13 +240,17 @@ async function badges() {
   let q = sb.from('hz_pedidos').select('id', { count: 'exact', head: true }).eq('status', 'nova');
   if (ME.papel !== 'admin') q = q.eq('ref', ME.id);
   q.then(r => { const b = $('#bPed'); b.hidden = !r.count; b.textContent = r.count; });
+  if (pode('crm')) window.CONVERSA.atualizarBadge();
 }
+setInterval(() => { if (ME && !document.hidden && $('#bar') && !$('#bar').hidden) badges(); }, 60000);
 function ir(r) { location.hash = r; }
 function rota() {
   let r = (location.hash.slice(1) || 'buscar').split('/')[0];
   if (!pode(r)) r = ['buscar', 'crm', 'orcamentos', 'treinamento'].find(pode) || 'conta';
-  document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r || (b.dataset.r === 'mais' && navNoMais().includes(r))));
+  const rr = r === 'conversa' ? 'crm' : r;
+  document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === rr || (b.dataset.r === 'mais' && navNoMais().includes(rr))));
   window.scrollTo(0, 0);
+  if (r === 'conversa') return window.CONVERSA.tela(Number(location.hash.split('/')[1]));
   ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => b.dataset.r === 'mais' ? menuMais() : ir(b.dataset.r));
@@ -490,13 +503,14 @@ async function telaCRM() {
   app.innerHTML = '<h1>Meu CRM</h1><div class="spin">CARREGANDO…</div>';
   let q = sb.from('hz_leads').select('*').order('updated_at', { ascending: false }).limit(500);
   if (ME.papel !== 'admin') q = q.eq('owner', ME.id);
-  const r = await q; const leads = r.data || [];
+  const [r, novas] = await Promise.all([q, window.CONVERSA.naoLidas().catch(() => ({}))]); const leads = r.data || [];
+  { const t = Object.values(novas).reduce((x, n) => x + n, 0), b = $('#bCrm'); if (b) { b.hidden = !t; b.textContent = t > 99 ? '99+' : t; } }
   const hoje = new Date().toISOString().slice(0, 10);
   const ativo = l => !['fechado', 'perdido'].includes(l.status);
   const filtra = s => leads.filter(l => s === 'ativos' ? ativo(l) : s === 'hoje' ? l.proximo_contato && l.proximo_contato <= hoje && ativo(l) : l.status === s);
   const lista = filtra(crmFiltro);
   const fechado = leads.filter(l => l.status === 'fechado').reduce((a, l) => a + Number(l.valor_pedido || 0), 0);
-  app.innerHTML = `<h1>Meu CRM</h1><p class="lead">${leads.length} contatos${ME.papel === 'admin' ? ' (toda a equipe)' : ''}${fechado ? ' · <b style="color:var(--neon)">' + brl(fechado) + '</b> fechados' : ''}</p>
+  app.innerHTML = `<div id="crmAvisos"></div><h1>Meu CRM</h1><p class="lead">${leads.length} contatos${ME.papel === 'admin' ? ' (toda a equipe)' : ''}${fechado ? ' · <b style="color:var(--neon)">' + brl(fechado) + '</b> fechados' : ''}</p>
   <div class="tabs">${[['ativos','Em andamento'],['hoje','Retornar hoje'], ...STATUS].map(([s, n]) => `<button class="sm ${s === crmFiltro ? '' : 'alt'}" data-f="${s}">${n} (${filtra(s).length})</button>`).join('')}</div>
   <div id="lista">${lista.map(l => `<div class="card" data-id="${l.id}">
     <div class="top"><div><h3>${esc(l.nome)}</h3><div class="rz">${esc([l.segmento, l.municipio && l.municipio + '/' + l.uf].filter(Boolean).join(' · '))}</div></div><span class="tag ${l.status === 'fechado' ? '' : l.status === 'perdido' ? 'r' : 'g'}">${stNome(l.status)}</span></div>
@@ -508,14 +522,15 @@ async function telaCRM() {
     ${l.data_evento ? `<div class="ln"><i>🗓️</i><span>${l.licitacao_id ? 'Proposta até' : 'Entrega/evento em'} ${dataBR(l.data_evento)}</span></div>` : ''}
     ${l.proximo_contato ? `<div class="ln"><i>📅</i><span ${l.proximo_contato <= hoje ? 'style="color:var(--gold);font-weight:700"' : ''}>Retornar em ${dataBR(l.proximo_contato)}</span></div>` : ''}
     ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 140))}</span></div>` : ''}
-    <div class="acts"><button class="sm" data-a="orc">🧾 Enviar orçamento</button>${l.telefone ? '<button class="sm alt" data-a="zap">💬 WhatsApp</button>' : ''}</div>
+    <div class="acts"><button class="sm" data-a="conv">💬 Conversa${novas[l.id] ? ` <b class="badge" style="position:static;margin-left:4px">${novas[l.id]}</b>` : ''}</button><button class="sm" data-a="orc">🧾 Enviar orçamento</button>${l.telefone ? '<button class="sm alt" data-a="zap">📱 WhatsApp</button>' : ''}</div>
     <div class="acts"><button class="sm alt" data-a="grade">📏 ${l.grade_em ? 'Ver grade' : 'Pedir grade'}</button><button class="sm alt" data-a="med">📐 Medidas</button><button class="sm alt" data-a="pix">💠 Pix da entrada</button></div>
     <div class="acts"><button class="sm alt" data-a="ed">Atualizar dados</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve clientes pela busca, leve licitações ou pedidos de orçamento para o CRM.</div>'}</div>`;
   app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { crmFiltro = b.dataset.f; telaCRM(); });
+  window.CONVERSA.cartaoAvisos($('#crmAvisos'), 'Receba um aviso no celular sempre que um cliente responder na conversa.');
   $('#lista').onclick = ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const l = leads.find(x => x.id == b.closest('.card').dataset.id);
-    ({ zap: () => abrirZap(l.telefone, l.nome, l.segmento), orc: () => editorOrcamento(l), grade: () => dialogGrade(l), pix: () => dialogPix(l), med: () => dialogMedidas(l), ed: () => editarLead(l) })[b.dataset.a]();
+    ({ conv: () => ir('conversa/' + l.id), zap: () => abrirZap(l.telefone, l.nome, l.segmento), orc: () => editorOrcamento(l), grade: () => dialogGrade(l), pix: () => dialogPix(l), med: () => dialogMedidas(l), ed: () => editarLead(l) })[b.dataset.a]();
   };
 }
 function editarLead(l) {
@@ -549,35 +564,70 @@ function itensDoLead(l) {
   if (l.produto || l.quantidade) return [{ descricao: l.produto || 'Camisas personalizadas', quantidade: l.quantidade || null, valor_unit: null }];
   return [{ descricao: '', quantidade: null, valor_unit: null }];
 }
-function editorOrcamento(l) {
+// Preço sugerido: peças salvas na aba Custos (o vendedor vê só nome e preço por faixa, nunca o custo)
+let SUGERIDOS = null;
+async function carregarSugeridos() {
+  if (SUGERIDOS) return SUGERIDOS;
+  const r = await sb.rpc('hz_precos_sugeridos');
+  SUGERIDOS = (r.data || []).filter(p => Array.isArray(p.tabela) && p.tabela.length);
+  setTimeout(() => { SUGERIDOS = null; }, 5 * 60000);  // recarrega depois de 5 min (preço pode ter mudado)
+  return SUGERIDOS;
+}
+function precoSugerido(p, q) {
+  const t = [...p.tabela].sort((a, b) => a.de - b.de);
+  const f = t.filter(x => x.de <= Math.max(1, q || 1)).pop() || t[0];
+  return f && f.venda ? { venda: Number(f.venda), faixa: f.faixa } : null;
+}
+async function editorOrcamento(l) {
   const d = $('#dlg');
+  const SUG = await carregarSugeridos().catch(() => []);
   const itens = itensDoLead(l);
   const sub = l.segmento && /Corridas|eventos|Organizadores/i.test(l.segmento) ? 'Fabricação de t-shirts para eventos'
     : l.segmento && /Escola|Faculdade|Órgão|Segurança|Saúde|Constru|Transporte|Supermerc|Restaur|Usina/i.test(l.segmento) ? 'Fabricação de fardamento' : 'Fabricação de camisas personalizadas';
   const linha = (i, k) => `<div class="card" data-k="${k}" style="padding:10px;margin-bottom:8px">
+      ${SUG.length ? `<select class="osp" style="margin-bottom:6px"><option value="">💲 Escolher peça salva (preço sugerido)…</option>${SUG.map(p => `<option value="${p.id}" ${String(i.peca_id) === String(p.id) || (!i.peca_id && (i.descricao || '').trim().toLowerCase() === p.nome.trim().toLowerCase()) ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>` : ''}
       <label style="margin-top:0">Descrição da peça</label><input class="od" value="${esc(i.descricao || i.produto || '')}" placeholder="ex.: camisa dry 3D, gola V, estampa DTF">
       <div class="row"><div><label>Quantidade</label><input class="oq" inputmode="numeric" value="${i.quantidade ?? ''}"></div><div><label>Valor unitário (R$)</label><input class="ov" inputmode="decimal" value="${i.valor_unit != null ? String(i.valor_unit).replace('.', ',') : ''}" placeholder="0,00"></div></div>
+      <div class="osg" style="font-size:13px;margin-top:6px"></div>
       <div class="row" style="margin-top:6px"><span class="ot val" style="flex:1"></span><button type="button" class="back orm" style="color:#ffb4a9;flex:none">Remover</button></div></div>`;
   d.innerHTML = `<h2 style="margin-top:0">Orçamento · ${esc(l.nome)}</h2>
     <label>Título do orçamento</label><input id="osub" value="${esc(sub)}">
     <div id="oit" style="margin-top:10px">${itens.map(linha).join('')}</div>
     <button class="alt sm" id="oadd" style="width:100%">+ Adicionar peça</button>
+    ${SUG.length ? '<p class="lead" style="font-size:12px;margin:6px 0 0">💲 O preço sugerido é referência da gerência. Na dúvida, fale com o administrador antes de fechar abaixo dele.</p>' : ME.papel === 'admin' ? '<p class="lead" style="font-size:12px;margin:6px 0 0">Dica: salve as peças na aba Custos para o vendedor ver o preço sugerido aqui.</p>' : ''}
     <div class="row" style="margin-top:12px"><div><label>Validade (dias)</label><input id="oval" inputmode="numeric" value="${esc(CONFIG.validade_dias || '7')}"></div><div><label>Entrada (%)</label><input id="oent" inputmode="numeric" value="${esc(CONFIG.entrada_pct || '50')}"></div></div>
     <label>Condições (saem no PDF)</label><textarea id="ocond" style="min-height:80px">${esc(CONFIG.condicoes || '')}</textarea>
     <div class="stat" style="margin-top:12px"><div><b id="opc">0</b><span>peças</span></div><div><b id="otot">R$ 0,00</b><span>total</span></div></div>
     <div class="msg" id="msg"></div>
     <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="og">📄 Gerar PDF</button></div>`;
   d.showModal();
-  const ler = () => [...d.querySelectorAll('#oit .card')].map(c => ({ descricao: c.querySelector('.od').value.trim(), quantidade: Number(c.querySelector('.oq').value.replace(/\D/g, '')) || null, valor_unit: dinheiro(c.querySelector('.ov').value) }));
+  const pecaDo = c => SUG.find(p => String(p.id) === c.querySelector('.osp')?.value);
+  const ler = () => [...d.querySelectorAll('#oit .card')].map(c => {
+    const it = { descricao: c.querySelector('.od').value.trim(), quantidade: Number(c.querySelector('.oq').value.replace(/\D/g, '')) || null, valor_unit: dinheiro(c.querySelector('.ov').value) };
+    const p = pecaDo(c), sg = p && precoSugerido(p, it.quantidade);
+    if (p) it.peca_id = p.id;
+    if (sg) it.sugerido = Math.round(sg.venda * 100) / 100;
+    return it;
+  });
   const somar = () => {
     if (!d.querySelector('#opc')) { d.oninput = null; return; }
     const it = ler();
-    d.querySelectorAll('#oit .card').forEach((c, k) => { const t = Number(it[k].quantidade || 0) * Number(it[k].valor_unit || 0); c.querySelector('.ot').textContent = t ? '= ' + reais(t) : ''; });
+    d.querySelectorAll('#oit .card').forEach((c, k) => {
+      const t = Number(it[k].quantidade || 0) * Number(it[k].valor_unit || 0); c.querySelector('.ot').textContent = t ? '= ' + reais(t) : '';
+      const p = pecaDo(c), sg = p && precoSugerido(p, it[k].quantidade), box = c.querySelector('.osg');
+      if (!sg) { box.innerHTML = ''; return; }
+      const abaixo = it[k].valor_unit != null && it[k].valor_unit < sg.venda - 0.004;
+      box.innerHTML = `Sugerido para ${it[k].quantidade ? num(it[k].quantidade) + ' peças' : '1 peça'} <small style="color:var(--mute)">(faixa ${esc(sg.faixa)})</small>: <b style="color:var(--gold)">${reais(sg.venda)}</b> <button type="button" class="sm alt ous" data-v="${sg.venda.toFixed(2)}" style="min-height:30px;padding:4px 10px">Usar</button>${abaixo ? `<div style="color:#ffb4a9;font-weight:700;margin-top:4px">⚠️ ${reais(it[k].valor_unit)} está abaixo do sugerido. Combine com a gerência antes de enviar.</div>` : ''}`;
+    });
     $('#opc').textContent = num(pecas(it)); $('#otot').textContent = reais(totalItens(it));
   };
   d.oninput = somar; somar();
   $('#oadd').onclick = () => { $('#oit').insertAdjacentHTML('beforeend', linha({}, Date.now())); somar(); d.querySelector('#oit .card:last-child .od').focus(); };
-  $('#oit').onclick = e => { if (e.target.closest('.orm') && d.querySelectorAll('#oit .card').length > 1) { e.target.closest('.card').remove(); somar(); } };
+  $('#oit').onclick = e => {
+    if (e.target.closest('.orm') && d.querySelectorAll('#oit .card').length > 1) { e.target.closest('.card').remove(); somar(); }
+    const u = e.target.closest('.ous'); if (u) { u.closest('.card').querySelector('.ov').value = u.dataset.v.replace('.', ','); somar(); }
+  };
+  $('#oit').onchange = e => { const sel = e.target.closest('.osp'); if (!sel) return; const c = sel.closest('.card'), p = pecaDo(c); if (p && !c.querySelector('.od').value.trim()) c.querySelector('.od').value = p.nome; somar(); };
   $('#cx').onclick = () => d.close();
   $('#og').onclick = async () => {
     const it = ler().filter(i => i.descricao || i.quantidade || i.valor_unit);
@@ -593,6 +643,9 @@ function editorOrcamento(l) {
       const novoStatus = ['novo', 'contatado'].includes(l.status) ? 'orcamento' : l.status;
       ck(await sb.from('hz_leads').update({ itens: it, valor_pedido: total, quantidade: pecas(it), produto: it.length > 1 ? 'Vários itens' : it[0].descricao.slice(0, 80), orcamento_num: numero, orcamento_em: new Date().toISOString(), status: novoStatus }).eq('id', l.id));
       Object.assign(l, { itens: it, valor_pedido: total, orcamento_num: numero, status: novoStatus });
+      // fica registrado na conversa (o cliente vê só descrição, quantidade e valor — nunca o preço sugerido)
+      await window.CONVERSA.postar(l, 'orcamento', `🧾 Orçamento ${numero}: ${num(pecas(it))} peças, total ${reais(total)}`,
+        { numero, total, validade: dados.validade, entrada_pct: dados.entrada_pct, condicoes: dados.condicoes, itens: it.map(i => ({ descricao: i.descricao, quantidade: i.quantidade, valor_unit: i.valor_unit })) });
       telaEnvioPDF(l, pdf, dados);
     } catch (e) { msg(e.message, 'err'); $('#og').disabled = false; }
   };
@@ -675,7 +728,7 @@ function telaEnvioPDF(l, blob, o) {
   const nome = `Orcamento ${o.numero} ${l.nome}`.replace(/[^\w\s-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) + '.pdf';
   const arq = new File([blob], nome, { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
-  const texto = `Olá${l.contato ? ', ' + l.contato.split(' ')[0] : ''}! Segue o orçamento ${o.numero} da T-Shirt Horizontal: ${num(pecas(o.itens))} peças, total de ${reais(o.total)}. Validade de ${o.validade} dias. Qualquer ajuste, é só me chamar.`;
+  const texto = `Olá${l.contato ? ', ' + l.contato.split(' ')[0] : ''}! Segue o orçamento ${o.numero} da T-Shirt Horizontal: ${num(pecas(o.itens))} peças, total de ${reais(o.total)}. Validade de ${o.validade} dias. Qualquer ajuste, é só me chamar.\n\nAcompanhe e fale comigo por aqui: ${window.CONVERSA.linkChat(l)}`;
   const podeArquivo = navigator.canShare && navigator.canShare({ files: [arq] });
   d.innerHTML = `<h2 style="margin-top:0">Orçamento ${esc(o.numero)} pronto ✅</h2>
     <p class="lead">${num(pecas(o.itens))} peças · <b style="color:var(--gold)">${reais(o.total)}</b>. ${podeArquivo ? 'Toque em <b>Enviar PDF</b> e escolha o WhatsApp do cliente.' : 'Baixe o PDF e anexe na conversa do cliente.'}</p>
@@ -688,7 +741,7 @@ function telaEnvioPDF(l, blob, o) {
     <button class="back" id="fc" style="width:100%;margin-top:12px">Fechar</button>`;
   if ($('#sh')) $('#sh').onclick = () => navigator.share({ files: [arq], title: 'Orçamento ' + o.numero, text: texto }).catch(() => {});
   if ($('#wz')) $('#wz').onclick = () => window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto)}`, '_blank');
-  $('#fc').onclick = () => { d.close(); URL.revokeObjectURL(url); telaCRM(); };
+  $('#fc').onclick = () => { d.close(); URL.revokeObjectURL(url); rota(); };
 }
 
 /* ============ GRADE DE TAMANHOS ============ */
@@ -710,10 +763,13 @@ function dialogGrade(l) {
     ${l.grade_em ? `<p class="lead">Recebida em ${new Date(l.grade_em).toLocaleString('pt-BR')}.</p>${tabelaGrade(l.grade)}` : `<p class="lead">Envie o link ao cliente. Ele preenche os tamanhos de cada peça${l.itens?.length ? ' do orçamento' : ''} e a grade aparece aqui sozinha.</p>`}
     ${!l.itens?.length ? '<div class="note gold">Dica: envie o orçamento primeiro. Assim a grade já vem separada por peça (camisa, boné, calça…).</div>' : ''}
     <div class="link">${esc(link)}</div>
-    <div class="acts">${l.telefone ? '<button class="sm" id="gz">💬 Enviar link pelo WhatsApp</button>' : ''}<button class="sm alt" id="gc">Copiar link</button>${resumo ? '<button class="sm alt" id="gt">Copiar grade</button>' : ''}</div>
+    <div class="acts">${l.telefone ? '<button class="sm" id="gz">💬 Enviar link pelo WhatsApp</button>' : ''}<button class="sm alt" id="gcv">📨 Colocar na conversa</button><button class="sm alt" id="gc">Copiar link</button>${resumo ? '<button class="sm alt" id="gt">Copiar grade</button>' : ''}</div>
     <button class="back" id="fc" style="width:100%;margin-top:12px">Fechar</button>`;
   d.showModal();
-  if ($('#gz')) $('#gz').onclick = () => window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto)}`, '_blank');
+  let gradePostada = false;
+  const postarGrade = async () => { if (gradePostada) return; gradePostada = true; await window.CONVERSA.postar(l, 'grade', '📏 Link para preencher a grade de tamanhos', { url: link }); };
+  if ($('#gz')) $('#gz').onclick = async () => { window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto)}`, '_blank'); await postarGrade(); };
+  $('#gcv').onclick = async () => { await postarGrade(); toast('Grade colocada na conversa'); };
   $('#gc').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
   if ($('#gt')) $('#gt').onclick = async () => { try { await navigator.clipboard.writeText(resumo); toast('Grade copiada'); } catch { prompt('Copie:', resumo); } };
   $('#fc').onclick = () => d.close();
@@ -792,7 +848,7 @@ function dialogPix(l) {
     <label>Valor da entrada (R$)</label><input id="pv" inputmode="decimal">
     <div class="note">Chave: <b>${esc(CONFIG.pix_chave)}</b> · ${esc(CONFIG.pix_nome || '')}</div>
     <label>Pix copia e cola</label><div class="link" id="pc" style="font-family:monospace;font-size:12px"></div>
-    <div class="acts" style="flex-direction:column;margin-top:12px">${l.telefone ? '<button id="pz">💬 Enviar pelo WhatsApp</button>' : ''}<button class="alt" id="pcp">Copiar Pix copia e cola</button></div>
+    <div class="acts" style="flex-direction:column;margin-top:12px">${l.telefone ? '<button id="pz">💬 Enviar pelo WhatsApp (fica também na conversa)</button>' : ''}<button class="alt" id="pcv">📨 Colocar só na conversa do app</button><button class="alt" id="pcp">Copiar Pix copia e cola</button></div>
     <button class="back" id="fc" style="width:100%;margin-top:12px">Fechar</button>`;
   d.showModal();
   let manual = false;
@@ -807,10 +863,13 @@ function dialogPix(l) {
   $('#pv').oninput = () => { manual = true; calc(); };
   calc();
   const texto = () => { const v = calc(); return `Olá${l.contato ? ', ' + l.contato.split(' ')[0] : ''}! Para confirmarmos o pedido${l.orcamento_num ? ' ' + l.orcamento_num : ''} e iniciarmos a produção, segue o Pix da entrada de ${reais(v)}.\n\nChave Pix: ${CONFIG.pix_chave}${CONFIG.pix_nome ? '\nFavorecido: ' + CONFIG.pix_nome : ''}\n\nOu use o Pix copia e cola (o valor já vem preenchido):\n${$('#pc').textContent}\n\nAssim que pagar, me envie o comprovante, por favor. 🙏`; };
-  const registrar = async () => { const v = calc(); if (v) { await sb.from('hz_leads').update({ entrada: v, status: ['novo', 'contatado', 'orcamento'].includes(l.status) ? 'negociando' : l.status }).eq('id', l.id); } };
+  let postado = '';
+  const registrar = async () => { const v = calc(); if (v) { await sb.from('hz_leads').update({ entrada: v, status: ['novo', 'contatado', 'orcamento'].includes(l.status) ? 'negociando' : l.status }).eq('id', l.id);
+    const cc = $('#pc').textContent; if (postado !== cc) { postado = cc; await window.CONVERSA.postar(l, 'pix', `💠 Pix da entrada: ${reais(v)}`, { valor: v, copia: cc, chave: CONFIG.pix_chave, nome: CONFIG.pix_nome || '' }); } } };
   if ($('#pz')) $('#pz').onclick = async () => { window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto())}`, '_blank'); await registrar(); };
   $('#pcp').onclick = async () => { try { await navigator.clipboard.writeText($('#pc').textContent); toast('Pix copiado'); } catch { prompt('Copie:', $('#pc').textContent); } await registrar(); };
-  $('#fc').onclick = () => { d.close(); telaCRM(); };
+  $('#pcv').onclick = async () => { if (!calc()) return toast('Informe o valor da entrada'); await registrar(); toast('Pix colocado na conversa'); };
+  $('#fc').onclick = () => { d.close(); rota(); };
 }
 
 
@@ -1147,6 +1206,7 @@ async function telaAdmin() {
     sb.from('hz_ia_uso').select('tokens_entrada,tokens_saida').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString())]);
   const treino = await sb.from('hz_treino').select('perfil,aula,acertos,total');
   const provIA = (await sb.rpc('hz_ia_provedor')).data || null;
+  let avisosCfg = {}; try { avisosCfg = JSON.parse(CONFIG.avisos_admin || '{}'); } catch (_) {}
   const usoIA = (uso.data || []).reduce((a, u) => ({ n: a.n + 1, i: a.i + (u.tokens_entrada || 0), o: a.o + (u.tokens_saida || 0) }), { n: 0, i: 0, o: 0 });
   const s = res.data || {};
   const pend = (pes.data || []).filter(p => p.papel === 'pendente');
@@ -1184,6 +1244,13 @@ async function telaAdmin() {
     <label>Condições padrão do orçamento</label><textarea name="condicoes">${esc(CONFIG.condicoes)}</textarea>
     <button style="width:100%;margin-top:12px">Salvar dados da empresa</button>
   </form>
+  <h2>💬 Conversas da equipe</h2>
+  <p class="lead" style="font-size:13px">Todas as conversas com clientes, com o nome de quem está atendendo. Toque para ler e responder.</p>
+  <div id="admConv"></div>
+  <h2>🔔 Avisos no seu celular</h2>
+  <div id="admAvisos"></div>
+  <div class="card" id="admAvTipos" style="padding:12px"><p class="lead" style="font-size:13px;margin:0 0 6px">Quero ser avisado quando:</p>
+    ${[['cliente', 'um cliente responder (de qualquer vendedor)'], ['vendedor_msg', 'um vendedor mandar mensagem ao cliente'], ['lead', 'um vendedor puxar cliente novo para o CRM'], ['orcamento', 'um vendedor enviar orçamento (avisa se ficou abaixo do sugerido)']].map(([k, t]) => `<label class="check" style="margin:6px 0"><input type="checkbox" data-av="${k}" ${avisosCfg[k] !== false ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
   <h2>Secretária (IA)</h2>
   <p class="lead">IA ligada: <b>${esc(provIA ? window.SECRETARIA.IAS[provIA].nome : 'nenhuma (Secretária desligada)')}</b>${provIA === 'gemini' ? ' · cota grátis' : ''}</p>
   <p class="lead">Últimos 30 dias: <b>${usoIA.n}</b> leituras de edital · ${num(usoIA.i)} tokens lidos e ${num(usoIA.o)} escritos.${provIA && provIA !== 'gemini' ? ' O custo aparece no painel da ' + (provIA === 'gpt' ? 'OpenAI (platform.openai.com)' : 'Anthropic (platform.claude.com)') + '.' : ''}</p>
@@ -1196,6 +1263,9 @@ async function telaAdmin() {
   ${(opt.data || []).map(o => `<div class="ln"><i>🚫</i><span>${esc([o.cnpj && fmtCnpj(o.cnpj), o.telefone && fone(o.telefone), o.email].filter(Boolean).join(' · '))} — ${dataBR(o.created_at)}${o.motivo ? ' · ' + esc(o.motivo) : ''}</span></div>`).join('') || '<p class="lead">Nenhum.</p>'}
   <div class="note">Link público de exclusão (vale também para o Radar Energia): <span class="link" style="display:block;margin-top:6px">${esc(location.origin + location.pathname + '?sair')}</span></div>`;
   $('#convidar').onclick = dialogConvite;
+  window.CONVERSA.painelAdmin($('#admConv'));
+  window.CONVERSA.cartaoAvisos($('#admAvisos'), 'Ligue para receber no celular tudo o que a equipe faz: mensagens, clientes novos e orçamentos.');
+  $('#admAvTipos').onchange = async e => { const k = e.target.dataset.av; if (!k) return; avisosCfg[k] = e.target.checked; await salvarConfig('avisos_admin', JSON.stringify(avisosCfg)); };
   app.querySelectorAll('[data-cv]').forEach(card => card.onclick = async ev => {
     const a = ev.target.closest('[data-cva]')?.dataset.cva; if (!a) return;
     const c = conv.data.find(x => x.codigo === card.dataset.cv);
@@ -1225,7 +1295,7 @@ async function telaAdmin() {
 
 /* ============ CONTA ============ */
 function telaConta() {
-  app.innerHTML = `<h1>Minha conta</h1>${cardInstalar()}
+  app.innerHTML = `<h1>Minha conta</h1>${cardInstalar()}<div id="contaAvisos"></div>
   <label>Nome</label><input id="nm" value="${esc(ME.nome)}">
   <label>WhatsApp</label><input id="zp" inputmode="tel" value="${esc(fone(ME.whatsapp))}">
   <label>Mensagem do botão "Oferecer pelo WhatsApp"</label><textarea id="mg" style="min-height:150px">${esc(localStorage.getItem('hz_msg') || MSG_PADRAO)}</textarea>
@@ -1233,6 +1303,7 @@ function telaConta() {
   <div class="row" style="margin-top:8px"><button class="alt" id="rp">Restaurar padrão</button><button id="sv">Salvar</button></div>
   <button class="warn" style="width:100%;margin-top:22px" onclick="sair()">Sair</button>`;
   ligarInstalar();
+  window.CONVERSA.cartaoAvisos($('#contaAvisos'));
   $('#rp').onclick = () => { $('#mg').value = MSG_PADRAO; };
   $('#sv').onclick = async () => {
     localStorage.setItem('hz_msg', $('#mg').value.trim() || MSG_PADRAO);

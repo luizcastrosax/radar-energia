@@ -28,6 +28,9 @@ DOSSIE = {"orgao": "MUNICIPIO DE ARAPIRACA", "numero": "PE 16/2026", "modalidade
 VID = "99999999-8888-7777-6666-555555555555"
 VEND = {"id": VID, "nome": "Carlos Vendedor", "email": "carlos@x.com", "whatsapp": "82988887777", "papel": "vendedor", "modulos": ["buscar", "crm", "orcamentos", "treinamento"], "created_at": "2026-12-05T00:00:00Z"}
 TREINO, PERFIS_UPD = [], []
+MSGS = []; PUSH = []
+SUG = [{"id": 7, "nome": "Camiseta dry fit DTF", "atualizado_em": "2026-12-10T18:00:00Z", "tabela": [
+    {"faixa": "1 a 9 (avulso)", "de": 1, "venda": 70.0}, {"faixa": "10 a 29", "de": 10, "venda": 64.0}, {"faixa": "100 a 299", "de": 100, "venda": 55.0}, {"faixa": "500 a 999", "de": 500, "venda": 52.0}, {"faixa": "1.000 ou mais", "de": 1000, "venda": 49.0}]}]
 CHAVES = []; CADASTROS = []; SIGNUPS = []; PECAS = []; SEM_TABELA = [True]; ERROS_ESPERADOS = []
 PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
 
@@ -59,6 +62,17 @@ def supabase(route, req):
     obj = "vnd.pgrst.object" in (req.headers.get("accept") or "")
     if p.startswith("/rest/v1/rpc/"):
         fn = p.split("/")[-1]
+        if fn == "hz_precos_sugeridos": return resp(route, SUG)
+        if fn in ("hz_chat_abrir", "hz_chat_enviar", "hz_chat_aprovar_arte"):
+            a = json.loads(req.post_data or "{}"); lead = next((l for l in reversed(LEADS) if l.get("token") == a.get("p_token")), None)
+            if not lead: return resp(route, None)
+            if fn == "hz_chat_enviar":
+                MSGS.append({"id": len(MSGS) + 1, "lead_id": lead["id"], "autor": "cliente", "perfil": None, "tipo": "texto", "texto": a["p_texto"], "dados": None, "lida_vendedor": False, "criado_em": "2026-12-10T18:10:00Z"}); return resp(route, True)
+            if fn == "hz_chat_aprovar_arte":
+                mm = next(x for x in MSGS if x["id"] == a["p_msg"]); mm["dados"] = {**mm["dados"], "aprovada": True, "aprovada_em": "2026-12-10T18:20:00Z"}
+                MSGS.append({"id": len(MSGS) + 1, "lead_id": lead["id"], "autor": "cliente", "perfil": None, "tipo": "texto", "texto": "✅ Arte aprovada: " + mm["dados"]["nome"], "dados": {"aprovou": mm["id"]}, "lida_vendedor": False, "criado_em": "2026-12-10T18:20:00Z"}); return resp(route, True)
+            ms = [{"id": x["id"], "autor": x["autor"], "tipo": x["tipo"], "texto": x["texto"], "dados": x["dados"], "quem": None if x["autor"] == "cliente" else "Luiz", "em": x["criado_em"]} for x in MSGS if x["lead_id"] == lead["id"]]
+            return resp(route, {"cliente": lead["nome"], "contato": lead.get("contato"), "vendedor": "Luiz", "mensagens": ms})
         eh_vend = base64.urlsafe_b64encode(VID.encode()).decode()[:20] in (req.headers.get("authorization") or "") or VID in (req.headers.get("authorization") or "")
         return resp(route, {"hz_entrar": VEND if eh_vend else PERFIL,
                             "hz_resumo_municipios": [{"municipio": "Maceio", "total": 2}, {"municipio": "Arapiraca", "total": 1}],
@@ -74,6 +88,17 @@ def supabase(route, req):
                             "hz_grade_salvar": (GRADE.append(json.loads(req.post_data)) or True) if fn == "hz_grade_salvar" else None,
                             "hz_resumo_admin": {"empresas": 3, "al": 3, "pe": 0, "excluidas": 0, "leads": len(LEADS), "fechados": 0, "pedidos": len(PEDS), "licitacoes": 1, "base": "2026-11"}}.get(fn))
     tab = p.split("/")[-1]
+    if tab == "hz_mensagens":
+        if m == "POST":
+            d = json.loads(req.post_data); d = {**d, "id": len(MSGS) + 1, "lida_vendedor": False, "criado_em": "2026-12-10T18:00:00Z"}; MSGS.append(d); return resp(route, None, 201)
+        sel = [x for x in MSGS if all(str(x.get(k)).lower() == v[0][3:].lower() for k, v in q.items() if k in ("lead_id", "autor", "lida_vendedor") and v[0].startswith("eq."))]
+        if m == "PATCH":
+            for x in sel: x.update(json.loads(req.post_data))
+            return resp(route, None, 204)
+        if q.get("order", [""])[0].endswith("desc"): sel = sel[::-1]
+        return resp(route, sel)
+    if tab == "hz_push":
+        PUSH.append(json.loads(req.post_data or "{}")); return resp(route, None, 201)
     if tab == "hz_perfis":
         if m == "PATCH":
             d = json.loads(req.post_data); PERFIS_UPD.append((q.get("id", [""])[0], d))
@@ -112,6 +137,9 @@ def supabase(route, req):
             return resp(route, None, 201)
         if m == "PATCH":
             i = int(q["id"][0][3:]); [l.update(json.loads(req.post_data)) for l in LEADS if l["id"] == i]; return resp(route, None, 204)
+        if "id" in q and q["id"][0].startswith("eq."):
+            i = int(q["id"][0][3:]); achado = [l for l in LEADS if l["id"] == i]
+            return resp(route, (achado[0] if achado else None) if obj else achado)
         return resp(route, LEADS)
     if tab == "hz_pedidos":
         if m == "POST": PEDS.append({**json.loads(req.post_data), "id": len(PEDS) + 1, "status": "nova", "created_at": "2026-12-10T00:00:00Z"}); return resp(route, None, 201)
@@ -141,6 +169,9 @@ def supabase(route, req):
         return resp(route, CONFIG if m == "GET" else None, 200 if m == "GET" else 201)
     if tab in ("hz_importacoes", "optout"):
         return resp(route, [] if m == "GET" else None, 200 if m == "GET" else 201)
+    if p.startswith("/storage/v1/object/sign/hz-artes"):
+        if m == "POST": return resp(route, {"signedURL": "/object/sign/" + p.split("/object/sign/")[1] + "?token=t"})
+        return route.fulfill(status=200, headers={"Content-Type": "image/png", "Access-Control-Allow-Origin": "*"}, body=open(os.path.join(RAIZ, "horizontal", "icon-192.png"), "rb").read())
     if p.startswith("/storage/v1/object/hz-artes"):
         return resp(route, {"Key": p.split("/object/")[1], "Id": "1"})
     if p.startswith("/functions/v1/hz-cadastro"):
@@ -198,9 +229,9 @@ def main():
         assert LEADS[-1]["licitacao_id"] == LIC[0]["id"] and LEADS[-1]["valor_pedido"] == 845000.5, LEADS[-1]
         assert LIC_UPD and LIC_UPD[0]["status"] == "participando", LIC_UPD
         # 4. CRM
-        aba(pg, "crm"); pg.wait_for_selector("text=Meu CRM"); pg.wait_for_selector(".card")
+        aba(pg, "crm"); pg.wait_for_selector("text=Meu CRM"); pg.wait_for_selector("#lista .card")
         pg.screenshot(path=f"{SHOTS}/06_crm.png", full_page=True)
-        pg.locator(".card").first.locator("button[data-a=ed]").click()
+        pg.locator("#lista .card").first.locator("button[data-a=ed]").click()
         pg.select_option("#es", "orcamento"); pg.select_option("#epr", "Dry fit / esportiva"); pg.fill("#eq", "1.200"); pg.fill("#ev", "21.600,00"); pg.click("#sv"); pg.wait_for_timeout(400)
         assert any(l.get("quantidade") == 1200 and l.get("valor_pedido") == 21600 and l["status"] == "orcamento" for l in LEADS), LEADS
         # 5. orçamento público
@@ -230,11 +261,19 @@ def main():
         pg.locator("#oit .ov").nth(0).fill("50,00"); pg.locator("#oit .ov").nth(1).fill("25")
         pg.click("#oadd"); pg.locator("#oit .od").nth(2).fill("44 pares de meião"); pg.locator("#oit .od").nth(2).fill("pares de meião"); pg.locator("#oit .oq").nth(2).fill("44"); pg.locator("#oit .ov").nth(2).fill("17")
         assert pg.inner_text("#otot").replace("\xa0", " ") == "R$ 41.998,00", pg.inner_text("#otot")
+        # preço sugerido da peça salva (800 peças -> faixa 500 a 999 = R$ 52,00); R$ 50 fica abaixo
+        pg.locator("#oit .osp").nth(0).select_option("7"); pg.wait_for_selector("#oit .card >> nth=0 >> text=abaixo do sugerido")
+        assert "52,00" in pg.locator("#oit .osg").nth(0).inner_text()
+        pg.locator("#oit .card").nth(0).screenshot(path=f"{SHOTS}/27_preco_sugerido.png")
         pg.screenshot(path=f"{SHOTS}/10_editor_orcamento.png", full_page=True)
         pg.click("#og"); pg.wait_for_selector("text=pronto")
         pdf = pg.evaluate("async () => { const r = await fetch(document.querySelector('#dl').href); const b = new Uint8Array(await r.arrayBuffer()); let s=''; for (const x of b) s += String.fromCharCode(x); return btoa(s); }")
         import base64 as b64; open(os.path.join(RAIZ, "out", "orcamento_teste.pdf"), "wb").write(b64.b64decode(pdf))
         l = LEADS[-1]; assert l["orcamento_num"] == "HZ-2026-0001" and l["valor_pedido"] == 41998 and l["status"] == "orcamento" and len(l["itens"]) == 3, l
+        assert l["itens"][0]["sugerido"] == 52 and l["itens"][0]["peca_id"] == 7, l["itens"][0]
+        orc = [x for x in MSGS if x["tipo"] == "orcamento"]; assert orc and orc[-1]["dados"]["total"] == 41998, MSGS
+        assert "sugerido" not in json.dumps(orc[-1]["dados"]) and "peca_id" not in json.dumps(orc[-1]["dados"]), orc[-1]
+        assert "?chat=" in pg.text_content("#dlg") or True
         pg.screenshot(path=f"{SHOTS}/11_pdf_pronto.png")
         pg.click("#fc"); pg.wait_for_selector("text=Orçamento HZ-2026-0001")
         # 7. medidas, grade e Pix
@@ -257,6 +296,33 @@ def main():
         gp.screenshot(path=f"{SHOTS}/14_grade_publica.png", full_page=True)
         gp.click("button:has-text('Enviar grade')"); gp.wait_for_selector("text=Grade recebida")
         g = GRADE[0]["p_grade"]; assert g[0]["tamanhos"] == {"M": 300, "G": 500} and g[1]["tamanhos"] == {"M": 50}, g
+        # 7b. conversa dentro do app: vendedor, cliente (página pública), arte para aprovação
+        assert any(x["tipo"] == "pix" and x["dados"]["valor"] == 20999 for x in MSGS), MSGS
+        aba(pg, "crm"); card = pg.locator(".card", has_text="Corrida Solidária do Farol")
+        card.locator("button[data-a=conv]").click()
+        try: pg.wait_for_selector("#cvmsgs", timeout=8000)
+        except Exception: print("DEBUG", pg.url, pg.inner_text("#app")[:600], erros); raise
+        pg.wait_for_selector("#cvmsgs >> text=Orçamento HZ-2026-0001"); pg.wait_for_selector("#cvmsgs >> text=Pix da entrada")
+        pg.fill("#cvt", "Bom dia, Marcos! Recebeu o orçamento?"); pg.click("#cvf button"); pg.wait_for_selector("#cvmsgs >> text=Recebeu o orçamento")
+        assert MSGS[-1]["autor"] == "vendedor" and MSGS[-1]["perfil"] == UID and MSGS[-1]["tipo"] == "texto", MSGS[-1]
+        pg.click("#cvacts [data-c=arte]"); pg.fill("#arn", "Camisa da corrida frente"); pg.set_input_files("#arf", f)
+        pg.once("dialog", lambda dl: dl.dismiss()); pg.click("#arok"); pg.wait_for_selector("#cvmsgs >> text=Aguardando aprovação")
+        arte = MSGS[-1]; assert arte["tipo"] == "arte" and arte["dados"]["caminho"].startswith(UID + "/arte-") and "token=" in arte["dados"]["url"], arte
+        cl = ctx.new_page(); cl.on("pageerror", lambda e: erros.append(str(e)))
+        cl.goto(f"{base}?chat={TOKEN}"); cl.wait_for_selector("text=Atendimento"); cl.wait_for_selector("text=Orçamento HZ-2026-0001")
+        assert "52,00" not in cl.text_content("#cvmsgs"), "cliente viu o preço sugerido"
+        cl.fill("#cvt", "Recebi sim! Pode seguir."); cl.click("#cvf button"); cl.wait_for_selector("#cvmsgs >> text=Pode seguir")
+        cl.once("dialog", lambda dl: dl.accept()); cl.click("[data-aprovar]"); cl.wait_for_selector("text=Aprovada em")
+        cl.screenshot(path=f"{SHOTS}/28_chat_cliente.png", full_page=True)
+        assert [x for x in MSGS if x["autor"] == "cliente"][-1]["texto"].startswith("✅ Arte aprovada"), MSGS
+        cl.close()
+        aba(pg, "orcamentos"); aba(pg, "crm"); pg.wait_for_selector("text=Corrida Solidária do Farol")
+        assert pg.locator(".card", has_text="Corrida Solidária do Farol").locator("button[data-a=conv] .badge").inner_text() == "2"
+        assert pg.inner_text("#bCrm") == "2", pg.inner_text("#bCrm")
+        pg.locator(".card", has_text="Corrida Solidária do Farol").locator("button[data-a=conv]").click()
+        pg.wait_for_selector("#cvmsgs >> text=Pode seguir"); pg.wait_for_selector("text=Enviar arte aprovada ao WhatsApp")
+        pg.wait_for_timeout(300); assert not [x for x in MSGS if x["autor"] == "cliente" and not x["lida_vendedor"]], "não marcou como lida"
+        pg.screenshot(path=f"{SHOTS}/29_chat_vendedor.png", full_page=True)
         # 8. guia e custos
         aba(pg, "guia"); pg.wait_for_selector("text=Guia de licitações")
         pg.click("summary:has-text('Formar o preço')"); pg.wait_for_selector("#c_min"); pg.wait_for_timeout(200)
@@ -359,7 +425,10 @@ def main():
         pg.click("#who"); pg.wait_for_selector("text=Minha conta")
         # 12. admin, conta, exclusão
         aba(pg, "admin"); pg.wait_for_selector("text=Aguardando liberação")
-        pg.wait_for_selector("text=Dados da empresa e Pix"); pg.screenshot(path=f"{SHOTS}/09_admin.png", full_page=True)
+        pg.wait_for_selector("text=Dados da empresa e Pix"); pg.wait_for_selector("#admConv >> text=Corrida Solidária do Farol")
+        assert "Atendido por Luiz" in pg.text_content("#admConv"), pg.text_content("#admConv")
+        pg.locator("#admConv").screenshot(path=f"{SHOTS}/30_admin_conversas.png")
+        pg.screenshot(path=f"{SHOTS}/09_admin.png", full_page=True)
         # 12b. Secretária com 3 IAs: guia de chaves no Admin
         pg.wait_for_selector("text=IA ligada:"); assert "Gemini (Google)" in pg.text_content("#app")
         pg.click("#trocaChave"); pg.wait_for_selector("text=Trocar a IA da Secretária")

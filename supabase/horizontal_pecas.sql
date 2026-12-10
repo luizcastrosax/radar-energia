@@ -9,6 +9,7 @@ create table if not exists public.hz_pecas (
   custo numeric(12,2),
   venda numeric(12,2),
   historico jsonb not null default '[]'::jsonb,
+  tabela jsonb,  -- preço sugerido por faixa [{faixa, de, venda}] — o que o vendedor pode ver (sem custos)
   criado_por uuid default auth.uid() references auth.users(id) on delete set null,
   atualizado_por uuid references auth.users(id) on delete set null,
   criado_em timestamptz not null default now(),
@@ -41,3 +42,14 @@ create trigger hz_pecas_carimbo before insert or update on public.hz_pecas
 
 grant select, insert, update, delete on public.hz_pecas to authenticated;
 grant usage, select on sequence public.hz_pecas_id_seq to authenticated;
+
+-- Vendedor vê só o nome e o preço sugerido por faixa (nunca a ficha de custos).
+create or replace function public.hz_precos_sugeridos()
+returns table(id bigint, nome text, tabela jsonb, atualizado_em timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.nome, p.tabela, p.atualizado_em from hz_pecas p
+  where public.hz_tem_modulo('orcamentos') or public.hz_tem_modulo('crm')
+  order by p.nome;
+$$;
+revoke execute on function public.hz_precos_sugeridos() from public, anon;
+grant execute on function public.hz_precos_sugeridos() to authenticated;
