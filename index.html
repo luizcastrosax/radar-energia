@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06140d">
+<title>Radar Energia · AL e PE</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#06140d;--card:#0d2017;--card2:#112a1e;--line:#1f3d2d;--ink:#e9f5ee;--mute:#8fb3a0;--neon:#2ee57a;--neon2:#19b85c;--gold:#ffd166;--warn:#ff7a6b;--r:16px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+a{color:var(--neon)}[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;min-height:44px;font-weight:700;background:var(--neon);color:#04130a;transition:transform .1s,filter .15s}
+button:active:enabled{transform:scale(.97)}button:disabled{opacity:.5;cursor:default}
+button.alt{background:var(--card2);color:var(--ink);border:1px solid var(--line)}button.warn{background:#3a1512;color:#ffb4a9;border:1px solid #5b231d}
+button.sm{min-height:36px;padding:7px 12px;font-size:14px;border-radius:10px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{width:100%;background:#081a11;border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
+textarea{min-height:90px;resize:vertical}label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 5px}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0b2a19,#06140dee);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.brand{display:flex;align-items:center;gap:10px;max-width:760px;margin:auto}
+.logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:radial-gradient(circle at 30% 30%,#7dffb0,#13a04d);box-shadow:0 0 18px #2ee57a66;color:#032;font-weight:900}
+.brand b{letter-spacing:.08em;font-size:15px}.brand small{display:block;color:var(--mute);font-size:11px;letter-spacing:.18em}
+.brand .who{margin-left:auto;text-align:right;font-size:12px;color:var(--mute)}.brand .who b{display:block;color:var(--neon);font-size:12px;letter-spacing:0}
+main{max-width:760px;margin:auto;padding:18px 16px 30px}
+h1{font-size:26px;margin:4px 0 4px;letter-spacing:-.01em;text-transform:uppercase}h2{font-size:19px;margin:18px 0 8px}h3{margin:0;font-size:17px}
+.lead{color:var(--mute);margin:0 0 14px;font-size:14px}
+.back{background:none;color:var(--mute);padding:0;min-height:32px;font-weight:600;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.uf{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:left;color:var(--ink);min-height:96px}
+.uf small{color:var(--neon);font-weight:800;letter-spacing:.1em}.uf b{display:block;font-size:19px}.uf span{color:var(--mute);font-size:13px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:38px;font-weight:600;font-size:14px}
+.chip.on{background:#0f3b23;border-color:var(--neon);color:var(--neon);box-shadow:0 0 0 1px var(--neon) inset}
+.faixas{display:grid;gap:8px}.fx{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:14px;text-align:left;padding:12px 14px}.fx small{display:block;color:var(--neon);font-size:11px;letter-spacing:.12em}.fx.on{border-color:var(--neon);box-shadow:0 0 14px #2ee57a33}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.card .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.card h3{font-size:16px;line-height:1.25}.card .rz{color:var(--mute);font-size:12px;margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tag{font-size:11px;font-weight:800;letter-spacing:.06em;background:#0f3b23;color:var(--neon);border-radius:6px;padding:3px 7px;text-transform:uppercase}.tag.g{background:#2a2410;color:var(--gold)}.tag.r{background:#3a1512;color:#ffb4a9}
+.ln{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:4px 0;color:#cfe5d8}.ln i{font-style:normal;width:18px;text-align:center;opacity:.8}
+.val{font-size:15px;font-weight:800;color:var(--neon)}.val em{font-style:normal;font-weight:600;font-size:11px;color:var(--mute);margin-left:4px}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.acts button{flex:1}
+.note{background:#0b1f15;border:1px dashed #2b5a40;color:var(--mute);border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+.note.gold{border-color:#6b5a22;color:#f3dfa1;background:#1b170a}
+.stat{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{display:block;font-size:22px;color:var(--neon)}.stat span{font-size:12px;color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}.tabs button{white-space:nowrap}
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#081a11f2;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+nav.bar button{flex:1;max-width:150px;background:none;color:var(--mute);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;min-height:52px}
+nav.bar button span{font-size:20px;line-height:1}nav.bar button.on{color:var(--neon)}
+.spin{display:grid;place-items:center;padding:34px 10px;color:var(--neon);font-weight:800;letter-spacing:.06em;text-align:center}
+.spin:before{content:"";width:34px;height:34px;border-radius:50%;border:3px solid #1d4a31;border-top-color:var(--neon);animation:g 1s linear infinite;margin-bottom:10px}@keyframes g{to{transform:rotate(360deg)}}
+.empty{text-align:center;color:var(--mute);padding:28px 12px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:18px;width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:#000a}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#103a24;border:1px solid var(--neon);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:60;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 8px 24px #0008}
+.msg{font-size:14px;margin-top:10px}.msg.err{color:#ffb4a9}.msg.ok{color:var(--neon)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#cfe5d8;margin:14px 0}.check input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--neon)}
+.link{word-break:break-all;background:#081a11;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
+footer{max-width:760px;margin:0 auto;padding:0 16px 20px;color:#5f8571;font-size:12px}
+.hot{border-color:#6b5a22}.hot .val{color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">⚡</div><div><b>RADAR ENERGIA</b><small>ALAGOAS · PERNAMBUCO</small></div><div class="who" id="who"></div></div></header>
+<main id="app"><div class="spin">CARREGANDO…</div></main>
+<footer id="rodape"></footer>
+<nav class="bar" id="bar" hidden>
+  <button data-r="buscar"><span>🔎</span>Buscar</button>
+  <button data-r="crm"><span>📋</span>CRM</button>
+  <button data-r="captar"><span>🧾</span>Captar</button>
+  <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
+  <button data-r="conta"><span>👤</span>Conta</button>
+</nav>
+<dialog id="dlg"></dialog>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+/* ============ base ============ */
+const CFG = window.RADAR_CONFIG || {};
+const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl = v => v == null || v === '' ? '—' : 'R$ ' + Number(v).toLocaleString('pt-BR', {maximumFractionDigits: 2});
+const fone = t => { t = String(t || '').replace(/\D/g, ''); if (t.startsWith('55') && t.length >= 12) t = t.slice(2); return t.length >= 10 ? `(${t.slice(0,2)}) ${t.slice(2, t.length-4)}-${t.slice(-4)}` : t; };
+const wa = t => { t = String(t || '').replace(/\D/g, ''); if (t.length === 10 || t.length === 11) t = '55' + t; return t; };
+const fmtCnpj = c => /^[0-9A-Z]{14}$/.test(c || '') ? `${c.slice(0,2)}.${c.slice(2,5)}.${c.slice(5,8)}/${c.slice(8,12)}-${c.slice(12)}` : (c || '');
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
+const ERR = {'Invalid login credentials':'E-mail ou senha incorretos.','Email not confirmed':'Confirme seu e-mail pelo link que enviamos e tente de novo.','User already registered':'Este e-mail já tem cadastro. Use "Entrar".','Password should be at least 6 characters':'A senha precisa ter pelo menos 6 caracteres.','duplicate key value violates unique constraint "leads_cnpj_unico"':'Esta empresa já está em atendimento com outro licenciado.'};
+const tr = m => { for (const k in ERR) if (String(m).includes(k)) return ERR[k]; if (/rate limit/i.test(m)) return 'Muitas tentativas. Aguarde alguns minutos.'; return m; };
+const ck = r => { if (r.error) throw new Error(tr(r.error.message)); return r.data; };
+
+const SEG = ["Supermercados","Padarias","Açougues","Restaurantes e bares","Academias","Hospitais e clínicas","Escolas e faculdades","Hotéis e motéis","Postos de combustível","Farmácias","Lavanderias","Indústria de alimentos e bebidas","Usinas de açúcar e álcool","Indústria (outras)","Atacado e armazéns","Condomínios","Igrejas","Data centers e provedores"];
+const FAIXAS = [[1,'Até R$ 500/mês'],[2,'R$ 500 a R$ 1.000'],[3,'R$ 1.000 a R$ 2.500'],[4,'R$ 2.500 a R$ 5.000'],[5,'R$ 5.000 a R$ 10.000'],[6,'Acima de R$ 10.000']];
+const UFS = {AL:'Alagoas', PE:'Pernambuco'};
+const STATUS = [['novo','Novo'],['contatado','Contatado'],['proposta','Proposta enviada'],['negociando','Negociando'],['fechado','Fechado ✅'],['perdido','Perdido']];
+const stNome = s => (STATUS.find(x => x[0] === s) || [s, s])[1];
+const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}. Trabalho com redução na conta de energia para empresas como a {empresa}, sem obra e sem investimento. Posso te mostrar quanto daria de economia com base na sua última fatura?';
+const CONSENT = 'Autorizo o uso dos meus dados e da fatura enviada para análise de economia na conta de energia e para contato por WhatsApp, telefone ou e-mail sobre essa proposta. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).';
+
+let ME = null;        // perfil
+let BASE = null;      // mês da base
+const st = { uf: null, municipio: '', segmento: '', faixa: 0, pagina: 0, total: 0, itens: [], donos: {} };
+
+/* ============ rotas ============ */
+const params = new URLSearchParams(location.search);
+async function iniciar() {
+  rodape();
+  if (params.has('ref') || params.has('captar')) return telaCaptacaoPublica(params.get('ref'));
+  if (params.has('sair')) return telaOptout();
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return telaLogin();
+  await carregarPerfil(data.session.user.id);
+}
+sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') telaNovaSenha(); });
+
+async function carregarPerfil(id) {
+  const r = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
+  ME = r.data;
+  if (!ME) { app.innerHTML = '<div class="empty">Perfil não encontrado. Saia e entre de novo.</div><button class="alt" onclick="sair()">Sair</button>'; return; }
+  $('#who').innerHTML = `Olá, ${esc(ME.nome.split(' ')[0] || 'licenciado')}<b>${ME.papel === 'admin' ? 'ADMIN' : ME.papel.toUpperCase()}</b>`;
+  if (ME.papel === 'pendente' || ME.papel === 'bloqueado') return telaPendente();
+  $('#bar').hidden = false; $('#navAdmin').hidden = ME.papel !== 'admin';
+  window.onhashchange = rota; rota();
+}
+function ir(r) { location.hash = r; }
+function rota() {
+  const r = (location.hash.slice(1) || 'buscar').split('/')[0];
+  document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+  window.scrollTo(0, 0);
+  ({buscar: telaBuscar, crm: telaCRM, captar: telaCaptar, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+}
+document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
+
+/* ============ login ============ */
+function telaLogin(cadastro = false) {
+  $('#bar').hidden = true; $('#who').innerHTML = '';
+  app.innerHTML = `
+  <h1>${cadastro ? 'Criar conta' : 'Entrar'}</h1>
+  <p class="lead">${cadastro ? 'Depois do cadastro, o administrador libera seu acesso.' : 'Acesso dos licenciados.'}</p>
+  <form id="f">
+    ${cadastro ? '<label>Nome completo</label><input id="nome" required autocomplete="name"><label>WhatsApp</label><input id="zap" inputmode="tel" placeholder="(82) 99999-9999" required>' : ''}
+    <label>E-mail</label><input id="em" type="email" required autocomplete="email">
+    <label>Senha</label><input id="pw" type="password" minlength="6" required autocomplete="${cadastro ? 'new-password' : 'current-password'}">
+    <div class="msg" id="msg"></div>
+    <button style="width:100%;margin-top:14px">${cadastro ? 'Criar conta' : 'Entrar'}</button>
+  </form>
+  <p style="text-align:center;margin-top:16px"><button class="back" id="troca">${cadastro ? 'Já tenho conta · Entrar' : 'Não tenho conta · Criar conta'}</button></p>
+  ${cadastro ? '' : '<p style="text-align:center"><button class="back" id="esq">Esqueci a senha</button></p>'}`;
+  $('#troca').onclick = () => telaLogin(!cadastro);
+  if (!cadastro) $('#esq').onclick = async () => {
+    const em = $('#em').value.trim(); if (!em) return msg('Digite seu e-mail acima.', 'err');
+    try { ck(await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname })); msg('Enviamos um link para ' + em + '.', 'ok'); } catch (e) { msg(e.message, 'err'); }
+  };
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true; msg('');
+    const em = $('#em').value.trim(), pw = $('#pw').value;
+    try {
+      if (cadastro) {
+        const d = ck(await sb.auth.signUp({ email: em, password: pw, options: { data: { nome: $('#nome').value.trim(), whatsapp: $('#zap').value.trim() }, emailRedirectTo: location.origin + location.pathname } }));
+        if (!d.session) { msg('Cadastro feito! Abra o link que enviamos para ' + em + ' para confirmar o e-mail e depois volte aqui para entrar.', 'ok'); b.disabled = false; return; }
+        await carregarPerfil(d.user.id);
+      } else {
+        const d = ck(await sb.auth.signInWithPassword({ email: em, password: pw }));
+        await carregarPerfil(d.user.id);
+      }
+    } catch (er) { msg(er.message, 'err'); b.disabled = false; }
+  };
+}
+function msg(t, c = '') { const m = $('#msg'); if (m) { m.textContent = t; m.className = 'msg ' + c; } }
+function telaNovaSenha() {
+  $('#bar').hidden = true;
+  app.innerHTML = `<h1>Nova senha</h1><form id="f"><label>Nova senha</label><input id="pw" type="password" minlength="6" required><div class="msg" id="msg"></div><button style="width:100%;margin-top:14px">Salvar</button></form>`;
+  $('#f').onsubmit = async e => { e.preventDefault(); try { ck(await sb.auth.updateUser({ password: $('#pw').value })); history.replaceState(null, '', location.pathname); toast('Senha alterada!'); iniciar(); } catch (er) { msg(er.message, 'err'); } };
+}
+function telaPendente() {
+  $('#bar').hidden = true;
+  app.innerHTML = ME.papel === 'bloqueado'
+    ? `<h1>Acesso bloqueado</h1><p class="lead">Fale com o administrador.</p><button class="alt" onclick="sair()">Sair</button>`
+    : `<h1>Aguardando liberação</h1><p class="lead">Seu cadastro chegou. Assim que o administrador aprovar, você passa a ver as empresas.</p><button class="alt" onclick="location.reload()">Verificar de novo</button> <button class="alt" onclick="sair()">Sair</button>`;
+}
+async function sair() { await sb.auth.signOut(); location.hash = ''; location.reload(); }
+
+/* ============ BUSCAR ============ */
+function telaBuscar() {
+  if (!st.uf) return telaEstados();
+  if (st.itens.length && st._pronto) return renderResultados();
+  return telaFiltros();
+}
+function telaEstados() {
+  app.innerHTML = `<h1>Escolha o estado</h1><p class="lead">Empresas ativas com perfil de alto consumo de energia.</p>
+  <div class="grid">${Object.entries(UFS).map(([s, n]) => `<button class="uf" data-uf="${s}"><small>${s}</small><b>${n}</b><span id="q${s}">…</span></button>`).join('')}</div>
+  <div class="note">Fonte: dados abertos do CNPJ da Receita Federal${BASE ? ' (base ' + BASE + ')' : ''}. Mostramos empresas de segmentos que gastam muita energia; a conta de cada uma é uma <b>estimativa</b> por segmento e porte.</div>`;
+  app.querySelectorAll('.uf').forEach(b => b.onclick = () => { st.uf = b.dataset.uf; st.municipio = ''; st.segmento = ''; st.faixa = 0; st.itens = []; st._pronto = false; telaFiltros(); });
+  if (!BASE) sb.from('empresas').select('base_ref').limit(1).then(r => { if (r.data?.[0]?.base_ref) { BASE = r.data[0].base_ref; const n = app.querySelector('.note'); if (n) n.innerHTML = n.innerHTML.replace('Receita Federal.', 'Receita Federal (base ' + BASE + ').'); } });
+  for (const s of Object.keys(UFS)) sb.from('empresas').select('cnpj', { count: 'estimated', head: true }).eq('uf', s).eq('excluida', false)
+    .then(r => { const el = $('#q' + s); if (el) el.textContent = r.count != null ? '≈ ' + r.count.toLocaleString('pt-BR') + ' empresas' : ''; });
+}
+async function telaFiltros() {
+  st._pronto = false;
+  app.innerHTML = `<button class="back" id="vt">← Voltar</button><h1>Filtros</h1><p class="lead">Estado: <b>${UFS[st.uf]}</b></p>
+  <label>Cidade</label><select id="mun"><option value="">Todas as cidades</option></select>
+  <label>Segmento</label><div class="chips" id="segs">${['', ...SEG].map(s => `<button class="chip ${s === st.segmento ? 'on' : ''}" data-s="${esc(s)}">${s || 'Todos'}</button>`).join('')}</div>
+  <label>Conta de energia estimada</label><div class="faixas" id="fxs">${[[0,'Qualquer valor'], ...FAIXAS].map(([i, n]) => `<button class="fx ${i === st.faixa ? 'on' : ''}" data-f="${i}"><small>R$/MÊS</small>${n}</button>`).join('')}</div>
+  <button style="width:100%;margin-top:16px" id="ok">🔎 Buscar empresas</button>`;
+  $('#vt').onclick = () => { st.uf = null; telaEstados(); };
+  app.querySelectorAll('#segs .chip').forEach(b => b.onclick = () => { st.segmento = b.dataset.s; app.querySelectorAll('#segs .chip').forEach(x => x.classList.toggle('on', x === b)); });
+  app.querySelectorAll('#fxs .fx').forEach(b => b.onclick = () => { st.faixa = +b.dataset.f; app.querySelectorAll('#fxs .fx').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#ok').onclick = () => { st.municipio = $('#mun').value; buscar(true); };
+  const r = await sb.rpc('resumo_municipios', { p_uf: st.uf });
+  const sel = $('#mun'); if (!sel) return;
+  (r.data || []).forEach(m => { const o = document.createElement('option'); o.value = m.municipio; o.textContent = `${m.municipio} (${m.total})`; if (m.municipio === st.municipio) o.selected = true; sel.appendChild(o); });
+}
+const POR_PAG = 30;
+async function buscar(novo) {
+  if (novo) { st.pagina = 0; st.itens = []; st.donos = {}; app.innerHTML = `<div class="spin">PROCURANDO EMPRESAS…<br><small style="color:var(--mute);font-weight:500">Analisando a base de ${UFS[st.uf]}</small></div>`; }
+  let q = sb.from('empresas').select('cnpj,razao_social,nome_fantasia,segmento,porte,municipio,bairro,logradouro,numero,complemento,cep,telefone1,telefone2,email,consumo_estimado,faixa,data_inicio,matriz', novo ? { count: 'exact' } : {})
+    .eq('uf', st.uf).eq('excluida', false);
+  if (st.municipio) q = q.eq('municipio', st.municipio);
+  if (st.segmento) q = q.eq('segmento', st.segmento);
+  if (st.faixa) q = q.eq('faixa', st.faixa);
+  q = q.order('consumo_estimado', { ascending: false }).order('cnpj').range(st.pagina * POR_PAG, st.pagina * POR_PAG + POR_PAG - 1);
+  try {
+    const r = await q; if (r.error) throw r.error;
+    if (novo) st.total = r.count || 0;
+    st.itens.push(...r.data);
+    const cn = r.data.map(x => x.cnpj);
+    if (cn.length) { const d = await sb.rpc('cnpjs_em_atendimento', { p_cnpjs: cn }); (d.data || []).forEach(x => st.donos[x.cnpj] = x.meu ? 'meu' : 'outro'); }
+    st._pronto = true; renderResultados();
+  } catch (e) { app.innerHTML = `<div class="empty">Erro na busca: ${esc(tr(e.message))}</div><button class="alt" onclick="telaFiltros()">Voltar</button>`; }
+}
+function cardEmpresa(e) {
+  const nome = e.nome_fantasia || e.razao_social || fmtCnpj(e.cnpj);
+  const end = [e.logradouro && (e.logradouro + (e.numero ? ', ' + e.numero : '')), e.complemento, e.bairro, e.municipio + '/' + st.uf].filter(Boolean).join(' · ');
+  const dono = st.donos[e.cnpj];
+  const tels = [e.telefone1, e.telefone2].filter(Boolean);
+  return `<div class="card ${e.faixa >= 5 ? 'hot' : ''}" data-c="${e.cnpj}">
+    <div class="top"><div><h3>${esc(nome)}</h3>${e.nome_fantasia && e.razao_social ? `<div class="rz">${esc(e.razao_social)}</div>` : ''}</div></div>
+    <div class="tags"><span class="tag">${esc(e.segmento)}</span><span class="tag g">${esc(e.porte)}</span>${e.matriz ? '' : '<span class="tag g">Filial</span>'}${dono === 'meu' ? '<span class="tag">No seu CRM</span>' : dono === 'outro' ? '<span class="tag r">Em atendimento</span>' : ''}</div>
+    <div class="ln"><i>🏢</i><span>CNPJ ${fmtCnpj(e.cnpj)}</span></div>
+    <div class="ln"><i>📍</i><span>${esc(end)}</span></div>
+    ${tels.map(t => `<div class="ln"><i>📞</i><a href="tel:+${wa(t)}">${fone(t)}</a></div>`).join('')}
+    ${e.email ? `<div class="ln"><i>✉️</i><a href="mailto:${esc(e.email)}">${esc(e.email)}</a></div>` : ''}
+    <div class="ln"><i>⚡</i><span class="val">≈ ${brl(e.consumo_estimado)}/mês<em>estimativa</em></span></div>
+    <div class="acts">
+      ${tels.length ? `<button class="sm" data-a="zap" ${dono === 'outro' ? 'disabled' : ''}>💬 Enviar proposta</button>` : ''}
+      <button class="sm alt" data-a="crm" ${dono ? 'disabled' : ''}>${dono === 'meu' ? '✓ No CRM' : '+ Salvar no CRM'}</button>
+    </div></div>`;
+}
+function renderResultados() {
+  const filtro = [st.municipio || 'Todas as cidades', st.segmento || 'Todos os segmentos', st.faixa ? FAIXAS[st.faixa - 1][1] : 'Qualquer valor'].join(' · ');
+  app.innerHTML = `<button class="back" id="vt">← Voltar aos filtros</button><h1>Resultados</h1>
+  <p class="lead">${st.uf} · ${esc(filtro)} · <b>${st.total.toLocaleString('pt-BR')}</b> empresas</p>
+  <div class="note">📞 O telefone é o informado na Receita Federal e às vezes é o do contador. ⚡ O valor é uma estimativa; o valor real vem da fatura.</div>
+  <div id="lista">${st.itens.map(cardEmpresa).join('') || '<div class="empty">Nenhuma empresa com esses filtros.</div>'}</div>
+  ${st.itens.length < st.total ? '<button class="alt" style="width:100%" id="mais">Carregar mais</button>' : ''}`;
+  $('#vt').onclick = telaFiltros;
+  if ($('#mais')) $('#mais').onclick = () => { st.pagina++; const y = scrollY; buscar(false).then(() => scrollTo(0, y)); };
+  $('#lista').onclick = async ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const e = st.itens.find(x => x.cnpj === b.closest('.card').dataset.c);
+    if (b.dataset.a === 'crm') { b.disabled = true; if (await salvarLead(e, 'novo')) { st.donos[e.cnpj] = 'meu'; renderResultados(); } else b.disabled = false; }
+    if (b.dataset.a === 'zap') {
+      const nome = e.nome_fantasia || e.razao_social;
+      abrirZap(e.telefone1 || e.telefone2, nome);
+      if (!st.donos[e.cnpj]) { if (await salvarLead(e, 'contatado', true)) { st.donos[e.cnpj] = 'meu'; renderResultados(); } }
+    }
+  };
+}
+function mensagem(empresa) { return (localStorage.getItem('radar_msg') || MSG_PADRAO).replaceAll('{meu_nome}', (ME?.nome || '').split(' ')[0]).replaceAll('{empresa}', empresa || 'sua empresa'); }
+function abrirZap(tel, empresa) { window.open(`https://wa.me/${wa(tel)}?text=${encodeURIComponent(mensagem(empresa))}`, '_blank'); }
+async function salvarLead(e, status, silencioso) {
+  try {
+    ck(await sb.from('leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: st.uf, status, consumo_estimado: e.consumo_estimado }));
+    if (!silencioso) toast('Salvo no seu CRM'); return true;
+  } catch (er) { toast(er.message); return false; }
+}
+
+/* ============ CRM ============ */
+let crmFiltro = 'ativos';
+async function telaCRM() {
+  app.innerHTML = '<h1>Meu CRM</h1><div class="spin">CARREGANDO…</div>';
+  let q = sb.from('leads').select('*').order('updated_at', { ascending: false }).limit(500);
+  if (ME.papel !== 'admin') q = q.eq('owner', ME.id);
+  const r = await q; const leads = r.data || [];
+  const hoje = new Date().toISOString().slice(0, 10);
+  const cont = s => leads.filter(l => s === 'ativos' ? !['fechado', 'perdido'].includes(l.status) : s === 'hoje' ? l.proximo_contato && l.proximo_contato <= hoje && !['fechado','perdido'].includes(l.status) : l.status === s).length;
+  const lista = leads.filter(l => crmFiltro === 'ativos' ? !['fechado', 'perdido'].includes(l.status) : crmFiltro === 'hoje' ? l.proximo_contato && l.proximo_contato <= hoje && !['fechado','perdido'].includes(l.status) : l.status === crmFiltro);
+  app.innerHTML = `<h1>Meu CRM</h1><p class="lead">${leads.length} contatos${ME.papel === 'admin' ? ' (todos os licenciados)' : ''}</p>
+  <div class="tabs">${[['ativos','Em andamento'],['hoje','Retornar hoje'], ...STATUS].map(([s, n]) => `<button class="sm ${s === crmFiltro ? '' : 'alt'}" data-f="${s}">${n} (${cont(s)})</button>`).join('')}</div>
+  <div id="lista">${lista.map(l => `<div class="card" data-id="${l.id}">
+    <div class="top"><div><h3>${esc(l.nome)}</h3><div class="rz">${esc([l.segmento, l.municipio && l.municipio + '/' + l.uf].filter(Boolean).join(' · '))}</div></div><span class="tag ${l.status === 'fechado' ? '' : l.status === 'perdido' ? 'r' : 'g'}">${stNome(l.status)}</span></div>
+    <div class="ln"><i>⚡</i><span>${l.valor_fatura ? `<span class="val">${brl(l.valor_fatura)}/mês<em>fatura real</em></span>` : l.consumo_estimado ? `<span class="val">≈ ${brl(l.consumo_estimado)}/mês<em>estimativa</em></span>` : '—'}</span></div>
+    ${l.proximo_contato ? `<div class="ln"><i>📅</i><span ${l.proximo_contato <= hoje ? 'style="color:var(--gold);font-weight:700"' : ''}>Retornar em ${l.proximo_contato.split('-').reverse().join('/')}</span></div>` : ''}
+    ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 140))}</span></div>` : ''}
+    <div class="acts">${l.telefone ? '<button class="sm" data-a="zap">💬 WhatsApp</button>' : ''}<button class="sm alt" data-a="ed">Atualizar</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve empresas pela busca ou leve captações para o CRM.</div>'}</div>`;
+  app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { crmFiltro = b.dataset.f; telaCRM(); });
+  $('#lista').onclick = ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const l = leads.find(x => x.id == b.closest('.card').dataset.id);
+    if (b.dataset.a === 'zap') abrirZap(l.telefone, l.nome); else editarLead(l);
+  };
+}
+function editarLead(l) {
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">${esc(l.nome)}</h2>
+  <label>Status</label><select id="es">${STATUS.map(([s, n]) => `<option value="${s}" ${s === l.status ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <label>Nome do contato</label><input id="ec" value="${esc(l.contato)}">
+  <label>Telefone / WhatsApp</label><input id="et" inputmode="tel" value="${esc(fone(l.telefone))}">
+  <label>Valor real da fatura (R$/mês)</label><input id="ev" inputmode="decimal" value="${l.valor_fatura ?? ''}" placeholder="quando o cliente mostrar a conta">
+  <label>Próximo contato</label><input id="ep" type="date" value="${l.proximo_contato ?? ''}">
+  <label>Anotações</label><textarea id="en">${esc(l.notas)}</textarea>
+  <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Salvar</button></div>
+  <p style="text-align:center;margin:12px 0 0"><button class="back" id="del" style="color:#ffb4a9">Excluir do CRM</button></p>`;
+  d.showModal();
+  $('#cx').onclick = () => d.close();
+  $('#del').onclick = async () => { if (!confirm('Excluir este contato do CRM? A empresa volta a ficar livre para outros licenciados.')) return; await sb.from('leads').delete().eq('id', l.id); d.close(); telaCRM(); };
+  $('#sv').onclick = async () => {
+    const v = $('#ev').value.replace(/\./g, '').replace(',', '.').trim();
+    try {
+      ck(await sb.from('leads').update({ status: $('#es').value, contato: $('#ec').value.trim() || null, telefone: $('#et').value.replace(/\D/g, '') || null, valor_fatura: v ? Number(v) : null, proximo_contato: $('#ep').value || null, notas: $('#en').value.trim() || null }).eq('id', l.id));
+      d.close(); toast('Atualizado'); telaCRM();
+    } catch (e) { toast(e.message); }
+  };
+}
+
+/* ============ CAPTAR (consentimento) ============ */
+async function telaCaptar() {
+  const link = location.origin + location.pathname + '?ref=' + ME.id;
+  app.innerHTML = `<h1>Captar com a fatura</h1><p class="lead">Seu link pessoal: o cliente (empresa ou pessoa física) envia a conta de luz e autoriza o contato. Aqui o consumo é <b>real</b> e dentro da LGPD.</p>
+  <div class="link" id="lk">${esc(link)}</div>
+  <div class="acts"><button class="sm" id="cp">Copiar link</button><button class="sm alt" id="sh">Compartilhar</button></div>
+  <h2>Recebidas</h2><div id="lista"><div class="spin">CARREGANDO…</div></div>`;
+  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
+  $('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Economia na conta de luz', text: 'Envie sua conta de luz para eu calcular sua economia:', url: link }).catch(() => {}) : $('#cp').click();
+  let q = sb.from('captacoes').select('*').order('created_at', { ascending: false }).limit(300);
+  if (ME.papel !== 'admin') q = q.eq('ref', ME.id);
+  const r = await q; const caps = r.data || [];
+  $('#lista').innerHTML = caps.map(c => `<div class="card" data-id="${c.id}">
+    <div class="top"><div><h3>${esc(c.nome)}</h3><div class="rz">${c.tipo === 'PJ' ? 'Empresa' : 'Pessoa física'}${c.cidade ? ' · ' + esc(c.cidade) + (c.uf ? '/' + c.uf : '') : ''} · ${new Date(c.created_at).toLocaleDateString('pt-BR')}</div></div><span class="tag ${c.status === 'nova' ? 'g' : ''}">${c.status.replace('_', ' ')}</span></div>
+    <div class="ln"><i>📞</i><a href="tel:+${wa(c.whatsapp)}">${fone(c.whatsapp)}</a></div>
+    ${c.distribuidora ? `<div class="ln"><i>🏭</i><span>${esc(c.distribuidora)}</span></div>` : ''}
+    <div class="ln"><i>⚡</i><span class="val">${brl(c.valor_fatura)}/mês<em>informado pelo cliente</em></span></div>
+    <div class="acts">${c.fatura_path ? '<button class="sm alt" data-a="fat">🧾 Ver fatura</button>' : ''}<button class="sm alt" data-a="zap">💬 WhatsApp</button>${c.status === 'nova' ? '<button class="sm" data-a="crm">→ Levar ao CRM</button>' : ''}</div></div>`).join('') || '<div class="empty">Nenhuma ainda. Envie seu link para os clientes.</div>';
+  $('#lista').onclick = async ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const c = caps.find(x => x.id == b.closest('.card').dataset.id);
+    if (b.dataset.a === 'zap') abrirZap(c.whatsapp, c.nome);
+    if (b.dataset.a === 'fat') { const s = await sb.storage.from('faturas').createSignedUrl(c.fatura_path, 3600); if (s.data) window.open(s.data.signedUrl, '_blank'); else toast('Não foi possível abrir a fatura'); }
+    if (b.dataset.a === 'crm') {
+      b.disabled = true;
+      try {
+        ck(await sb.from('leads').insert({ owner: ME.id, cnpj: c.cnpj ? c.cnpj.replace(/[^0-9A-Z]/gi, '').toUpperCase() : null, captacao_id: c.id, nome: c.nome, telefone: c.whatsapp, email: c.email, municipio: c.cidade, uf: c.uf, valor_fatura: c.valor_fatura, status: 'novo', notas: c.distribuidora ? 'Distribuidora: ' + c.distribuidora : null }));
+        await sb.from('captacoes').update({ status: 'em_atendimento' }).eq('id', c.id); toast('Levado ao CRM'); telaCaptar();
+      } catch (e) { toast(e.message); b.disabled = false; }
+    }
+  };
+}
+async function telaCaptacaoPublica(ref) {
+  $('#bar').hidden = true;
+  let quem = '';
+  if (ref && /^[0-9a-f-]{36}$/i.test(ref)) { const r = await sb.rpc('nome_licenciado', { p_id: ref }); quem = r.data || ''; if (!quem) ref = null; } else ref = null;
+  $('#who').innerHTML = quem ? `Consultor<b>${esc(quem)}</b>` : '';
+  app.innerHTML = `<h1>Economize na conta de luz</h1><p class="lead">Envie sua última conta de energia e receba a simulação de economia${quem ? ' com ' + esc(quem) : ''}.</p>
+  <form id="f">
+    <label>Você é</label><div class="chips" id="tp"><button type="button" class="chip on" data-t="PJ">Empresa</button><button type="button" class="chip" data-t="PF">Pessoa física</button></div>
+    <label>Nome${' '}<span id="nmLbl">da empresa</span></label><input id="nm" required>
+    <div id="cnpjBox"><label>CNPJ (opcional)</label><input id="cn" inputmode="numeric"></div>
+    <label>WhatsApp</label><input id="zp" inputmode="tel" placeholder="(82) 99999-9999" required>
+    <label>E-mail (opcional)</label><input id="em" type="email">
+    <div class="row"><div><label>Cidade</label><input id="cd"></div><div style="flex:.45"><label>UF</label><select id="uf"><option>AL</option><option>PE</option><option value="">Outra</option></select></div></div>
+    <label>Distribuidora</label><select id="ds"><option value="">Não sei</option><option>Equatorial Alagoas</option><option>Neoenergia Pernambuco</option><option>Outra</option></select>
+    <label>Valor médio da conta (R$/mês)</label><input id="vl" inputmode="decimal" required>
+    <label>Foto ou PDF da conta de luz</label><input id="fa" type="file" accept="image/*,application/pdf">
+    <label class="check"><input type="checkbox" id="ok" required><span>${CONSENT}</span></label>
+    <div class="msg" id="msg"></div>
+    <button style="width:100%">Enviar para simulação</button>
+  </form>
+  <p class="lead" style="margin-top:14px;font-size:12px">Seus dados são usados só para essa proposta. Para pedir exclusão, <a href="?sair">clique aqui</a>.</p>`;
+  let tipo = 'PJ';
+  app.querySelectorAll('#tp .chip').forEach(b => b.onclick = () => { tipo = b.dataset.t; app.querySelectorAll('#tp .chip').forEach(x => x.classList.toggle('on', x === b)); $('#cnpjBox').hidden = tipo === 'PF'; $('#nmLbl').textContent = tipo === 'PF' ? 'completo' : 'da empresa'; });
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true; msg('Enviando…');
+    try {
+      let path = null; const arq = $('#fa').files[0];
+      if (arq) {
+        if (arq.size > 5 * 1024 * 1024) throw new Error('O arquivo passa de 5 MB. Tire uma foto com menos resolução.');
+        const ext = (arq.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+        path = `${ref || 'geral'}/${crypto.randomUUID()}.${ext}`;
+        ck(await sb.storage.from('faturas').upload(path, arq, { contentType: arq.type || 'application/octet-stream' }));
+      }
+      const v = $('#vl').value.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
+      ck(await sb.from('captacoes').insert({ ref, tipo, nome: $('#nm').value.trim(), whatsapp: $('#zp').value.replace(/\D/g, ''), email: $('#em').value.trim() || null, cnpj: tipo === 'PJ' ? ($('#cn').value.trim() || null) : null, cidade: $('#cd').value.trim() || null, uf: $('#uf').value || null, distribuidora: $('#ds').value || null, valor_fatura: v ? Number(v) : null, fatura_path: path, consentimento: $('#ok').checked, consentimento_texto: CONSENT }));
+      app.innerHTML = `<h1>Recebido! ✅</h1><p class="lead">${quem ? esc(quem) + ' vai' : 'Nossa equipe vai'} analisar sua conta e chamar você no WhatsApp com a simulação.</p>`;
+    } catch (er) { msg(er.message, 'err'); b.disabled = false; }
+  };
+}
+function telaOptout() {
+  $('#bar').hidden = true;
+  app.innerHTML = `<h1>Pedido de exclusão</h1><p class="lead">Não quer receber contatos? Informe o CNPJ, o telefone ou o e-mail e retiramos da nossa base de prospecção (LGPD, art. 18).</p>
+  <form id="f"><label>CNPJ</label><input id="cn" inputmode="numeric"><label>Telefone</label><input id="tl" inputmode="tel"><label>E-mail</label><input id="em" type="email"><label>Motivo (opcional)</label><input id="mt">
+  <div class="msg" id="msg"></div><button style="width:100%;margin-top:14px">Pedir exclusão</button></form>`;
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const cn = $('#cn').value.trim(), tl = $('#tl').value.replace(/\D/g, ''), em = $('#em').value.trim();
+    if (!cn && !tl && !em) return msg('Preencha pelo menos um campo.', 'err');
+    try { ck(await sb.from('optout').insert({ cnpj: cn || null, telefone: tl || null, email: em || null, motivo: $('#mt').value.trim() || null })); app.innerHTML = '<h1>Pronto ✅</h1><p class="lead">Seus dados foram retirados da base de prospecção.</p>'; } catch (er) { msg(er.message, 'err'); }
+  };
+}
+
+/* ============ ADMIN ============ */
+async function telaAdmin() {
+  if (ME.papel !== 'admin') return ir('buscar');
+  app.innerHTML = '<h1>Administração</h1><div class="spin">CARREGANDO…</div>';
+  const [res, pes, imp, opt] = await Promise.all([sb.rpc('resumo_admin'), sb.from('profiles').select('*').order('created_at', { ascending: false }), sb.from('importacoes').select('*').order('id', { ascending: false }).limit(5), sb.from('optout').select('*').order('id', { ascending: false }).limit(50)]);
+  const s = res.data || {};
+  const pend = (pes.data || []).filter(p => p.papel === 'pendente');
+  app.innerHTML = `<h1>Administração</h1><p class="lead">Base da Receita: <b>${s.base || 'ainda não importada'}</b></p>
+  <div class="stat"><div><b>${(s.al || 0).toLocaleString('pt-BR')}</b><span>empresas em AL</span></div><div><b>${(s.pe || 0).toLocaleString('pt-BR')}</b><span>empresas em PE</span></div><div><b>${s.leads || 0}</b><span>contatos no CRM</span></div><div><b>${s.fechados || 0}</b><span>fechados</span></div><div><b>${s.captacoes || 0}</b><span>captações com fatura</span></div><div><b>${s.excluidas || 0}</b><span>exclusões LGPD</span></div></div>
+  ${pend.length ? `<h2>Aguardando liberação (${pend.length})</h2>` : ''}
+  <div id="pend">${pend.map(p => `<div class="card" data-id="${p.id}"><h3>${esc(p.nome || p.email)}</h3><div class="rz">${esc(p.email)} · ${esc(fone(p.whatsapp))}</div><div class="acts"><button class="sm" data-p="licenciado">Liberar como licenciado</button><button class="sm warn" data-p="bloqueado">Recusar</button></div></div>`).join('')}</div>
+  <h2>Equipe</h2>
+  <table id="eq"><tr><th>Nome</th><th>Papel</th></tr>${(pes.data || []).filter(p => p.papel !== 'pendente').map(p => `<tr><td>${esc(p.nome || p.email)}<br><small style="color:var(--mute)">${esc(p.email)}</small></td><td><select data-id="${p.id}" ${p.id === ME.id ? 'disabled' : ''}>${['licenciado', 'admin', 'bloqueado'].map(x => `<option ${x === p.papel ? 'selected' : ''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table>
+  <h2>Atualização da base</h2>
+  ${(imp.data || []).map(i => `<div class="ln"><i>${i.status === 'concluida' ? '✅' : '⏳'}</i><span>Base ${esc(i.base_ref)} · ${i.total?.toLocaleString('pt-BR')} empresas · ${new Date(i.iniciado_em).toLocaleString('pt-BR')}${i.removidos ? ' · ' + i.removidos + ' removidas' : ''}</span></div>`).join('') || '<p class="lead">Nenhuma importação ainda.</p>'}
+  <div class="note">A base é atualizada sozinha todo mês (dia 22), direto dos dados abertos da Receita Federal.</div>
+  <h2>Pedidos de exclusão</h2>
+  ${(opt.data || []).map(o => `<div class="ln"><i>🚫</i><span>${esc([o.cnpj && fmtCnpj(o.cnpj), o.telefone && fone(o.telefone), o.email].filter(Boolean).join(' · '))} — ${new Date(o.created_at).toLocaleDateString('pt-BR')}${o.motivo ? ' · ' + esc(o.motivo) : ''}</span></div>`).join('') || '<p class="lead">Nenhum.</p>'}
+  <div class="note">Link público de exclusão: <span class="link" style="display:block;margin-top:6px">${esc(location.origin + location.pathname + '?sair')}</span></div>`;
+  $('#pend').onclick = async ev => { const b = ev.target.closest('button[data-p]'); if (!b) return; await sb.from('profiles').update({ papel: b.dataset.p }).eq('id', b.closest('.card').dataset.id); toast('Atualizado'); telaAdmin(); };
+  app.querySelectorAll('#eq select').forEach(s => s.onchange = async () => { const r = await sb.from('profiles').update({ papel: s.value }).eq('id', s.dataset.id); toast(r.error ? tr(r.error.message) : 'Papel alterado'); });
+}
+
+/* ============ CONTA ============ */
+function telaConta() {
+  app.innerHTML = `<h1>Minha conta</h1>
+  <label>Nome</label><input id="nm" value="${esc(ME.nome)}">
+  <label>WhatsApp</label><input id="zp" inputmode="tel" value="${esc(fone(ME.whatsapp))}">
+  <label>Mensagem do botão "Enviar proposta"</label><textarea id="mg" style="min-height:130px">${esc(localStorage.getItem('radar_msg') || MSG_PADRAO)}</textarea>
+  <p class="lead" style="font-size:12px;margin-top:6px">Use {meu_nome} e {empresa}: o app troca sozinho.</p>
+  <div class="row" style="margin-top:8px"><button class="alt" id="rp">Restaurar padrão</button><button id="sv">Salvar</button></div>
+  <button class="warn" style="width:100%;margin-top:22px" onclick="sair()">Sair</button>`;
+  $('#rp').onclick = () => { $('#mg').value = MSG_PADRAO; };
+  $('#sv').onclick = async () => {
+    localStorage.setItem('radar_msg', $('#mg').value.trim() || MSG_PADRAO);
+    const r = await sb.from('profiles').update({ nome: $('#nm').value.trim(), whatsapp: $('#zp').value.replace(/\D/g, '') }).eq('id', ME.id);
+    if (r.error) return toast(tr(r.error.message));
+    ME.nome = $('#nm').value.trim(); toast('Salvo');
+  };
+}
+
+function rodape() {
+  $('#rodape').innerHTML = `Dados de empresas: <a href="https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/cadastros/consultas/dados-publicos-cnpj" target="_blank" rel="noopener">dados abertos do CNPJ · Receita Federal</a>. Consumo exibido na busca é estimativa por segmento e porte. · <a href="?sair">Pedir exclusão (LGPD)</a>`;
+}
+iniciar().catch(e => { app.innerHTML = `<div class="empty">Erro ao iniciar: ${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>
