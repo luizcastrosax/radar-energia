@@ -28,3 +28,25 @@ Dados abertos do CNPJ da Receita Federal (empresas ativas, CNAE principal nos se
 
 ## Primeiro acesso
 A primeira conta criada vira administrador. As seguintes ficam pendentes até o admin liberar.
+
+---
+
+# Radar Horizontal · camisaria e fardamento (pasta `horizontal/`)
+
+Segundo radar no mesmo repositório e no mesmo projeto Supabase (o plano gratuito só permite 2 projetos). Tabelas com prefixo `hz_`, equipe e regras de acesso próprias. App: `horizontal/index.html` (publicado em `/radar-energia/horizontal/`).
+
+## O que tem
+- **Buscar**: estado → cidade → segmento → potencial de peças/ano. Segmentos: igrejas, escolas, faculdades, órgãos públicos e secretarias, **corridas e eventos esportivos**, organizadores de eventos, agências de promoção, clubes, academias, associações e sindicatos, e fardamento corporativo (segurança, limpeza, construção, saúde, restaurantes e hotéis, varejo, transporte, usinas). 🔥 marca o segmento que está na **época de compra** (meses em `data/segmentos_hz.json`).
+- **Licitações**: compras públicas de AL e PE com proposta em aberto no PNCP que citam camisa, fardamento, uniforme, abadá, vestuário, jaleco ou colete. Status da equipe (nova, analisando, vamos participar, descartada) e "Levar ao CRM".
+- **CRM**: Novo → Contatado → Orçamento enviado → Negociando → Fechado/Perdido, com produto, quantidade, valor do pedido e data do evento.
+- **Orçamentos**: link pessoal do vendedor (`horizontal/?ref=ID`). O cliente escolhe o tipo (igreja, escola, evento ou corrida…), modelo, quantidade, data, manda a arte e aceita o termo LGPD.
+- **Admin**: libera vendedores, totais, atualizações (Receita e PNCP), pedidos de exclusão.
+- **LGPD**: a página `?sair` vale para os dois radares (um pedido de exclusão tira o CNPJ/telefone/e-mail das duas bases).
+
+## Dados
+- **Receita Federal**: `.github/workflows/atualizar-horizontal.yml` roda todo dia 23 (um dia depois do Radar Energia) com `tools/receita_hz.py`, que reaproveita o download e a criptografia de `tools/receita.py`. Pacote no ramo `dados-hz`, importado pela função `importar-hz`. Órgãos públicos entram (compram por licitação).
+- **PNCP**: função `licitacoes-hz`, agendada pelo `pg_cron` a cada 8 minutos entre 07h e 08h e entre 13h e 14h (Maceió). Trabalha em fatias de ~100 s (o PNCP é lento e limita rajadas) e guarda onde parou em `hz_estado`.
+- **Potencial de peças/ano** é estimativa por CNAE e porte; ajuste os números em `data/segmentos_hz.json` (o robô roda de novo sozinho quando o arquivo muda).
+
+## Banco
+`supabase/horizontal.sql` (pode rodar de novo). Teste no celular: `python tests/mobile_hz.py`.

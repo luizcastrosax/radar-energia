@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071423">
+<title>Radar Horizontal · Camisaria e fardamento</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#071423;--card:#0c1f33;--card2:#11283f;--line:#1d3a57;--ink:#eaf4fb;--mute:#93afc6;--neon:#36d6e7;--neon2:#1aa7b8;--gold:#ffb35c;--coral:#ff7a6b;--r:16px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+a{color:var(--neon)}[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;min-height:44px;font-weight:700;background:var(--neon);color:#03161c;transition:transform .1s,filter .15s}
+button:active:enabled{transform:scale(.97)}button:disabled{opacity:.5;cursor:default}
+button.alt{background:var(--card2);color:var(--ink);border:1px solid var(--line)}button.warn{background:#3a1512;color:#ffb4a9;border:1px solid #5b231d}
+button.sm{min-height:36px;padding:7px 12px;font-size:14px;border-radius:10px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{width:100%;background:#081a2b;border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
+textarea{min-height:90px;resize:vertical}label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 5px}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0b2a40,#071423ee);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.brand{display:flex;align-items:center;gap:10px;max-width:760px;margin:auto}
+.logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#ffb35c 0 46%,#36d6e7 46% 100%);box-shadow:0 0 18px #36d6e755;color:#06202a;font-weight:900;font-size:20px}
+.brand b{letter-spacing:.08em;font-size:15px}.brand small{display:block;color:var(--mute);font-size:11px;letter-spacing:.18em}
+.brand .who{margin-left:auto;text-align:right;font-size:12px;color:var(--mute)}.brand .who b{display:block;color:var(--neon);font-size:12px;letter-spacing:0}
+main{max-width:760px;margin:auto;padding:18px 16px 30px}
+h1{font-size:25px;margin:4px 0 4px;letter-spacing:-.01em;text-transform:uppercase}h2{font-size:19px;margin:18px 0 8px}h3{margin:0;font-size:17px}
+.lead{color:var(--mute);margin:0 0 14px;font-size:14px}
+.back{background:none;color:var(--mute);padding:0;min-height:32px;font-weight:600;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.uf{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:left;color:var(--ink);min-height:96px}
+.uf small{color:var(--neon);font-weight:800;letter-spacing:.1em}.uf b{display:block;font-size:19px}.uf span{color:var(--mute);font-size:13px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:38px;font-weight:600;font-size:14px}
+.chip.on{background:#0d3442;border-color:var(--neon);color:var(--neon);box-shadow:0 0 0 1px var(--neon) inset}
+.chip em{font-style:normal;color:var(--mute);font-weight:500;font-size:12px;margin-left:4px}.chip.quente{border-color:#6b4a22}
+.faixas{display:grid;gap:8px}.fx{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:14px;text-align:left;padding:12px 14px}.fx small{display:block;color:var(--neon);font-size:11px;letter-spacing:.12em}.fx.on{border-color:var(--neon);box-shadow:0 0 14px #36d6e733}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.card .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.card h3{font-size:16px;line-height:1.25}.card .rz{color:var(--mute);font-size:12px;margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tag{font-size:11px;font-weight:800;letter-spacing:.06em;background:#0d3442;color:var(--neon);border-radius:6px;padding:3px 7px;text-transform:uppercase}.tag.g{background:#2e2210;color:var(--gold)}.tag.r{background:#3a1512;color:#ffb4a9}.tag.b{background:#1b2440;color:#b9c7ff}
+.ln{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:4px 0;color:#d2e3ef}.ln i{font-style:normal;width:18px;text-align:center;opacity:.85;flex:none}
+.val{font-size:15px;font-weight:800;color:var(--neon)}.val em{font-style:normal;font-weight:600;font-size:11px;color:var(--mute);margin-left:4px}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.acts button,.acts a.btn{flex:1}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:10px;min-height:36px;padding:7px 12px;font-size:14px;font-weight:700;background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.note{background:#0a1d30;border:1px dashed #2b5373;color:var(--mute);border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+.note.gold{border-color:#6b4a22;color:#ffd9a8;background:#1d150a}
+.stat{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{display:block;font-size:22px;color:var(--neon)}.stat span{font-size:12px;color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}.tabs button{white-space:nowrap}
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#081a2bf2;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+nav.bar button{flex:1;max-width:130px;background:none;color:var(--mute);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-height:52px;position:relative}
+nav.bar button span{font-size:20px;line-height:1}nav.bar button.on{color:var(--neon)}
+nav.bar button b.badge{position:absolute;top:2px;right:calc(50% - 22px);background:var(--coral);color:#fff;border-radius:999px;font-size:10px;padding:1px 5px;line-height:1.3}
+.spin{display:grid;place-items:center;padding:34px 10px;color:var(--neon);font-weight:800;letter-spacing:.06em;text-align:center}
+.spin:before{content:"";width:34px;height:34px;border-radius:50%;border:3px solid #1d3f57;border-top-color:var(--neon);animation:g 1s linear infinite;margin-bottom:10px}@keyframes g{to{transform:rotate(360deg)}}
+.empty{text-align:center;color:var(--mute);padding:28px 12px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:18px;width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:#000a}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0d3442;border:1px solid var(--neon);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:60;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 8px 24px #0008}
+.msg{font-size:14px;margin-top:10px}.msg.err{color:#ffb4a9}.msg.ok{color:var(--neon)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#d2e3ef;margin:14px 0}.check input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--neon)}
+.link{word-break:break-all;background:#081a2b;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
+footer{max-width:760px;margin:0 auto;padding:0 16px 20px;color:#5f7f97;font-size:12px}
+.hot{border-color:#6b4a22}.hot .val{color:var(--gold)}
+.urg{border-color:#6b2a22}.prazo{font-weight:800}.prazo.u{color:var(--coral)}.prazo.m{color:var(--gold)}
+.obj{font-size:14px;color:#d2e3ef;margin:6px 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.switch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}.switch input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--gold)}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">H</div><div><b>RADAR HORIZONTAL</b><small>CAMISARIA · FARDAMENTO</small></div><div class="who" id="who"></div></div></header>
+<main id="app"><div class="spin">CARREGANDO…</div></main>
+<footer id="rodape"></footer>
+<nav class="bar" id="bar" hidden>
+  <button data-r="buscar"><span>🔎</span>Buscar</button>
+  <button data-r="licitacoes"><span>🏛️</span>Licitações<b class="badge" id="bLic" hidden></b></button>
+  <button data-r="crm"><span>📋</span>CRM</button>
+  <button data-r="orcamentos"><span>🧾</span>Orçamentos<b class="badge" id="bPed" hidden></b></button>
+  <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
+  <button data-r="conta"><span>👤</span>Conta</button>
+</nav>
+<dialog id="dlg"></dialog>
+<script src="../supabase.js"></script>
+<script src="../config.js"></script>
+<script>
+'use strict';
+/* ============ base ============ */
+const CFG = window.RADAR_CONFIG || {};
+const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { storageKey: 'radar-horizontal-auth' } });
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl = v => v == null || v === '' ? '—' : 'R$ ' + Number(v).toLocaleString('pt-BR', {maximumFractionDigits: 2});
+const num = v => Number(v || 0).toLocaleString('pt-BR');
+const fone = t => { t = String(t || '').replace(/\D/g, ''); if (t.startsWith('55') && t.length >= 12) t = t.slice(2); return t.length >= 10 ? `(${t.slice(0,2)}) ${t.slice(2, t.length-4)}-${t.slice(-4)}` : t; };
+const wa = t => { t = String(t || '').replace(/\D/g, ''); if (t.length === 10 || t.length === 11) t = '55' + t; return t; };
+const fmtCnpj = c => /^[0-9A-Z]{14}$/.test(c || '') ? `${c.slice(0,2)}.${c.slice(2,5)}.${c.slice(5,8)}/${c.slice(8,12)}-${c.slice(12)}` : (c || '');
+const dataBR = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR') : '—';
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
+const ERR = {'Invalid login credentials':'E-mail ou senha incorretos.','Email not confirmed':'Confirme seu e-mail pelo link que enviamos e tente de novo.','User already registered':'Este e-mail já tem cadastro. Use "Entrar".','Password should be at least 6 characters':'A senha precisa ter pelo menos 6 caracteres.','hz_leads_cnpj_unico':'Este cliente já está em atendimento com outro vendedor.'};
+const tr = m => { for (const k in ERR) if (String(m).includes(k)) return ERR[k]; if (/rate limit/i.test(m)) return 'Muitas tentativas. Aguarde alguns minutos.'; return m; };
+const ck = r => { if (r.error) throw new Error(tr(r.error.message)); return r.data; };
+
+const UFS = {AL:'Alagoas', PE:'Pernambuco'};
+const MES = new Date().getMonth() + 1;
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const ICONE = {'Igrejas e ministérios':'⛪','Escolas e colégios':'🎒','Faculdades e cursos':'🎓','Órgãos públicos e secretarias':'🏛️','Corridas e eventos esportivos':'🏃','Organizadores de eventos e festas':'🎉','Agências de promoção e publicidade':'📣','Clubes e associações esportivas':'⚽','Academias e estúdios fitness':'💪','Associações, sindicatos e ONGs':'🤝','Segurança, limpeza e terceirização':'🦺','Construção civil':'🏗️','Saúde (hospitais, clínicas e laboratórios)':'🩺','Restaurantes, hotéis e turismo':'🍽️','Supermercados, farmácias e varejo':'🛒','Transporte e logística':'🚚','Usinas e indústria':'🏭'};
+let SEGS = {}, FAIXAS = [];   // carregados de data/segmentos_hz.json (fonte única, a mesma do robô)
+const quente = s => (SEGS[s]?.meses || []).includes(MES);
+const STATUS = [['novo','Novo'],['contatado','Contatado'],['orcamento','Orçamento enviado'],['negociando','Negociando'],['fechado','Fechado ✅'],['perdido','Perdido']];
+const stNome = s => (STATUS.find(x => x[0] === s) || [s, s])[1];
+const LIC_ST = [['nova','Nova'],['analisando','Analisando'],['participando','Vamos participar'],['descartada','Descartada']];
+const PRODUTOS = ['Camiseta de malha (algodão/PV)','Dry fit / esportiva','Camisa polo','Camisa social (camisaria)','Abadá','Fardamento completo','Outro'];
+const TIPOS = ['Igreja','Escola','Evento ou corrida','Empresa','Órgão público','Outro'];
+const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}, da Horizontal. Somos fábrica de camisas personalizadas e fardamento aqui do Nordeste e atendemos {publico} como a {empresa}: malha, dry fit, polo e camisa social, com a arte inclusa. Posso te mandar um orçamento sem compromisso?';
+const PUBLICO = {'Igrejas e ministérios':'igrejas e ministérios (congressos, retiros, equipes)','Escolas e colégios':'escolas (fardamento e eventos)','Faculdades e cursos':'faculdades e cursos','Órgãos públicos e secretarias':'secretarias e órgãos públicos','Corridas e eventos esportivos':'corridas e eventos esportivos (kit atleta e staff)','Organizadores de eventos e festas':'eventos e festas','Agências de promoção e publicidade':'agências e ações promocionais','Clubes e associações esportivas':'clubes e equipes','Academias e estúdios fitness':'academias','Associações, sindicatos e ONGs':'associações e sindicatos'};
+const CONSENT = 'Autorizo o uso dos dados informados para elaboração do orçamento de camisas/fardamento e para contato por WhatsApp, telefone ou e-mail sobre esse pedido. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).';
+
+let ME = null, BASE = null;
+const st = { uf: null, municipio: '', segmento: '', faixa: 0, soQuentes: false, pagina: 0, total: 0, itens: [], donos: {} };
+
+async function carregarSegmentos() {
+  if (FAIXAS.length) return;
+  const r = await fetch('../data/segmentos_hz.json', { cache: 'no-cache' }); const j = await r.json();
+  SEGS = j.segmentos; FAIXAS = j.faixas.map(f => [f.id, f.nome]);
+}
+
+/* ============ rotas ============ */
+const params = new URLSearchParams(location.search);
+async function iniciar() {
+  rodape();
+  if (params.has('ref') || params.has('orcamento')) return telaPedidoPublico(params.get('ref'));
+  if (params.has('sair')) return telaOptout();
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return telaLogin();
+  await carregarPerfil();
+}
+sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') telaNovaSenha(); });
+
+async function carregarPerfil() {
+  const r = await sb.rpc('hz_entrar');
+  ME = r.data;
+  if (!ME) { app.innerHTML = `<div class="empty">Não foi possível abrir seu perfil${r.error ? ': ' + esc(r.error.message) : ''}.</div><button class="alt" onclick="sair()">Sair</button>`; return; }
+  $('#who').innerHTML = `Olá, ${esc(ME.nome.split(' ')[0] || 'vendedor')}<b>${ME.papel.toUpperCase()}</b>`;
+  if (ME.papel === 'pendente' || ME.papel === 'bloqueado') return telaPendente();
+  await carregarSegmentos();
+  $('#bar').hidden = false; $('#navAdmin').hidden = ME.papel !== 'admin';
+  badges();
+  window.onhashchange = rota; rota();
+}
+async function badges() {
+  const agora = new Date().toISOString();
+  sb.from('hz_licitacoes').select('id', { count: 'exact', head: true }).eq('status', 'nova').gte('encerramento', agora)
+    .then(r => { const b = $('#bLic'); b.hidden = !r.count; b.textContent = r.count > 99 ? '99+' : r.count; });
+  let q = sb.from('hz_pedidos').select('id', { count: 'exact', head: true }).eq('status', 'nova');
+  if (ME.papel !== 'admin') q = q.eq('ref', ME.id);
+  q.then(r => { const b = $('#bPed'); b.hidden = !r.count; b.textContent = r.count; });
+}
+function ir(r) { location.hash = r; }
+function rota() {
+  const r = (location.hash.slice(1) || 'buscar').split('/')[0];
+  document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+  window.scrollTo(0, 0);
+  ({buscar: telaBuscar, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+}
+document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
+
+/* ============ login ============ */
+function telaLogin(cadastro = false) {
+  $('#bar').hidden = true; $('#who').innerHTML = '';
+  app.innerHTML = `
+  <h1>${cadastro ? 'Criar conta' : 'Entrar'}</h1>
+  <p class="lead">${cadastro ? 'Depois do cadastro, o administrador libera seu acesso.' : 'Acesso da equipe comercial da Horizontal.'}</p>
+  <form id="f">
+    ${cadastro ? '<label>Nome completo</label><input id="nome" required autocomplete="name"><label>WhatsApp</label><input id="zap" inputmode="tel" placeholder="(82) 99999-9999" required>' : ''}
+    <label>E-mail</label><input id="em" type="email" required autocomplete="email">
+    <label>Senha</label><input id="pw" type="password" minlength="6" required autocomplete="${cadastro ? 'new-password' : 'current-password'}">
+    <div class="msg" id="msg"></div>
+    <button style="width:100%;margin-top:14px">${cadastro ? 'Criar conta' : 'Entrar'}</button>
+  </form>
+  <p style="text-align:center;margin-top:16px"><button class="back" id="troca">${cadastro ? 'Já tenho conta · Entrar' : 'Não tenho conta · Criar conta'}</button></p>
+  ${cadastro ? '' : '<p style="text-align:center"><button class="back" id="esq">Esqueci a senha</button></p>'}
+  ${cadastro ? '' : '<div class="note">Já usa o Radar Energia? Entre com o mesmo e-mail e senha.</div>'}`;
+  $('#troca').onclick = () => telaLogin(!cadastro);
+  if (!cadastro) $('#esq').onclick = async () => {
+    const em = $('#em').value.trim(); if (!em) return msg('Digite seu e-mail acima.', 'err');
+    try { ck(await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname })); msg('Enviamos um link para ' + em + '.', 'ok'); } catch (e) { msg(e.message, 'err'); }
+  };
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true; msg('');
+    const em = $('#em').value.trim(), pw = $('#pw').value;
+    try {
+      if (cadastro) {
+        const d = ck(await sb.auth.signUp({ email: em, password: pw, options: { data: { app: 'horizontal', nome: $('#nome').value.trim(), whatsapp: $('#zap').value.replace(/\D/g, '') }, emailRedirectTo: location.origin + location.pathname } }));
+        if (!d.session) { msg('Cadastro feito! Abra o link que enviamos para ' + em + ' para confirmar o e-mail e depois volte aqui para entrar.', 'ok'); b.disabled = false; return; }
+      } else {
+        ck(await sb.auth.signInWithPassword({ email: em, password: pw }));
+      }
+      await carregarPerfil();
+    } catch (er) { msg(er.message, 'err'); b.disabled = false; }
+  };
+}
+function msg(t, c = '') { const m = $('#msg'); if (m) { m.textContent = t; m.className = 'msg ' + c; } }
+function telaNovaSenha() {
+  $('#bar').hidden = true;
+  app.innerHTML = `<h1>Nova senha</h1><form id="f"><label>Nova senha</label><input id="pw" type="password" minlength="6" required><div class="msg" id="msg"></div><button style="width:100%;margin-top:14px">Salvar</button></form>`;
+  $('#f').onsubmit = async e => { e.preventDefault(); try { ck(await sb.auth.updateUser({ password: $('#pw').value })); history.replaceState(null, '', location.pathname); toast('Senha alterada!'); iniciar(); } catch (er) { msg(er.message, 'err'); } };
+}
+function telaPendente() {
+  $('#bar').hidden = true;
+  app.innerHTML = ME.papel === 'bloqueado'
+    ? `<h1>Acesso bloqueado</h1><p class="lead">Fale com o administrador.</p><button class="alt" onclick="sair()">Sair</button>`
+    : `<h1>Aguardando liberação</h1><p class="lead">Seu cadastro chegou. Assim que o administrador aprovar, você passa a ver os clientes.</p><button class="alt" onclick="location.reload()">Verificar de novo</button> <button class="alt" onclick="sair()">Sair</button>`;
+}
+async function sair() { await sb.auth.signOut(); location.hash = ''; location.reload(); }
+
+/* ============ BUSCAR ============ */
+function telaBuscar() {
+  if (!st.uf) return telaEstados();
+  if (st.itens.length && st._pronto) return renderResultados();
+  return telaFiltros();
+}
+function telaEstados() {
+  const hot = Object.keys(SEGS).filter(quente);
+  app.innerHTML = `<h1>Quem compra camisa?</h1><p class="lead">Igrejas, escolas, secretarias, corridas, eventos e empresas que usam fardamento.</p>
+  <div class="grid">${Object.entries(UFS).map(([s, n]) => `<button class="uf" data-uf="${s}"><small>${s}</small><b>${n}</b><span id="q${s}">…</span></button>`).join('')}</div>
+  ${hot.length ? `<div class="note gold">🔥 <b>Época quente em ${MESES[MES - 1]}:</b> ${hot.map(s => (ICONE[s] || '') + ' ' + esc(s)).join(' · ')}. Esses segmentos costumam decidir a compra agora.</div>` : ''}
+  <div class="note">Fonte: dados abertos do CNPJ da Receita Federal${BASE ? ' (base ' + BASE + ')' : ''}. O potencial de peças por ano é uma <b>estimativa</b> por segmento e porte, para priorizar contatos.</div>`;
+  app.querySelectorAll('.uf').forEach(b => b.onclick = () => { st.uf = b.dataset.uf; st.municipio = ''; st.segmento = ''; st.faixa = 0; st.itens = []; st._pronto = false; telaFiltros(); });
+  if (!BASE) sb.from('hz_empresas').select('base_ref').limit(1).then(r => { if (r.data?.[0]?.base_ref) BASE = r.data[0].base_ref; });
+  for (const s of Object.keys(UFS)) sb.from('hz_empresas').select('cnpj', { count: 'estimated', head: true }).eq('uf', s).eq('excluida', false)
+    .then(r => { const el = $('#q' + s); if (el) el.textContent = r.count ? '≈ ' + num(r.count) + ' clientes' : 'base sendo carregada'; });
+}
+async function telaFiltros() {
+  st._pronto = false;
+  const ordem = Object.keys(SEGS).sort((a, b) => quente(b) - quente(a));
+  app.innerHTML = `<button class="back" id="vt">← Voltar</button><h1>Filtros</h1><p class="lead">Estado: <b>${UFS[st.uf]}</b></p>
+  <label>Cidade</label><select id="mun"><option value="">Todas as cidades</option></select>
+  <label>Segmento <span style="font-weight:500">· 🔥 = época de compra agora</span></label>
+  <div class="chips" id="segs"><button class="chip ${!st.segmento ? 'on' : ''}" data-s="">Todos</button>${ordem.map(s => `<button class="chip ${s === st.segmento ? 'on' : ''} ${quente(s) ? 'quente' : ''}" data-s="${esc(s)}">${quente(s) ? '🔥 ' : ''}${ICONE[s] || ''} ${esc(s)}<em id="n_${btoa(unescape(encodeURIComponent(s))).replace(/\W/g, '')}"></em></button>`).join('')}</div>
+  <label class="switch"><input type="checkbox" id="sq" ${st.soQuentes ? 'checked' : ''}><span>Só segmentos em <b>época de compra</b> agora (${MESES[MES - 1]})</span></label>
+  <label>Potencial estimado</label><div class="faixas" id="fxs">${[[0,'Qualquer volume'], ...FAIXAS].map(([i, n]) => `<button class="fx ${i === st.faixa ? 'on' : ''}" data-f="${i}"><small>PEÇAS/ANO</small>${n}</button>`).join('')}</div>
+  <button style="width:100%;margin-top:16px" id="ok">🔎 Buscar clientes</button>`;
+  $('#vt').onclick = () => { st.uf = null; telaEstados(); };
+  app.querySelectorAll('#segs .chip').forEach(b => b.onclick = () => { st.segmento = b.dataset.s; app.querySelectorAll('#segs .chip').forEach(x => x.classList.toggle('on', x === b)); });
+  app.querySelectorAll('#fxs .fx').forEach(b => b.onclick = () => { st.faixa = +b.dataset.f; app.querySelectorAll('#fxs .fx').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#ok').onclick = () => { st.municipio = $('#mun').value; st.soQuentes = $('#sq').checked; buscar(true); };
+  const contar = async () => {
+    const r = await sb.rpc('hz_resumo_segmentos', { p_uf: st.uf, p_municipio: $('#mun')?.value || null });
+    (r.data || []).forEach(x => { const el = document.getElementById('n_' + btoa(unescape(encodeURIComponent(x.segmento))).replace(/\W/g, '')); if (el) el.textContent = num(x.total); });
+  };
+  const r = await sb.rpc('hz_resumo_municipios', { p_uf: st.uf });
+  const sel = $('#mun'); if (!sel) return;
+  (r.data || []).forEach(m => { const o = document.createElement('option'); o.value = m.municipio; o.textContent = `${m.municipio} (${num(m.total)})`; if (m.municipio === st.municipio) o.selected = true; sel.appendChild(o); });
+  sel.onchange = () => { app.querySelectorAll('#segs em').forEach(e => e.textContent = ''); contar(); };
+  contar();
+}
+const POR_PAG = 30;
+async function buscar(novo) {
+  if (novo) { st.pagina = 0; st.itens = []; st.donos = {}; app.innerHTML = `<div class="spin">PROCURANDO CLIENTES…<br><small style="color:var(--mute);font-weight:500">Analisando a base de ${UFS[st.uf]}</small></div>`; }
+  let q = sb.from('hz_empresas').select('cnpj,razao_social,nome_fantasia,segmento,porte,publico,municipio,bairro,logradouro,numero,complemento,telefone1,telefone2,email,potencial,faixa,matriz', novo ? { count: 'exact' } : {})
+    .eq('uf', st.uf).eq('excluida', false);
+  if (st.municipio) q = q.eq('municipio', st.municipio);
+  if (st.segmento) q = q.eq('segmento', st.segmento);
+  else if (st.soQuentes) q = q.in('segmento', Object.keys(SEGS).filter(quente));
+  if (st.faixa) q = q.eq('faixa', st.faixa);
+  q = q.order('potencial', { ascending: false }).order('cnpj').range(st.pagina * POR_PAG, st.pagina * POR_PAG + POR_PAG - 1);
+  try {
+    const r = await q; if (r.error) throw r.error;
+    if (novo) st.total = r.count || 0;
+    st.itens.push(...r.data);
+    const cn = r.data.map(x => x.cnpj);
+    if (cn.length) { const d = await sb.rpc('hz_cnpjs_em_atendimento', { p_cnpjs: cn }); (d.data || []).forEach(x => st.donos[x.cnpj] = x.meu ? 'meu' : 'outro'); }
+    st._pronto = true; renderResultados();
+  } catch (e) { app.innerHTML = `<div class="empty">Erro na busca: ${esc(tr(e.message))}</div><button class="alt" onclick="telaFiltros()">Voltar</button>`; }
+}
+function cardEmpresa(e) {
+  const nome = e.nome_fantasia || e.razao_social || fmtCnpj(e.cnpj);
+  const end = [e.logradouro && (e.logradouro + (e.numero ? ', ' + e.numero : '')), e.complemento, e.bairro, e.municipio + '/' + st.uf].filter(Boolean).join(' · ');
+  const dono = st.donos[e.cnpj];
+  const tels = [e.telefone1, e.telefone2].filter(Boolean);
+  return `<div class="card ${quente(e.segmento) ? 'hot' : ''}" data-c="${e.cnpj}">
+    <div class="top"><div><h3>${esc(nome)}</h3>${e.nome_fantasia && e.razao_social ? `<div class="rz">${esc(e.razao_social)}</div>` : ''}</div></div>
+    <div class="tags"><span class="tag">${ICONE[e.segmento] || ''} ${esc(e.segmento)}</span>${quente(e.segmento) ? '<span class="tag g">🔥 Época de compra</span>' : ''}${e.publico ? '<span class="tag b">Compra por licitação</span>' : ''}<span class="tag g">${esc(e.porte)}</span>${e.matriz ? '' : '<span class="tag g">Filial</span>'}${dono === 'meu' ? '<span class="tag">No seu CRM</span>' : dono === 'outro' ? '<span class="tag r">Em atendimento</span>' : ''}</div>
+    <div class="ln"><i>🏢</i><span>CNPJ ${fmtCnpj(e.cnpj)}</span></div>
+    <div class="ln"><i>📍</i><span>${esc(end)}</span></div>
+    ${tels.map(t => `<div class="ln"><i>📞</i><a href="tel:+${wa(t)}">${fone(t)}</a></div>`).join('')}
+    ${e.email ? `<div class="ln"><i>✉️</i><a href="mailto:${esc(e.email)}">${esc(e.email)}</a></div>` : ''}
+    <div class="ln"><i>👕</i><span class="val">≈ ${num(e.potencial)} peças/ano<em>estimativa</em></span></div>
+    <div class="acts">
+      ${tels.length ? `<button class="sm" data-a="zap" ${dono === 'outro' ? 'disabled' : ''}>💬 Oferecer pelo WhatsApp</button>` : ''}
+      <button class="sm alt" data-a="crm" ${dono ? 'disabled' : ''}>${dono === 'meu' ? '✓ No CRM' : '+ Salvar no CRM'}</button>
+    </div></div>`;
+}
+function renderResultados() {
+  const filtro = [st.municipio || 'Todas as cidades', st.segmento || (st.soQuentes ? 'Segmentos em época de compra' : 'Todos os segmentos'), st.faixa ? FAIXAS[st.faixa - 1][1] : 'Qualquer volume'].join(' · ');
+  app.innerHTML = `<button class="back" id="vt">← Voltar aos filtros</button><h1>Resultados</h1>
+  <p class="lead">${st.uf} · ${esc(filtro)} · <b>${num(st.total)}</b> clientes</p>
+  <div class="note">📞 O telefone é o informado na Receita Federal e às vezes é o do contador. 👕 O potencial é estimativa; o pedido real vem da conversa.</div>
+  <div id="lista">${st.itens.map(cardEmpresa).join('') || '<div class="empty">Nenhum cliente com esses filtros.</div>'}</div>
+  ${st.itens.length < st.total ? '<button class="alt" style="width:100%" id="mais">Carregar mais</button>' : ''}`;
+  $('#vt').onclick = telaFiltros;
+  if ($('#mais')) $('#mais').onclick = () => { st.pagina++; const y = scrollY; buscar(false).then(() => scrollTo(0, y)); };
+  $('#lista').onclick = async ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const e = st.itens.find(x => x.cnpj === b.closest('.card').dataset.c);
+    if (b.dataset.a === 'crm') { b.disabled = true; if (await salvarLead(e, 'novo')) { st.donos[e.cnpj] = 'meu'; renderResultados(); } else b.disabled = false; }
+    if (b.dataset.a === 'zap') {
+      abrirZap(e.telefone1 || e.telefone2, e.nome_fantasia || e.razao_social, e.segmento);
+      if (!st.donos[e.cnpj]) { if (await salvarLead(e, 'contatado', true)) { st.donos[e.cnpj] = 'meu'; renderResultados(); } }
+    }
+  };
+}
+function mensagem(empresa, segmento) {
+  return (localStorage.getItem('hz_msg') || MSG_PADRAO).replaceAll('{meu_nome}', (ME?.nome || '').split(' ')[0])
+    .replaceAll('{empresa}', empresa || 'sua instituição').replaceAll('{publico}', PUBLICO[segmento] || 'empresas e instituições');
+}
+function abrirZap(tel, empresa, segmento) { window.open(`https://wa.me/${wa(tel)}?text=${encodeURIComponent(mensagem(empresa, segmento))}`, '_blank'); }
+async function salvarLead(e, status, silencioso) {
+  try {
+    ck(await sb.from('hz_leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: st.uf, status, potencial: e.potencial }));
+    if (!silencioso) toast('Salvo no seu CRM'); return true;
+  } catch (er) { toast(er.message); return false; }
+}
+
+/* ============ LICITAÇÕES (PNCP) ============ */
+let licFiltro = { uf: '', st: 'abertas' };
+function prazo(enc) {
+  if (!enc) return ['Sem data de encerramento', ''];
+  const dias = Math.ceil((new Date(enc) - Date.now()) / 864e5);
+  const h = new Date(enc).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  if (dias < 0) return [`Encerrou em ${h}`, ''];
+  if (dias <= 3) return [`⏰ Encerra ${dias <= 0 ? 'hoje' : 'em ' + dias + (dias === 1 ? ' dia' : ' dias')} (${h})`, 'u'];
+  if (dias <= 10) return [`Encerra em ${dias} dias (${h})`, 'm'];
+  return [`Encerra em ${dias} dias (${h})`, ''];
+}
+async function telaLicitacoes() {
+  app.innerHTML = '<h1>Licitações abertas</h1><div class="spin">CARREGANDO…</div>';
+  const agora = new Date().toISOString();
+  let q = sb.from('hz_licitacoes').select('*').limit(300);
+  if (licFiltro.st === 'abertas') q = q.gte('encerramento', agora).neq('status', 'descartada').order('encerramento', { ascending: true });
+  else if (licFiltro.st === 'participando') q = q.in('status', ['analisando', 'participando']).order('encerramento', { ascending: false });
+  else q = q.or(`encerramento.lt.${agora},status.eq.descartada`).order('encerramento', { ascending: false });
+  if (licFiltro.uf) q = q.eq('uf', licFiltro.uf);
+  const [r, ult] = await Promise.all([q, sb.from('hz_licitacoes').select('visto_em').order('visto_em', { ascending: false }).limit(1)]);
+  const lics = r.data || [];
+  app.innerHTML = `<h1>Licitações abertas</h1><p class="lead">Compras públicas de AL e PE com proposta em aberto no PNCP que citam camisa, fardamento, uniforme, abadá ou vestuário.${ult.data?.[0] ? ' Última varredura: ' + new Date(ult.data[0].visto_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>
+  <div class="tabs">${[['abertas','Abertas'],['participando','Em análise / participando'],['encerradas','Encerradas e descartadas']].map(([s, n]) => `<button class="sm ${s === licFiltro.st ? '' : 'alt'}" data-st="${s}">${n}</button>`).join('')}</div>
+  <div class="chips" style="margin-bottom:12px">${[['', 'AL + PE'], ['AL', 'Alagoas'], ['PE', 'Pernambuco']].map(([u, n]) => `<button class="chip ${u === licFiltro.uf ? 'on' : ''}" data-uf="${u}">${n}</button>`).join('')}</div>
+  <div id="lista">${lics.map(cardLic).join('') || `<div class="empty">${licFiltro.st === 'abertas' ? 'Nenhuma licitação de camisaria aberta agora. O radar varre o PNCP duas vezes por dia e avisa aqui.' : 'Nada aqui.'}</div>`}</div>
+  <div class="note">Fonte: <a href="https://pncp.gov.br" target="_blank" rel="noopener">Portal Nacional de Contratações Públicas</a>. Sempre confira o edital completo antes de montar a proposta; o radar lê só o resumo do objeto.</div>`;
+  app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { licFiltro.st = b.dataset.st; telaLicitacoes(); });
+  app.querySelectorAll('[data-uf]').forEach(b => b.onclick = () => { licFiltro.uf = b.dataset.uf; telaLicitacoes(); });
+  $('#lista').onclick = async ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const l = lics.find(x => x.id === b.closest('.card').dataset.id);
+    if (b.dataset.a === 'st') editarLic(l);
+    if (b.dataset.a === 'crm') {
+      b.disabled = true;
+      try {
+        ck(await sb.from('hz_leads').insert({ owner: ME.id, licitacao_id: l.id, nome: l.orgao || 'Órgão público', segmento: 'Órgãos públicos e secretarias', municipio: l.municipio, uf: l.uf, status: 'orcamento', valor_pedido: l.valor_estimado, data_evento: l.encerramento?.slice(0, 10), notas: 'Licitação ' + l.id + ' · ' + (l.objeto || '').slice(0, 300) }));
+        if (l.status === 'nova') await sb.from('hz_licitacoes').update({ status: 'participando', responsavel: ME.id }).eq('id', l.id);
+        toast('Levada ao CRM'); badges(); telaLicitacoes();
+      } catch (e) { toast(e.message); b.disabled = false; }
+    }
+  };
+}
+function cardLic(l) {
+  const [p, c] = prazo(l.encerramento);
+  return `<div class="card ${c === 'u' ? 'urg' : ''}" data-id="${esc(l.id)}">
+    <div class="top"><div><h3>${esc(l.orgao || 'Órgão público')}</h3><div class="rz">${esc([l.unidade, l.municipio && l.municipio + '/' + l.uf].filter(Boolean).join(' · '))}</div></div><span class="tag ${l.status === 'nova' ? 'g' : l.status === 'descartada' ? 'r' : ''}">${(LIC_ST.find(x => x[0] === l.status) || [, l.status])[1]}</span></div>
+    <div class="tags">${(l.termos || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}<span class="tag b">${esc(l.modalidade || '')}</span></div>
+    <div class="obj">${esc(l.objeto)}</div>
+    <div class="ln"><i>💰</i><span class="val">${l.valor_estimado ? brl(l.valor_estimado) : 'Valor sigiloso ou não informado'}<em>estimado pelo órgão</em></span></div>
+    <div class="ln"><i>📅</i><span class="prazo ${c}">${p}</span></div>
+    ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 160))}</span></div>` : ''}
+    <div class="acts">${l.link_pncp ? `<a class="btn" href="${esc(l.link_pncp)}" target="_blank" rel="noopener">📄 Edital no PNCP</a>` : ''}${l.link_origem ? `<a class="btn" href="${esc(l.link_origem)}" target="_blank" rel="noopener">↗ Sistema de compras</a>` : ''}</div>
+    <div class="acts"><button class="sm alt" data-a="st">Status e anotações</button><button class="sm" data-a="crm">→ Levar ao CRM</button></div></div>`;
+}
+function editarLic(l) {
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">${esc(l.orgao || 'Licitação')}</h2><p class="lead">${esc((l.objeto || '').slice(0, 220))}</p>
+  <label>Status</label><select id="ls">${LIC_ST.map(([s, n]) => `<option value="${s}" ${s === l.status ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <label>Anotações (documentos, amostra, preço…)</label><textarea id="ln">${esc(l.notas)}</textarea>
+  <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Salvar</button></div>`;
+  d.showModal();
+  $('#cx').onclick = () => d.close();
+  $('#sv').onclick = async () => {
+    try { ck(await sb.from('hz_licitacoes').update({ status: $('#ls').value, notas: $('#ln').value.trim() || null, responsavel: ME.id }).eq('id', l.id)); d.close(); toast('Atualizado'); badges(); telaLicitacoes(); }
+    catch (e) { toast(e.message); }
+  };
+}
+
+/* ============ CRM ============ */
+let crmFiltro = 'ativos';
+async function telaCRM() {
+  app.innerHTML = '<h1>Meu CRM</h1><div class="spin">CARREGANDO…</div>';
+  let q = sb.from('hz_leads').select('*').order('updated_at', { ascending: false }).limit(500);
+  if (ME.papel !== 'admin') q = q.eq('owner', ME.id);
+  const r = await q; const leads = r.data || [];
+  const hoje = new Date().toISOString().slice(0, 10);
+  const ativo = l => !['fechado', 'perdido'].includes(l.status);
+  const filtra = s => leads.filter(l => s === 'ativos' ? ativo(l) : s === 'hoje' ? l.proximo_contato && l.proximo_contato <= hoje && ativo(l) : l.status === s);
+  const lista = filtra(crmFiltro);
+  const fechado = leads.filter(l => l.status === 'fechado').reduce((a, l) => a + Number(l.valor_pedido || 0), 0);
+  app.innerHTML = `<h1>Meu CRM</h1><p class="lead">${leads.length} contatos${ME.papel === 'admin' ? ' (toda a equipe)' : ''}${fechado ? ' · <b style="color:var(--neon)">' + brl(fechado) + '</b> fechados' : ''}</p>
+  <div class="tabs">${[['ativos','Em andamento'],['hoje','Retornar hoje'], ...STATUS].map(([s, n]) => `<button class="sm ${s === crmFiltro ? '' : 'alt'}" data-f="${s}">${n} (${filtra(s).length})</button>`).join('')}</div>
+  <div id="lista">${lista.map(l => `<div class="card" data-id="${l.id}">
+    <div class="top"><div><h3>${esc(l.nome)}</h3><div class="rz">${esc([l.segmento, l.municipio && l.municipio + '/' + l.uf].filter(Boolean).join(' · '))}</div></div><span class="tag ${l.status === 'fechado' ? '' : l.status === 'perdido' ? 'r' : 'g'}">${stNome(l.status)}</span></div>
+    ${l.produto || l.quantidade ? `<div class="ln"><i>👕</i><span>${esc([l.quantidade && num(l.quantidade) + ' peças', l.produto].filter(Boolean).join(' · '))}</span></div>` : l.potencial ? `<div class="ln"><i>👕</i><span class="val">≈ ${num(l.potencial)} peças/ano<em>estimativa</em></span></div>` : ''}
+    ${l.valor_pedido ? `<div class="ln"><i>💰</i><span class="val">${brl(l.valor_pedido)}<em>${l.licitacao_id && l.status !== 'fechado' ? 'estimado na licitação' : 'valor do pedido'}</em></span></div>` : ''}
+    ${l.data_evento ? `<div class="ln"><i>🗓️</i><span>${l.licitacao_id ? 'Proposta até' : 'Entrega/evento em'} ${dataBR(l.data_evento)}</span></div>` : ''}
+    ${l.proximo_contato ? `<div class="ln"><i>📅</i><span ${l.proximo_contato <= hoje ? 'style="color:var(--gold);font-weight:700"' : ''}>Retornar em ${dataBR(l.proximo_contato)}</span></div>` : ''}
+    ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 140))}</span></div>` : ''}
+    <div class="acts">${l.telefone ? '<button class="sm" data-a="zap">💬 WhatsApp</button>' : ''}<button class="sm alt" data-a="ed">Atualizar</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve clientes pela busca, leve licitações ou pedidos de orçamento para o CRM.</div>'}</div>`;
+  app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { crmFiltro = b.dataset.f; telaCRM(); });
+  $('#lista').onclick = ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const l = leads.find(x => x.id == b.closest('.card').dataset.id);
+    if (b.dataset.a === 'zap') abrirZap(l.telefone, l.nome, l.segmento); else editarLead(l);
+  };
+}
+function editarLead(l) {
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">${esc(l.nome)}</h2>
+  <label>Status</label><select id="es">${STATUS.map(([s, n]) => `<option value="${s}" ${s === l.status ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <label>Nome do contato</label><input id="ec" value="${esc(l.contato)}">
+  <label>Telefone / WhatsApp</label><input id="et" inputmode="tel" value="${esc(fone(l.telefone))}">
+  <label>Produto</label><select id="epr"><option value="">—</option>${PRODUTOS.map(p => `<option ${p === l.produto ? 'selected' : ''}>${p}</option>`).join('')}</select>
+  <div class="row"><div><label>Quantidade (peças)</label><input id="eq" inputmode="numeric" value="${l.quantidade ?? ''}"></div><div><label>Valor do pedido (R$)</label><input id="ev" inputmode="decimal" value="${l.valor_pedido ?? ''}"></div></div>
+  <div class="row"><div><label>Data do evento/entrega</label><input id="ed" type="date" value="${l.data_evento ?? ''}"></div><div><label>Próximo contato</label><input id="ep" type="date" value="${l.proximo_contato ?? ''}"></div></div>
+  <label>Anotações (tamanhos, cores, arte…)</label><textarea id="en">${esc(l.notas)}</textarea>
+  <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Salvar</button></div>
+  <p style="text-align:center;margin:12px 0 0"><button class="back" id="del" style="color:#ffb4a9">Excluir do CRM</button></p>`;
+  d.showModal();
+  $('#cx').onclick = () => d.close();
+  $('#del').onclick = async () => { if (!confirm('Excluir este contato do CRM? O cliente volta a ficar livre para outros vendedores.')) return; await sb.from('hz_leads').delete().eq('id', l.id); d.close(); telaCRM(); };
+  $('#sv').onclick = async () => {
+    const v = $('#ev').value.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
+    const qt = $('#eq').value.replace(/\D/g, '');
+    try {
+      ck(await sb.from('hz_leads').update({ status: $('#es').value, contato: $('#ec').value.trim() || null, telefone: $('#et').value.replace(/\D/g, '') || null, produto: $('#epr').value || null, quantidade: qt ? Number(qt) : null, valor_pedido: v ? Number(v) : null, data_evento: $('#ed').value || null, proximo_contato: $('#ep').value || null, notas: $('#en').value.trim() || null }).eq('id', l.id));
+      d.close(); toast('Atualizado'); telaCRM();
+    } catch (e) { toast(e.message); }
+  };
+}
+
+/* ============ ORÇAMENTOS (link público com consentimento) ============ */
+async function telaOrcamentos() {
+  const link = location.origin + location.pathname + '?ref=' + ME.id;
+  app.innerHTML = `<h1>Pedidos de orçamento</h1><p class="lead">Seu link pessoal: a igreja, a escola, o organizador da corrida ou a empresa preenche quantidade, modelo e data, manda a arte e autoriza o contato.</p>
+  <div class="link">${esc(link)}</div>
+  <div class="acts"><button class="sm" id="cp">Copiar link</button><button class="sm alt" id="sh">Compartilhar</button></div>
+  <h2>Recebidos</h2><div id="lista"><div class="spin">CARREGANDO…</div></div>`;
+  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
+  $('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Orçamento de camisas · Horizontal', text: 'Peça seu orçamento de camisas e fardamento:', url: link }).catch(() => {}) : $('#cp').click();
+  let q = sb.from('hz_pedidos').select('*').order('created_at', { ascending: false }).limit(300);
+  if (ME.papel !== 'admin') q = q.eq('ref', ME.id);
+  const r = await q; const peds = r.data || [];
+  $('#lista').innerHTML = peds.map(c => `<div class="card" data-id="${c.id}">
+    <div class="top"><div><h3>${esc(c.instituicao)}</h3><div class="rz">${esc(c.tipo)}${c.cidade ? ' · ' + esc(c.cidade) + (c.uf ? '/' + c.uf : '') : ''} · ${dataBR(c.created_at)}</div></div><span class="tag ${c.status === 'nova' ? 'g' : ''}">${c.status.replace('_', ' ')}</span></div>
+    ${c.contato_nome ? `<div class="ln"><i>🙋</i><span>${esc(c.contato_nome)}</span></div>` : ''}
+    <div class="ln"><i>📞</i><a href="tel:+${wa(c.whatsapp)}">${fone(c.whatsapp)}</a></div>
+    <div class="ln"><i>👕</i><span class="val">${c.quantidade ? num(c.quantidade) + ' peças' : 'Quantidade a definir'}<em>${esc(c.produto || '')}</em></span></div>
+    ${c.data_entrega ? `<div class="ln"><i>🗓️</i><span>Para ${dataBR(c.data_entrega)}</span></div>` : ''}
+    ${c.detalhes ? `<div class="ln"><i>📝</i><span>${esc(c.detalhes.slice(0, 200))}</span></div>` : ''}
+    <div class="acts">${c.arte_path ? '<button class="sm alt" data-a="arte">🎨 Ver arte</button>' : ''}<button class="sm alt" data-a="zap">💬 WhatsApp</button>${c.status === 'nova' ? '<button class="sm" data-a="crm">→ Levar ao CRM</button>' : ''}</div></div>`).join('') || '<div class="empty">Nenhum ainda. Mande seu link para igrejas, escolas e organizadores de eventos.</div>';
+  $('#lista').onclick = async ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const c = peds.find(x => x.id == b.closest('.card').dataset.id);
+    if (b.dataset.a === 'zap') window.open(`https://wa.me/${wa(c.whatsapp)}?text=${encodeURIComponent(`Olá${c.contato_nome ? ', ' + c.contato_nome.split(' ')[0] : ''}! Aqui é ${(ME.nome || '').split(' ')[0]}, da Horizontal. Recebi o pedido de orçamento de ${c.instituicao}${c.quantidade ? ' (' + c.quantidade + ' peças)' : ''}. Vamos fechar os detalhes?`)}`, '_blank');
+    if (b.dataset.a === 'arte') { const s = await sb.storage.from('hz-artes').createSignedUrl(c.arte_path, 3600); if (s.data) window.open(s.data.signedUrl, '_blank'); else toast('Não foi possível abrir a arte'); }
+    if (b.dataset.a === 'crm') {
+      b.disabled = true;
+      const seg = {Igreja: 'Igrejas e ministérios', Escola: 'Escolas e colégios', 'Evento ou corrida': 'Corridas e eventos esportivos', 'Órgão público': 'Órgãos públicos e secretarias'}[c.tipo] || null;
+      try {
+        ck(await sb.from('hz_leads').insert({ owner: ME.id, pedido_id: c.id, nome: c.instituicao, contato: c.contato_nome, telefone: c.whatsapp, email: c.email, segmento: seg, municipio: c.cidade, uf: c.uf, status: 'novo', produto: c.produto, quantidade: c.quantidade, data_evento: c.data_entrega, notas: c.detalhes }));
+        await sb.from('hz_pedidos').update({ status: 'em_atendimento' }).eq('id', c.id); toast('Levado ao CRM'); badges(); telaOrcamentos();
+      } catch (e) { toast(e.message); b.disabled = false; }
+    }
+  };
+}
+async function telaPedidoPublico(ref) {
+  $('#bar').hidden = true;
+  let quem = '';
+  if (ref && /^[0-9a-f-]{36}$/i.test(ref)) { const r = await sb.rpc('hz_nome_vendedor', { p_id: ref }); quem = r.data || ''; if (!quem) ref = null; } else ref = null;
+  $('#who').innerHTML = quem ? `Consultor<b>${esc(quem)}</b>` : '';
+  const hoje = new Date().toISOString().slice(0, 10);
+  app.innerHTML = `<h1>Orçamento de camisas</h1><p class="lead">Camisas personalizadas e fardamento para igreja, escola, corrida, evento ou empresa, direto da fábrica. Preencha e receba o orçamento${quem ? ' com ' + esc(quem) : ''} pelo WhatsApp.</p>
+  <form id="f">
+    <label>Para quem é?</label><div class="chips" id="tp">${TIPOS.map((t, i) => `<button type="button" class="chip ${i === 0 ? 'on' : ''}" data-t="${t}">${t}</button>`).join('')}</div>
+    <label>Nome da igreja, escola, evento ou empresa</label><input id="nm" required maxlength="160">
+    <label>Seu nome</label><input id="ct" autocomplete="name" maxlength="120">
+    <label>WhatsApp</label><input id="zp" inputmode="tel" placeholder="(82) 99999-9999" required>
+    <label>E-mail (opcional)</label><input id="em" type="email">
+    <div class="row"><div><label>Cidade</label><input id="cd"></div><div style="flex:.45"><label>UF</label><select id="uf"><option>AL</option><option>PE</option><option value="">Outra</option></select></div></div>
+    <label>Modelo</label><select id="pr">${PRODUTOS.map(p => `<option>${p}</option>`).join('')}</select>
+    <div class="row"><div><label>Quantidade (peças)</label><input id="qt" inputmode="numeric" placeholder="ex.: 150"></div><div><label>Para quando?</label><input id="dt" type="date" min="${hoje}"></div></div>
+    <label>Detalhes (cores, tamanhos, frente/costas…)</label><textarea id="dl" maxlength="1500"></textarea>
+    <label>Arte ou logo (opcional · imagem ou PDF até 10 MB)</label><input id="ar" type="file" accept="image/*,application/pdf">
+    <label class="check"><input type="checkbox" id="ok" required><span>${CONSENT}</span></label>
+    <div class="msg" id="msg"></div>
+    <button style="width:100%">Pedir orçamento</button>
+  </form>
+  <p class="lead" style="margin-top:14px;font-size:12px">Seus dados são usados só para este orçamento. Para pedir exclusão, <a href="?sair">clique aqui</a>.</p>`;
+  let tipo = TIPOS[0];
+  app.querySelectorAll('#tp .chip').forEach(b => b.onclick = () => { tipo = b.dataset.t; app.querySelectorAll('#tp .chip').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true; msg('Enviando…');
+    try {
+      let path = null; const arq = $('#ar').files[0];
+      if (arq) {
+        if (arq.size > 10 * 1024 * 1024) throw new Error('O arquivo passa de 10 MB. Envie uma imagem menor.');
+        const ext = (arq.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+        path = `${ref || 'geral'}/${crypto.randomUUID()}.${ext}`;
+        ck(await sb.storage.from('hz-artes').upload(path, arq, { contentType: arq.type || 'application/octet-stream' }));
+      }
+      const qt = $('#qt').value.replace(/\D/g, '');
+      ck(await sb.from('hz_pedidos').insert({ ref, tipo, instituicao: $('#nm').value.trim(), contato_nome: $('#ct').value.trim() || null, whatsapp: $('#zp').value.replace(/\D/g, ''), email: $('#em').value.trim() || null, cidade: $('#cd').value.trim() || null, uf: $('#uf').value || null, produto: $('#pr').value, quantidade: qt ? Number(qt) : null, data_entrega: $('#dt').value || null, detalhes: $('#dl').value.trim() || null, arte_path: path, consentimento: $('#ok').checked, consentimento_texto: CONSENT }));
+      app.innerHTML = `<h1>Recebido! ✅</h1><p class="lead">${quem ? esc(quem) + ' vai' : 'Nossa equipe vai'} montar o orçamento e chamar você no WhatsApp.</p>`;
+    } catch (er) { msg(er.message, 'err'); b.disabled = false; }
+  };
+}
+function telaOptout() {
+  $('#bar').hidden = true;
+  app.innerHTML = `<h1>Pedido de exclusão</h1><p class="lead">Não quer receber contatos? Informe o CNPJ, o telefone ou o e-mail e retiramos da nossa base de prospecção (LGPD, art. 18).</p>
+  <form id="f"><label>CNPJ</label><input id="cn" inputmode="numeric"><label>Telefone</label><input id="tl" inputmode="tel"><label>E-mail</label><input id="em" type="email"><label>Motivo (opcional)</label><input id="mt">
+  <div class="msg" id="msg"></div><button style="width:100%;margin-top:14px">Pedir exclusão</button></form>`;
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const cn = $('#cn').value.trim(), tl = $('#tl').value.replace(/\D/g, ''), em = $('#em').value.trim();
+    if (!cn && !tl && !em) return msg('Preencha pelo menos um campo.', 'err');
+    try { ck(await sb.from('optout').insert({ cnpj: cn || null, telefone: tl || null, email: em || null, motivo: $('#mt').value.trim() || null })); app.innerHTML = '<h1>Pronto ✅</h1><p class="lead">Seus dados foram retirados da base de prospecção.</p>'; } catch (er) { msg(er.message, 'err'); }
+  };
+}
+
+/* ============ ADMIN ============ */
+async function telaAdmin() {
+  if (ME.papel !== 'admin') return ir('buscar');
+  app.innerHTML = '<h1>Administração</h1><div class="spin">CARREGANDO…</div>';
+  const [res, pes, imp, opt] = await Promise.all([sb.rpc('hz_resumo_admin'), sb.from('hz_perfis').select('*').order('created_at', { ascending: false }), sb.from('hz_importacoes').select('*').order('id', { ascending: false }).limit(8), sb.from('optout').select('*').order('id', { ascending: false }).limit(50)]);
+  const s = res.data || {};
+  const pend = (pes.data || []).filter(p => p.papel === 'pendente');
+  app.innerHTML = `<h1>Administração</h1><p class="lead">Base da Receita: <b>${s.base || 'ainda não importada'}</b></p>
+  <div class="stat"><div><b>${num(s.al)}</b><span>clientes em AL</span></div><div><b>${num(s.pe)}</b><span>clientes em PE</span></div><div><b>${num(s.licitacoes)}</b><span>licitações abertas</span></div><div><b>${num(s.pedidos)}</b><span>pedidos de orçamento</span></div><div><b>${num(s.leads)}</b><span>contatos no CRM</span></div><div><b>${num(s.fechados)}</b><span>fechados</span></div></div>
+  ${pend.length ? `<h2>Aguardando liberação (${pend.length})</h2>` : ''}
+  <div id="pend">${pend.map(p => `<div class="card" data-id="${p.id}"><h3>${esc(p.nome || p.email)}</h3><div class="rz">${esc(p.email)} · ${esc(fone(p.whatsapp))}</div><div class="acts"><button class="sm" data-p="vendedor">Liberar como vendedor</button><button class="sm warn" data-p="bloqueado">Recusar</button></div></div>`).join('')}</div>
+  <h2>Equipe</h2>
+  <table id="eq"><tr><th>Nome</th><th>Papel</th></tr>${(pes.data || []).filter(p => p.papel !== 'pendente').map(p => `<tr><td>${esc(p.nome || p.email)}<br><small style="color:var(--mute)">${esc(p.email)}</small></td><td><select data-id="${p.id}" ${p.id === ME.id ? 'disabled' : ''}>${['vendedor', 'admin', 'bloqueado'].map(x => `<option ${x === p.papel ? 'selected' : ''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table>
+  <h2>Atualizações</h2>
+  ${(imp.data || []).map(i => `<div class="ln"><i>${i.status === 'concluida' ? '✅' : i.status === 'rodando' ? '⏳' : '⚠️'}</i><span>${i.fonte === 'pncp' ? 'Licitações PNCP' : 'Receita'} ${esc(i.base_ref)} · ${i.fonte === 'pncp' ? num(i.total) + ' compras lidas, ' + num(i.importados) + ' de camisaria' : num(i.total) + ' clientes'} · ${new Date(i.iniciado_em).toLocaleString('pt-BR')}${i.removidos ? ' · ' + i.removidos + ' removidos' : ''}${i.detalhe ? '<br><small style="color:var(--mute)">' + esc(i.detalhe.slice(0, 200)) + '</small>' : ''}</span></div>`).join('') || '<p class="lead">Nenhuma ainda.</p>'}
+  <div class="note">A base da Receita atualiza sozinha todo dia 23. As licitações do PNCP são varridas todo dia às 07h e às 13h.</div>
+  <h2>Pedidos de exclusão</h2>
+  ${(opt.data || []).map(o => `<div class="ln"><i>🚫</i><span>${esc([o.cnpj && fmtCnpj(o.cnpj), o.telefone && fone(o.telefone), o.email].filter(Boolean).join(' · '))} — ${dataBR(o.created_at)}${o.motivo ? ' · ' + esc(o.motivo) : ''}</span></div>`).join('') || '<p class="lead">Nenhum.</p>'}
+  <div class="note">Link público de exclusão (vale também para o Radar Energia): <span class="link" style="display:block;margin-top:6px">${esc(location.origin + location.pathname + '?sair')}</span></div>`;
+  $('#pend').onclick = async ev => { const b = ev.target.closest('button[data-p]'); if (!b) return; await sb.from('hz_perfis').update({ papel: b.dataset.p }).eq('id', b.closest('.card').dataset.id); toast('Atualizado'); telaAdmin(); };
+  app.querySelectorAll('#eq select').forEach(s => s.onchange = async () => { const r = await sb.from('hz_perfis').update({ papel: s.value }).eq('id', s.dataset.id); toast(r.error ? tr(r.error.message) : 'Papel alterado'); });
+}
+
+/* ============ CONTA ============ */
+function telaConta() {
+  app.innerHTML = `<h1>Minha conta</h1>
+  <label>Nome</label><input id="nm" value="${esc(ME.nome)}">
+  <label>WhatsApp</label><input id="zp" inputmode="tel" value="${esc(fone(ME.whatsapp))}">
+  <label>Mensagem do botão "Oferecer pelo WhatsApp"</label><textarea id="mg" style="min-height:150px">${esc(localStorage.getItem('hz_msg') || MSG_PADRAO)}</textarea>
+  <p class="lead" style="font-size:12px;margin-top:6px">Use {meu_nome}, {empresa} e {publico} (ex.: "igrejas e ministérios"): o app troca sozinho.</p>
+  <div class="row" style="margin-top:8px"><button class="alt" id="rp">Restaurar padrão</button><button id="sv">Salvar</button></div>
+  <button class="warn" style="width:100%;margin-top:22px" onclick="sair()">Sair</button>`;
+  $('#rp').onclick = () => { $('#mg').value = MSG_PADRAO; };
+  $('#sv').onclick = async () => {
+    localStorage.setItem('hz_msg', $('#mg').value.trim() || MSG_PADRAO);
+    const r = await sb.from('hz_perfis').update({ nome: $('#nm').value.trim(), whatsapp: $('#zp').value.replace(/\D/g, '') }).eq('id', ME.id);
+    if (r.error) return toast(tr(r.error.message));
+    ME.nome = $('#nm').value.trim(); toast('Salvo');
+  };
+}
+
+function rodape() {
+  $('#rodape').innerHTML = `Horizontal · camisaria e fardamento. Dados de empresas: <a href="https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/cadastros/consultas/dados-publicos-cnpj" target="_blank" rel="noopener">dados abertos do CNPJ · Receita Federal</a>; licitações: <a href="https://pncp.gov.br" target="_blank" rel="noopener">PNCP</a>. Potencial de peças é estimativa. · <a href="?sair">Pedir exclusão (LGPD)</a>`;
+}
+iniciar().catch(e => { app.innerHTML = `<div class="empty">Erro ao iniciar: ${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

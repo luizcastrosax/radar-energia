@@ -1,0 +1,111 @@
+name: Radar Horizontal · atualizar empresas (Receita Federal · AL e PE)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:   # roda de novo sempre que o robô ou a tabela de segmentos mudar
+      - ".github/workflows/atualizar-horizontal.yml"
+      - "tools/receita_hz.py"
+      - "data/segmentos_hz.json"
+  schedule:
+    - cron: "41 9 23 * *"   # todo dia 23, 06:41 em Maceió (um dia depois do Radar Energia, para não disputar o servidor da Receita)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dados-hz
+  cancel-in-progress: false
+
+env:
+  SUPABASE_FN: https://ekhfnkwmphktbjqxlfub.supabase.co/functions/v1/importar-hz
+
+jobs:
+  listar:
+    runs-on: ubuntu-latest
+    outputs:
+      mes: ${{ steps.l.outputs.mes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - id: l
+        run: python tools/receita_hz.py listar
+      - uses: actions/upload-artifact@v4
+        with: { name: lista, path: out/lista.json }
+
+  estabelecimentos:
+    needs: listar
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: { n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - uses: actions/download-artifact@v4
+        with: { name: lista, path: out }
+      - run: python tools/receita_hz.py estab ${{ matrix.n }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "hz-estab-${{ matrix.n }}", path: "out/estab_${{ matrix.n }}.csv", retention-days: 3 }
+
+  empresas:
+    needs: estabelecimentos
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: { n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - run: cp out/lista/lista.json out/lista.json && python tools/receita_hz.py empresas ${{ matrix.n }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "hz-emp-${{ matrix.n }}", path: "out/emp_${{ matrix.n }}.csv", retention-days: 3 }
+
+  montar_e_importar:
+    needs: empresas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests cryptography
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - run: cp out/lista/lista.json out/lista.json && python tools/receita_hz.py montar
+      - name: Publicar pacote criptografado no ramo "dados-hz"
+        run: |
+          cd out/pacote
+          git init -q -b dados-hz
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add -A
+          git commit -qm "Base $(jq -r .base_ref meta.json) · $(jq -r .total meta.json) empresas"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dados-hz
+      - name: Importar no Supabase
+        env:
+          ANON: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          sleep 20
+          KEY="${ANON:-$(cat tools/anon_key.txt)}"
+          PARTES=$(jq -r .partes out/pacote/meta.json)
+          for i in $(seq 0 $((PARTES-1))); do
+            for t in 1 2 3 4; do
+              if curl -sf -H "Authorization: Bearer $KEY" "$SUPABASE_FN?parte=$i"; then echo; break; fi
+              echo "parte $i falhou (tentativa $t)"; sleep 15
+              [ $t = 4 ] && exit 1
+            done
+          done
+          curl -sf -H "Authorization: Bearer $KEY" "$SUPABASE_FN?finalizar=1"

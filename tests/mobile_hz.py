@@ -1,0 +1,164 @@
+"""Radar Horizontal · teste ponta a ponta no celular (Playwright), com o Supabase simulado.
+Uso: python tests/mobile_hz.py  (serve a raiz do repositório na porta 8766)"""
+import json, os, re, sys, threading, http.server, functools, base64
+from urllib.parse import urlparse, parse_qs
+from playwright.sync_api import sync_playwright
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOTS = os.path.join(RAIZ, "out", "shots_hz"); os.makedirs(SHOTS, exist_ok=True)
+UID = "11111111-2222-3333-4444-555555555555"
+EMP = [
+    {"cnpj": "12345678000190", "razao_social": "IGREJA EVANGELICA VIDA NOVA", "nome_fantasia": "COMUNIDADE VIDA NOVA", "segmento": "Igrejas e ministérios", "porte": "Demais", "publico": False, "municipio": "Maceio", "bairro": "Jatiuca", "logradouro": "Rua Do Sol", "numero": "100", "complemento": "", "telefone1": "558233334444", "telefone2": "", "email": "contato@vidanova.org", "potencial": 300, "faixa": 3, "matriz": True},
+    {"cnpj": "22345678000190", "razao_social": "MARATONA MACEIO EVENTOS ESPORTIVOS LTDA", "nome_fantasia": "CORRE MACEIO", "segmento": "Corridas e eventos esportivos", "porte": "EPP", "publico": False, "municipio": "Maceio", "bairro": "Ponta Verde", "logradouro": "Av Alvaro Otacilio", "numero": "900", "complemento": "", "telefone1": "558299998888", "telefone2": "", "email": "", "potencial": 1000, "faixa": 4, "matriz": True},
+    {"cnpj": "32345678000190", "razao_social": "MUNICIPIO DE ARAPIRACA", "nome_fantasia": "", "segmento": "Órgãos públicos e secretarias", "porte": "Demais", "publico": True, "municipio": "Arapiraca", "bairro": "Centro", "logradouro": "Rua X", "numero": "1", "complemento": "", "telefone1": "558235220000", "telefone2": "", "email": "", "potencial": 1500, "faixa": 5, "matriz": True},
+]
+LIC = [{"id": "12345678000190-1-000010/2026", "uf": "AL", "municipio": "Arapiraca", "orgao": "MUNICIPIO DE ARAPIRACA", "cnpj_orgao": "12345678000190", "unidade": "Secretaria de Educação", "objeto": "Registro de preços para aquisição de fardamento escolar (camisas de malha PV) para alunos da rede municipal", "modalidade": "Pregão - Eletrônico", "situacao": "Divulgada no PNCP", "valor_estimado": 845000.5, "abertura": "2026-12-01T08:00:00-03:00", "encerramento": "2026-12-12T09:00:00-03:00", "publicada": "2026-12-01T10:00:00-03:00", "link_origem": "https://www.gov.br/compras", "link_pncp": "https://pncp.gov.br/app/editais/12345678000190/2026/10", "termos": ["camisa", "fardamento"], "status": "nova", "notas": None, "visto_em": "2026-12-10T10:00:00Z"}]
+LEADS, PEDS, CHAMADAS, LIC_UPD = [], [], [], []
+PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
+
+
+def servir():
+    h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=RAIZ)
+    h.log_message = lambda *a: None
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", 8766), h)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+
+
+def resp(route, corpo, status=200, extra=None):
+    hdr = {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "Content-Range"}
+    hdr.update(extra or {})
+    route.fulfill(status=status, headers=hdr, body=json.dumps(corpo) if corpo is not None else "")
+
+
+def supabase(route, req):
+    u = urlparse(req.url); q = parse_qs(u.query); p = u.path; m = req.method
+    CHAMADAS.append((m, p, u.query))
+    if m == "OPTIONS":
+        return route.fulfill(status=200, headers={"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*"})
+    obj = "vnd.pgrst.object" in (req.headers.get("accept") or "")
+    if p.startswith("/rest/v1/rpc/"):
+        fn = p.split("/")[-1]
+        return resp(route, {"hz_entrar": PERFIL,
+                            "hz_resumo_municipios": [{"municipio": "Maceio", "total": 2}, {"municipio": "Arapiraca", "total": 1}],
+                            "hz_resumo_segmentos": [{"segmento": e["segmento"], "total": 1} for e in EMP],
+                            "hz_cnpjs_em_atendimento": [{"cnpj": l["cnpj"], "meu": True} for l in LEADS if l.get("cnpj")],
+                            "hz_nome_vendedor": "Luiz",
+                            "hz_resumo_admin": {"empresas": 3, "al": 3, "pe": 0, "excluidas": 0, "leads": len(LEADS), "fechados": 0, "pedidos": len(PEDS), "licitacoes": 1, "base": "2026-11"}}.get(fn))
+    tab = p.split("/")[-1]
+    if tab == "hz_perfis":
+        if m == "PATCH": return resp(route, None, 204)
+        return resp(route, [PERFIL, {**PERFIL, "id": "x", "nome": "Ana Vendedora", "email": "ana@x.com", "papel": "pendente"}])
+    if tab == "hz_empresas":
+        dados = EMP
+        if "segmento" in q:
+            v = q["segmento"][0]
+            if v.startswith("eq."): dados = [e for e in dados if e["segmento"] == v[3:]]
+        if m == "HEAD": return resp(route, None, 200, {"Content-Range": f"*/{len(EMP)}"})
+        return resp(route, dados, 200, {"Content-Range": f"0-{max(0,len(dados)-1)}/{len(dados)}"})
+    if tab == "hz_licitacoes":
+        if m == "PATCH": LIC_UPD.append(json.loads(req.post_data)); [l.update(json.loads(req.post_data)) for l in LIC]; return resp(route, None, 204)
+        if m == "HEAD": return resp(route, None, 200, {"Content-Range": "*/1"})
+        return resp(route, LIC[:1] if "limit" in q and q["limit"][0] == "1" else LIC)
+    if tab == "hz_leads":
+        if m == "POST":
+            for r in (lambda d: d if isinstance(d, list) else [d])(json.loads(req.post_data)):
+                LEADS.append({**r, "id": len(LEADS) + 1, "updated_at": "2026-12-10T00:00:00Z", "created_at": "2026-12-10T00:00:00Z", "proximo_contato": None, "contato": r.get("contato")})
+            return resp(route, None, 201)
+        if m == "PATCH":
+            i = int(q["id"][0][3:]); [l.update(json.loads(req.post_data)) for l in LEADS if l["id"] == i]; return resp(route, None, 204)
+        return resp(route, LEADS)
+    if tab == "hz_pedidos":
+        if m == "POST": PEDS.append({**json.loads(req.post_data), "id": len(PEDS) + 1, "status": "nova", "created_at": "2026-12-10T00:00:00Z"}); return resp(route, None, 201)
+        if m == "PATCH": [x.update(json.loads(req.post_data)) for x in PEDS]; return resp(route, None, 204)
+        if m == "HEAD": return resp(route, None, 200, {"Content-Range": f"*/{len(PEDS)}"})
+        return resp(route, PEDS)
+    if tab in ("hz_importacoes", "optout"):
+        return resp(route, [] if m == "GET" else None, 200 if m == "GET" else 201)
+    if p.startswith("/storage/v1/object/hz-artes"):
+        return resp(route, {"Key": p.split("/object/")[1], "Id": "1"})
+    if p.startswith("/auth/v1/"):
+        return resp(route, {"id": UID, "email": "luiz@x.com"})
+    return resp(route, {"message": "nao simulado " + p}, 404)
+
+
+def sessao():
+    tok = "e30." + base64.urlsafe_b64encode(json.dumps({"sub": UID, "exp": 4102444800, "role": "authenticated"}).encode()).decode().rstrip("=") + ".x"
+    return json.dumps({"access_token": tok, "refresh_token": "r", "expires_at": 4102444800, "expires_in": 3600, "token_type": "bearer", "user": {"id": UID, "email": "luiz@x.com", "aud": "authenticated", "role": "authenticated"}})
+
+
+def main():
+    servir()
+    erros = []
+    base = "http://127.0.0.1:8766/horizontal/index.html"
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase)
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: erros.append(str(e)))
+        pg.on("console", lambda m: m.type == "error" and erros.append(m.text))
+        pg.on("popup", lambda p: p.close())
+        # 1. login
+        pg.goto(base); pg.wait_for_selector("text=Acesso da equipe comercial")
+        pg.screenshot(path=f"{SHOTS}/01_login.png")
+        # 2. com sessão: estados e filtros
+        pg.evaluate("s => localStorage.setItem('radar-horizontal-auth', s)", sessao())
+        pg.goto(base + "?x=1#buscar"); pg.wait_for_selector("text=Quem compra camisa?")
+        pg.wait_for_timeout(400); pg.screenshot(path=f"{SHOTS}/02_estados.png", full_page=True)
+        pg.click("button.uf[data-uf=AL]"); pg.wait_for_selector("#mun option[value=Maceio]", state="attached")
+        pg.wait_for_timeout(300)
+        pg.screenshot(path=f"{SHOTS}/03_filtros.png", full_page=True)
+        pg.click("#segs .chip:has-text('Corridas')"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
+        assert pg.locator(".card").count() == 1, "filtro de segmento falhou"
+        pg.click("text=Voltar aos filtros"); pg.click("#segs .chip[data-s='']"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
+        assert pg.locator(".card").count() == 3
+        pg.screenshot(path=f"{SHOTS}/04_resultados.png", full_page=True)
+        pg.locator(".card").nth(0).locator("button[data-a=crm]").click(); pg.wait_for_selector("text=No seu CRM")
+        msgs = []
+        ctx.on("page", lambda p: msgs.append(p.url))
+        pg.locator(".card").nth(1).locator("button[data-a=zap]").click(); pg.wait_for_timeout(600)
+        assert len(LEADS) == 2 and LEADS[1]["status"] == "contatado", LEADS
+        # 3. licitações
+        pg.click("nav.bar button[data-r=licitacoes]"); pg.wait_for_selector("text=fardamento escolar")
+        pg.screenshot(path=f"{SHOTS}/05_licitacoes.png", full_page=True)
+        pg.click("button[data-a=crm]"); pg.wait_for_timeout(500)
+        assert LEADS[-1]["licitacao_id"] == LIC[0]["id"] and LEADS[-1]["valor_pedido"] == 845000.5, LEADS[-1]
+        assert LIC_UPD and LIC_UPD[0]["status"] == "participando", LIC_UPD
+        # 4. CRM
+        pg.click("nav.bar button[data-r=crm]"); pg.wait_for_selector("text=Meu CRM"); pg.wait_for_selector(".card")
+        pg.screenshot(path=f"{SHOTS}/06_crm.png", full_page=True)
+        pg.locator(".card").first.locator("button[data-a=ed]").click()
+        pg.select_option("#es", "orcamento"); pg.select_option("#epr", "Dry fit / esportiva"); pg.fill("#eq", "1.200"); pg.fill("#ev", "21.600,00"); pg.click("#sv"); pg.wait_for_timeout(400)
+        assert any(l.get("quantidade") == 1200 and l.get("valor_pedido") == 21600 and l["status"] == "orcamento" for l in LEADS), LEADS
+        # 5. orçamento público
+        pg.click("nav.bar button[data-r=orcamentos]"); pg.wait_for_selector("text=Pedidos de orçamento")
+        pub = ctx.new_page(); pub.on("pageerror", lambda e: erros.append(str(e)))
+        pub.goto(f"{base}?ref={UID}"); pub.wait_for_selector("text=Orçamento de camisas")
+        pub.click("#tp .chip:has-text('Evento ou corrida')")
+        pub.fill("#nm", "Corrida Solidária do Farol"); pub.fill("#ct", "Marcos"); pub.fill("#zp", "(82) 98888-7777"); pub.fill("#cd", "Maceió")
+        pub.select_option("#pr", "Dry fit / esportiva"); pub.fill("#qt", "800")
+        f = os.path.join(RAIZ, "out", "arte.png"); open(f, "wb").write(open(os.path.join(RAIZ, "horizontal", "icon-192.png"), "rb").read())
+        pub.set_input_files("#ar", f)
+        pub.screenshot(path=f"{SHOTS}/07_publico.png", full_page=True)
+        pub.click("button:has-text('Pedir orçamento')"); pub.wait_for_timeout(300)
+        assert not PEDS, "enviou sem consentimento"
+        pub.check("#ok"); pub.click("button:has-text('Pedir orçamento')"); pub.wait_for_selector("text=Recebido")
+        assert PEDS and PEDS[0]["quantidade"] == 800 and PEDS[0]["tipo"] == "Evento ou corrida" and PEDS[0]["arte_path"].startswith(UID + "/"), PEDS
+        pg.click("nav.bar button[data-r=crm]"); pg.click("nav.bar button[data-r=orcamentos]"); pg.wait_for_selector("text=Corrida Solidária do Farol")
+        pg.screenshot(path=f"{SHOTS}/08_orcamentos.png", full_page=True)
+        pg.click("button[data-a=crm]"); pg.wait_for_timeout(400)
+        assert LEADS[-1]["pedido_id"] == 1 and LEADS[-1]["quantidade"] == 800 and LEADS[-1]["segmento"] == "Corridas e eventos esportivos", LEADS[-1]
+        # 6. admin, conta, exclusão
+        pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("text=Aguardando liberação")
+        pg.screenshot(path=f"{SHOTS}/09_admin.png", full_page=True)
+        pg.click("nav.bar button[data-r=conta]"); pg.wait_for_selector("text=Minha conta")
+        pub.goto(base + "?sair"); pub.fill("#cn", "12.345.678/0001-90"); pub.click("button:has-text('Pedir exclusão')"); pub.wait_for_selector("text=Pronto")
+        b.close()
+    erros = [e for e in erros if "favicon" not in e]
+    print("ERROS:", erros or "nenhum")
+    print("OK: login, busca por segmento, WhatsApp, licitações → CRM, CRM com pedido, orçamento público com arte e consentimento, admin, exclusão")
+    if erros: sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
