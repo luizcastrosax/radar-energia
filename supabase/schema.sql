@@ -289,3 +289,22 @@ language sql security definer set search_path = public as $$
     or (coalesce(o.email,'') <> '' and lower(e.email) = lower(trim(o.email))));
 $$;
 revoke execute on function public.reaplicar_optout() from public, anon, authenticated;
+
+-- ============ SEGURANÇA ============
+revoke execute on function public.aplica_optout() from public, anon, authenticated;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.protege_papel() from public, anon, authenticated;
+revoke execute on function public.is_admin() from public, anon;
+revoke execute on function public.is_ativo() from public, anon;
+revoke execute on function public.cnpjs_em_atendimento(text[]) from public, anon;
+revoke execute on function public.resumo_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_ativo() to authenticated;
+grant execute on function public.cnpjs_em_atendimento(text[]) to authenticated;
+grant execute on function public.resumo_admin() to authenticated;
+grant execute on function public.nome_licenciado(uuid) to anon, authenticated;
+
+-- Cofre interno: só a chave de serviço (função importar) lê. A chave privada NÃO fica no repositório.
+create table if not exists public.config_privada (chave text primary key, valor text not null);
+alter table public.config_privada enable row level security;
+revoke all on public.config_privada from anon, authenticated;

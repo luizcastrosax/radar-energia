@@ -18,7 +18,7 @@ Dados abertos do CNPJ da Receita Federal (empresas ativas, CNAE principal nos se
 1. acha o mês mais recente publicado pela Receita;
 2. baixa e filtra os 10 arquivos de Estabelecimentos e os 10 de Empresas (em paralelo);
 3. junta tudo, estima a conta, comprime e **criptografa** (AES-256 + RSA, chave pública em `tools/chave_publica.pem`);
-4. publica o pacote no ramo `dados` e chama a função `importar` do Supabase, a única que tem a chave privada.
+4. publica o pacote no ramo `dados` e chama a função `importar` do Supabase, a única que lê a chave privada (guardada na tabela interna `config_privada`, sem acesso público).
 
 ## Estrutura
 - `index.html`, `config.js`, `supabase.js`, ícones e manifest: o app (GitHub Pages, raiz do ramo `main`).

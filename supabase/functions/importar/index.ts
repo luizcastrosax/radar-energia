@@ -1,7 +1,7 @@
 // Radar Energia · importa o pacote CRIPTOGRAFADO gerado pelo robô do GitHub Actions.
 // GET ?parte=N      -> abre a parte N e grava no banco (upsert, preserva "excluida")
 // GET ?finalizar=1  -> se todas as linhas da base nova chegaram, remove as antigas e reaplica exclusões LGPD
-// A chave privada fica só aqui (segredo IMPORT_PRIVATE_KEY). Ninguém mais abre o pacote.
+// A chave privada fica no cofre interno (tabela config_privada, sem acesso público). Ninguém mais abre o pacote.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const REPO = Deno.env.get("DADOS_URL") ??
@@ -25,8 +25,10 @@ function pemParaBytes(pem: string): Uint8Array {
 }
 
 async function chaveAES(): Promise<CryptoKey> {
+  const { data, error } = await db.from("config_privada").select("valor").eq("chave", "import_private_key").single();
+  if (error || !data) throw new Error("chave privada ausente no cofre");
   const priv = await crypto.subtle.importKey(
-    "pkcs8", pemParaBytes(Deno.env.get("IMPORT_PRIVATE_KEY")!),
+    "pkcs8", pemParaBytes(data.valor),
     { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"],
   );
   const embrulho = Uint8Array.from(atob(new TextDecoder().decode(await baixar("empresas.key")).trim()), (c) => c.charCodeAt(0));
