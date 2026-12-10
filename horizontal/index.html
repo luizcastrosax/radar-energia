@@ -3,27 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#071423">
+<meta name="theme-color" content="#03072a">
 <title>Radar Horizontal · Camisaria e fardamento</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Camisas personalizadas e fardamento direto da fábrica: igrejas, escolas, corridas, eventos e empresas. Peça seu orçamento.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="T-Shirt Horizontal">
+<meta property="og:title" content="T-Shirt Horizontal · Orçamento de camisas e fardamento">
+<meta property="og:description" content="Camisas personalizadas para igreja, escola, corrida, evento e empresa, direto da fábrica. Peça seu orçamento pelo link.">
+<meta property="og:image" content="https://luizcastrosax.github.io/radar-energia/horizontal/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
-:root{color-scheme:dark;--bg:#071423;--card:#0c1f33;--card2:#11283f;--line:#1d3a57;--ink:#eaf4fb;--mute:#93afc6;--neon:#36d6e7;--neon2:#1aa7b8;--gold:#ffb35c;--coral:#ff7a6b;--r:16px}
+:root{color-scheme:dark;--bg:#03072a;--card:#0a1550;--card2:#0f1d66;--line:#22358f;--ink:#f2f5ff;--mute:#a7b4e6;--neon:#f5c32c;--neon2:#d9a514;--gold:#f5c32c;--coral:#ff7a6b;--azul:#1f4fd6;--r:16px}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 a{color:var(--neon)}[hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;min-height:44px;font-weight:700;background:var(--neon);color:#03161c;transition:transform .1s,filter .15s}
+button{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;min-height:44px;font-weight:700;background:var(--neon);color:#0a1036;transition:transform .1s,filter .15s}
 button:active:enabled{transform:scale(.97)}button:disabled{opacity:.5;cursor:default}
 button.alt{background:var(--card2);color:var(--ink);border:1px solid var(--line)}button.warn{background:#3a1512;color:#ffb4a9;border:1px solid #5b231d}
 button.sm{min-height:36px;padding:7px 12px;font-size:14px;border-radius:10px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-input,select,textarea{width:100%;background:#081a2b;border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
+input,select,textarea{width:100%;background:#050c3a;border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
 textarea{min-height:90px;resize:vertical}label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 5px}
-header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0b2a40,#071423ee);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header{position:sticky;top:0;z-index:20;background:radial-gradient(120% 140% at 50% 0%,#0c1f9a,#03072aee);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
 .brand{display:flex;align-items:center;gap:10px;max-width:760px;margin:auto}
-.logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#ffb35c 0 46%,#36d6e7 46% 100%);box-shadow:0 0 18px #36d6e755;color:#06202a;font-weight:900;font-size:20px}
+.logo{width:42px;height:42px;border-radius:12px;object-fit:cover;box-shadow:0 0 18px #2b5cff66}
 .brand b{letter-spacing:.08em;font-size:15px}.brand small{display:block;color:var(--mute);font-size:11px;letter-spacing:.18em}
 .brand .who{margin-left:auto;text-align:right;font-size:12px;color:var(--mute)}.brand .who b{display:block;color:var(--neon);font-size:12px;letter-spacing:0}
 main{max-width:760px;margin:auto;padding:18px 16px 30px}
@@ -34,45 +42,46 @@ h1{font-size:25px;margin:4px 0 4px;letter-spacing:-.01em;text-transform:uppercas
 .uf{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:left;color:var(--ink);min-height:96px}
 .uf small{color:var(--neon);font-weight:800;letter-spacing:.1em}.uf b{display:block;font-size:19px}.uf span{color:var(--mute);font-size:13px;font-weight:500}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:38px;font-weight:600;font-size:14px}
-.chip.on{background:#0d3442;border-color:var(--neon);color:var(--neon);box-shadow:0 0 0 1px var(--neon) inset}
-.chip em{font-style:normal;color:var(--mute);font-weight:500;font-size:12px;margin-left:4px}.chip.quente{border-color:#6b4a22}
-.faixas{display:grid;gap:8px}.fx{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:14px;text-align:left;padding:12px 14px}.fx small{display:block;color:var(--neon);font-size:11px;letter-spacing:.12em}.fx.on{border-color:var(--neon);box-shadow:0 0 14px #36d6e733}
+.chip.on{background:#2a2508;border-color:var(--neon);color:var(--neon);box-shadow:0 0 0 1px var(--neon) inset}
+.chip em{font-style:normal;color:var(--mute);font-weight:500;font-size:12px;margin-left:4px}.chip.quente{border-color:#6b5a1a}
+.faixas{display:grid;gap:8px}.fx{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:14px;text-align:left;padding:12px 14px}.fx small{display:block;color:var(--neon);font-size:11px;letter-spacing:.12em}.fx.on{border-color:var(--neon);box-shadow:0 0 14px #f5c32c33}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}
 .card .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .card h3{font-size:16px;line-height:1.25}.card .rz{color:var(--mute);font-size:12px;margin-top:2px}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tag{font-size:11px;font-weight:800;letter-spacing:.06em;background:#0d3442;color:var(--neon);border-radius:6px;padding:3px 7px;text-transform:uppercase}.tag.g{background:#2e2210;color:var(--gold)}.tag.r{background:#3a1512;color:#ffb4a9}.tag.b{background:#1b2440;color:#b9c7ff}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tag{font-size:11px;font-weight:800;letter-spacing:.06em;background:#16297a;color:#dfe6ff;border-radius:6px;padding:3px 7px;text-transform:uppercase}.tag.g{background:#2a2508;color:var(--gold)}.tag.r{background:#3a1512;color:#ffb4a9}.tag.b{background:#0d2a8a;color:#cfe0ff;border:1px solid #2b5cff}
 .ln{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:4px 0;color:#d2e3ef}.ln i{font-style:normal;width:18px;text-align:center;opacity:.85;flex:none}
 .val{font-size:15px;font-weight:800;color:var(--neon)}.val em{font-style:normal;font-weight:600;font-size:11px;color:var(--mute);margin-left:4px}
 .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.acts button,.acts a.btn{flex:1}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:10px;min-height:36px;padding:7px 12px;font-size:14px;font-weight:700;background:var(--card2);color:var(--ink);border:1px solid var(--line)}
-.note{background:#0a1d30;border:1px dashed #2b5373;color:var(--mute);border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
-.note.gold{border-color:#6b4a22;color:#ffd9a8;background:#1d150a}
+.note{background:#060f45;border:1px dashed #2f4aa8;color:var(--mute);border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+.note.gold{border-color:#6b5a1a;color:#fbe7a6;background:#1a1606}
 .stat{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{display:block;font-size:22px;color:var(--neon)}.stat span{font-size:12px;color:var(--mute)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}.tabs button{white-space:nowrap}
-nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#081a2bf2;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#040a35f2;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
 nav.bar button{flex:1;max-width:130px;background:none;color:var(--mute);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-height:52px;position:relative}
 nav.bar button span{font-size:20px;line-height:1}nav.bar button.on{color:var(--neon)}
 nav.bar button b.badge{position:absolute;top:2px;right:calc(50% - 22px);background:var(--coral);color:#fff;border-radius:999px;font-size:10px;padding:1px 5px;line-height:1.3}
 .spin{display:grid;place-items:center;padding:34px 10px;color:var(--neon);font-weight:800;letter-spacing:.06em;text-align:center}
-.spin:before{content:"";width:34px;height:34px;border-radius:50%;border:3px solid #1d3f57;border-top-color:var(--neon);animation:g 1s linear infinite;margin-bottom:10px}@keyframes g{to{transform:rotate(360deg)}}
+.spin:before{content:"";width:34px;height:34px;border-radius:50%;border:3px solid #22358f;border-top-color:var(--neon);animation:g 1s linear infinite;margin-bottom:10px}@keyframes g{to{transform:rotate(360deg)}}
 .empty{text-align:center;color:var(--mute);padding:28px 12px}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:18px;width:min(560px,94vw);max-height:90vh}
 dialog::backdrop{background:#000a}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0d3442;border:1px solid var(--neon);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:60;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 8px 24px #0008}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0f1d66;border:1px solid var(--neon);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:60;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 8px 24px #0008}
 .msg{font-size:14px;margin-top:10px}.msg.err{color:#ffb4a9}.msg.ok{color:var(--neon)}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#d2e3ef;margin:14px 0}.check input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--neon)}
-.link{word-break:break-all;background:#081a2b;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
-footer{max-width:760px;margin:0 auto;padding:0 16px 20px;color:#5f7f97;font-size:12px}
-.hot{border-color:#6b4a22}.hot .val{color:var(--gold)}
+.link{word-break:break-all;background:#050c3a;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
+footer{max-width:760px;margin:0 auto;padding:0 16px 20px;color:#6f7fb8;font-size:12px}
+.hot{border-color:#6b5a1a}.hot .val{color:var(--gold)}
 .urg{border-color:#6b2a22}.prazo{font-weight:800}.prazo.u{color:var(--coral)}.prazo.m{color:var(--gold)}
 .obj{font-size:14px;color:#d2e3ef;margin:6px 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 .switch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}.switch input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--gold)}
+.hero{text-align:center;margin:4px 0 10px}.hero img{width:min(220px,58vw);border-radius:24px;box-shadow:0 10px 40px #1f4fd655}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">H</div><div><b>RADAR HORIZONTAL</b><small>CAMISARIA · FARDAMENTO</small></div><div class="who" id="who"></div></div></header>
+<header><div class="brand"><img class="logo" src="logo-96.png" alt="T-Shirt Horizontal"><div><b id="marca">RADAR HORIZONTAL</b><small id="sub">CAMISARIA · FARDAMENTO</small></div><div class="who" id="who"></div></div></header>
 <main id="app"><div class="spin">CARREGANDO…</div></main>
 <footer id="rodape"></footer>
 <nav class="bar" id="bar" hidden>
@@ -116,7 +125,7 @@ const stNome = s => (STATUS.find(x => x[0] === s) || [s, s])[1];
 const LIC_ST = [['nova','Nova'],['analisando','Analisando'],['participando','Vamos participar'],['descartada','Descartada']];
 const PRODUTOS = ['Camiseta de malha (algodão/PV)','Dry fit / esportiva','Camisa polo','Camisa social (camisaria)','Abadá','Fardamento completo','Outro'];
 const TIPOS = ['Igreja','Escola','Evento ou corrida','Empresa','Órgão público','Outro'];
-const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}, da Horizontal. Somos fábrica de camisas personalizadas e fardamento aqui do Nordeste e atendemos {publico} como a {empresa}: malha, dry fit, polo e camisa social, com a arte inclusa. Posso te mandar um orçamento sem compromisso?';
+const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}, da T-Shirt Horizontal. Somos fábrica de camisas personalizadas e fardamento aqui do Nordeste e atendemos {publico} como a {empresa}: malha, dry fit, polo e camisa social, com a arte inclusa. Posso te mandar um orçamento sem compromisso?';
 const PUBLICO = {'Igrejas e ministérios':'igrejas e ministérios (congressos, retiros, equipes)','Escolas e colégios':'escolas (fardamento e eventos)','Faculdades e cursos':'faculdades e cursos','Órgãos públicos e secretarias':'secretarias e órgãos públicos','Corridas e eventos esportivos':'corridas e eventos esportivos (kit atleta e staff)','Organizadores de eventos e festas':'eventos e festas','Agências de promoção e publicidade':'agências e ações promocionais','Clubes e associações esportivas':'clubes e equipes','Academias e estúdios fitness':'academias','Associações, sindicatos e ONGs':'associações e sindicatos'};
 const CONSENT = 'Autorizo o uso dos dados informados para elaboração do orçamento de camisas/fardamento e para contato por WhatsApp, telefone ou e-mail sobre esse pedido. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).';
 
@@ -449,6 +458,9 @@ function editarLead(l) {
   };
 }
 
+// Páginas que o cliente vê: só a marca, sem o nome interno do radar
+function modoCliente() { $('#marca').textContent = 'T-SHIRT HORIZONTAL'; $('#sub').textContent = 'CAMISAS · FARDAMENTO'; document.title = 'T-Shirt Horizontal · Orçamento de camisas'; }
+
 /* ============ ORÇAMENTOS (link público com consentimento) ============ */
 async function telaOrcamentos() {
   const link = location.origin + location.pathname + '?ref=' + ME.id;
@@ -457,7 +469,7 @@ async function telaOrcamentos() {
   <div class="acts"><button class="sm" id="cp">Copiar link</button><button class="sm alt" id="sh">Compartilhar</button></div>
   <h2>Recebidos</h2><div id="lista"><div class="spin">CARREGANDO…</div></div>`;
   $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
-  $('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Orçamento de camisas · Horizontal', text: 'Peça seu orçamento de camisas e fardamento:', url: link }).catch(() => {}) : $('#cp').click();
+  $('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Orçamento de camisas · T-Shirt Horizontal', text: 'Peça seu orçamento de camisas e fardamento:', url: link }).catch(() => {}) : $('#cp').click();
   let q = sb.from('hz_pedidos').select('*').order('created_at', { ascending: false }).limit(300);
   if (ME.papel !== 'admin') q = q.eq('ref', ME.id);
   const r = await q; const peds = r.data || [];
@@ -472,7 +484,7 @@ async function telaOrcamentos() {
   $('#lista').onclick = async ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const c = peds.find(x => x.id == b.closest('.card').dataset.id);
-    if (b.dataset.a === 'zap') window.open(`https://wa.me/${wa(c.whatsapp)}?text=${encodeURIComponent(`Olá${c.contato_nome ? ', ' + c.contato_nome.split(' ')[0] : ''}! Aqui é ${(ME.nome || '').split(' ')[0]}, da Horizontal. Recebi o pedido de orçamento de ${c.instituicao}${c.quantidade ? ' (' + c.quantidade + ' peças)' : ''}. Vamos fechar os detalhes?`)}`, '_blank');
+    if (b.dataset.a === 'zap') window.open(`https://wa.me/${wa(c.whatsapp)}?text=${encodeURIComponent(`Olá${c.contato_nome ? ', ' + c.contato_nome.split(' ')[0] : ''}! Aqui é ${(ME.nome || '').split(' ')[0]}, da T-Shirt Horizontal. Recebi o pedido de orçamento de ${c.instituicao}${c.quantidade ? ' (' + c.quantidade + ' peças)' : ''}. Vamos fechar os detalhes?`)}`, '_blank');
     if (b.dataset.a === 'arte') { const s = await sb.storage.from('hz-artes').createSignedUrl(c.arte_path, 3600); if (s.data) window.open(s.data.signedUrl, '_blank'); else toast('Não foi possível abrir a arte'); }
     if (b.dataset.a === 'crm') {
       b.disabled = true;
@@ -485,12 +497,12 @@ async function telaOrcamentos() {
   };
 }
 async function telaPedidoPublico(ref) {
-  $('#bar').hidden = true;
+  $('#bar').hidden = true; modoCliente();
   let quem = '';
   if (ref && /^[0-9a-f-]{36}$/i.test(ref)) { const r = await sb.rpc('hz_nome_vendedor', { p_id: ref }); quem = r.data || ''; if (!quem) ref = null; } else ref = null;
   $('#who').innerHTML = quem ? `Consultor<b>${esc(quem)}</b>` : '';
   const hoje = new Date().toISOString().slice(0, 10);
-  app.innerHTML = `<h1>Orçamento de camisas</h1><p class="lead">Camisas personalizadas e fardamento para igreja, escola, corrida, evento ou empresa, direto da fábrica. Preencha e receba o orçamento${quem ? ' com ' + esc(quem) : ''} pelo WhatsApp.</p>
+  app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Orçamento de camisas</h1><p class="lead">Camisas personalizadas e fardamento para igreja, escola, corrida, evento ou empresa, direto da fábrica. Preencha e receba o orçamento${quem ? ' com ' + esc(quem) : ''} pelo WhatsApp.</p>
   <form id="f">
     <label>Para quem é?</label><div class="chips" id="tp">${TIPOS.map((t, i) => `<button type="button" class="chip ${i === 0 ? 'on' : ''}" data-t="${t}">${t}</button>`).join('')}</div>
     <label>Nome da igreja, escola, evento ou empresa</label><input id="nm" required maxlength="160">
@@ -521,12 +533,12 @@ async function telaPedidoPublico(ref) {
       }
       const qt = $('#qt').value.replace(/\D/g, '');
       ck(await sb.from('hz_pedidos').insert({ ref, tipo, instituicao: $('#nm').value.trim(), contato_nome: $('#ct').value.trim() || null, whatsapp: $('#zp').value.replace(/\D/g, ''), email: $('#em').value.trim() || null, cidade: $('#cd').value.trim() || null, uf: $('#uf').value || null, produto: $('#pr').value, quantidade: qt ? Number(qt) : null, data_entrega: $('#dt').value || null, detalhes: $('#dl').value.trim() || null, arte_path: path, consentimento: $('#ok').checked, consentimento_texto: CONSENT }));
-      app.innerHTML = `<h1>Recebido! ✅</h1><p class="lead">${quem ? esc(quem) + ' vai' : 'Nossa equipe vai'} montar o orçamento e chamar você no WhatsApp.</p>`;
+      app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Recebido! ✅</h1><p class="lead">${quem ? esc(quem) + ' vai' : 'Nossa equipe vai'} montar o orçamento e chamar você no WhatsApp.</p>`;
     } catch (er) { msg(er.message, 'err'); b.disabled = false; }
   };
 }
 function telaOptout() {
-  $('#bar').hidden = true;
+  $('#bar').hidden = true; modoCliente();
   app.innerHTML = `<h1>Pedido de exclusão</h1><p class="lead">Não quer receber contatos? Informe o CNPJ, o telefone ou o e-mail e retiramos da nossa base de prospecção (LGPD, art. 18).</p>
   <form id="f"><label>CNPJ</label><input id="cn" inputmode="numeric"><label>Telefone</label><input id="tl" inputmode="tel"><label>E-mail</label><input id="em" type="email"><label>Motivo (opcional)</label><input id="mt">
   <div class="msg" id="msg"></div><button style="width:100%;margin-top:14px">Pedir exclusão</button></form>`;
@@ -579,7 +591,7 @@ function telaConta() {
 }
 
 function rodape() {
-  $('#rodape').innerHTML = `Horizontal · camisaria e fardamento. Dados de empresas: <a href="https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/cadastros/consultas/dados-publicos-cnpj" target="_blank" rel="noopener">dados abertos do CNPJ · Receita Federal</a>; licitações: <a href="https://pncp.gov.br" target="_blank" rel="noopener">PNCP</a>. Potencial de peças é estimativa. · <a href="?sair">Pedir exclusão (LGPD)</a>`;
+  $('#rodape').innerHTML = `T-Shirt Horizontal · camisaria e fardamento. Dados de empresas: <a href="https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/cadastros/consultas/dados-publicos-cnpj" target="_blank" rel="noopener">dados abertos do CNPJ · Receita Federal</a>; licitações: <a href="https://pncp.gov.br" target="_blank" rel="noopener">PNCP</a>. Potencial de peças é estimativa. · <a href="?sair">Pedir exclusão (LGPD)</a>`;
 }
 iniciar().catch(e => { app.innerHTML = `<div class="empty">Erro ao iniciar: ${esc(e.message)}</div>`; });
 </script>
