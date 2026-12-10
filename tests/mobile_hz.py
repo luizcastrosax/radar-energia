@@ -28,6 +28,7 @@ DOSSIE = {"orgao": "MUNICIPIO DE ARAPIRACA", "numero": "PE 16/2026", "modalidade
 VID = "99999999-8888-7777-6666-555555555555"
 VEND = {"id": VID, "nome": "Carlos Vendedor", "email": "carlos@x.com", "whatsapp": "82988887777", "papel": "vendedor", "modulos": ["buscar", "crm", "orcamentos", "treinamento"], "created_at": "2026-12-05T00:00:00Z"}
 TREINO, PERFIS_UPD = [], []
+CHAVES = []
 PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
 
 
@@ -43,6 +44,12 @@ def resp(route, corpo, status=200, extra=None):
     hdr.update(extra or {})
     route.fulfill(status=status, headers=hdr, body=json.dumps(corpo) if corpo is not None else "")
 
+
+def aba(pg, r):
+    """Abre uma aba pela barra de baixo; se ela estiver no menu "Mais", passa por ele."""
+    b = pg.locator(f"nav.bar button[data-r={r}]")
+    if b.is_visible(): b.click(); return
+    pg.click("nav.bar button[data-r=mais]"); pg.click(f"#dlg [data-m={r}]")
 
 def supabase(route, req):
     u = urlparse(req.url); q = parse_qs(u.query); p = u.path; m = req.method
@@ -60,6 +67,8 @@ def supabase(route, req):
                             "hz_nome_vendedor": "Luiz",
                             "hz_proximo_orcamento": "HZ-2026-0001",
                             "hz_ia_configurada": True,
+                            "hz_ia_provedor": "gemini",
+                            "hz_salvar_chave_ia": (CHAVES.append(json.loads(req.post_data)) or True) if fn == "hz_salvar_chave_ia" else None,
                             "hz_convite_ver": {"nome": "Maria Souza", "por": "Luiz", "valido": True},
                             "hz_grade_abrir": {"cliente": "Corrida Solidária do Farol", "vendedor": "Luiz", "grade": None, "itens": (LEADS[-1].get("itens") if LEADS else None) or []},
                             "hz_grade_salvar": (GRADE.append(json.loads(req.post_data)) or True) if fn == "hz_grade_salvar" else None,
@@ -166,19 +175,19 @@ def main():
         pg.locator(".card").nth(1).locator("button[data-a=zap]").click(); pg.wait_for_timeout(600)
         assert len(LEADS) == 2 and LEADS[1]["status"] == "contatado", LEADS
         # 3. licitações
-        pg.click("nav.bar button[data-r=licitacoes]"); pg.wait_for_selector("text=fardamento escolar")
+        aba(pg, "licitacoes"); pg.wait_for_selector("text=fardamento escolar")
         pg.screenshot(path=f"{SHOTS}/05_licitacoes.png", full_page=True)
         pg.click("button[data-a=crm]"); pg.wait_for_timeout(500)
         assert LEADS[-1]["licitacao_id"] == LIC[0]["id"] and LEADS[-1]["valor_pedido"] == 845000.5, LEADS[-1]
         assert LIC_UPD and LIC_UPD[0]["status"] == "participando", LIC_UPD
         # 4. CRM
-        pg.click("nav.bar button[data-r=crm]"); pg.wait_for_selector("text=Meu CRM"); pg.wait_for_selector(".card")
+        aba(pg, "crm"); pg.wait_for_selector("text=Meu CRM"); pg.wait_for_selector(".card")
         pg.screenshot(path=f"{SHOTS}/06_crm.png", full_page=True)
         pg.locator(".card").first.locator("button[data-a=ed]").click()
         pg.select_option("#es", "orcamento"); pg.select_option("#epr", "Dry fit / esportiva"); pg.fill("#eq", "1.200"); pg.fill("#ev", "21.600,00"); pg.click("#sv"); pg.wait_for_timeout(400)
         assert any(l.get("quantidade") == 1200 and l.get("valor_pedido") == 21600 and l["status"] == "orcamento" for l in LEADS), LEADS
         # 5. orçamento público
-        pg.click("nav.bar button[data-r=orcamentos]"); pg.wait_for_selector("text=Pedidos de orçamento")
+        aba(pg, "orcamentos"); pg.wait_for_selector("text=Pedidos de orçamento")
         pub = ctx.new_page(); pub.on("pageerror", lambda e: erros.append(str(e)))
         pub.goto(f"{base}?ref={UID}"); pub.wait_for_selector("text=Orçamento de camisas")
         pub.click("#tp .chip:has-text('Evento ou corrida')")
@@ -193,12 +202,12 @@ def main():
         assert not PEDS, "enviou sem consentimento"
         pub.check("#ok"); pub.click("button:has-text('Pedir orçamento')"); pub.wait_for_selector("text=Recebido")
         assert PEDS and PEDS[0]["quantidade"] == 850 and len(PEDS[0]["itens"]) == 2 and PEDS[0]["itens"][1]["produto"] == "Boné" and PEDS[0]["tipo"] == "Evento ou corrida" and PEDS[0]["arte_path"].startswith(UID + "/"), PEDS
-        pg.click("nav.bar button[data-r=crm]"); pg.click("nav.bar button[data-r=orcamentos]"); pg.wait_for_selector("text=Corrida Solidária do Farol")
+        aba(pg, "crm"); aba(pg, "orcamentos"); pg.wait_for_selector("text=Corrida Solidária do Farol")
         pg.screenshot(path=f"{SHOTS}/08_orcamentos.png", full_page=True)
         pg.click("button[data-a=crm]"); pg.wait_for_timeout(400)
         assert LEADS[-1]["pedido_id"] == 1 and LEADS[-1]["quantidade"] == 850 and len(LEADS[-1]["itens"]) == 2 and LEADS[-1]["segmento"] == "Corridas e eventos esportivos", LEADS[-1]
         # 6. orçamento em PDF a partir do pedido (2 peças)
-        pg.click("nav.bar button[data-r=crm]"); pg.wait_for_selector("text=Corrida Solidária do Farol")
+        aba(pg, "crm"); pg.wait_for_selector("text=Corrida Solidária do Farol")
         card = pg.locator(".card", has_text="Corrida Solidária do Farol")
         card.locator("button[data-a=orc]").click(); pg.wait_for_selector("#oit .card")
         pg.locator("#oit .ov").nth(0).fill("50,00"); pg.locator("#oit .ov").nth(1).fill("25")
@@ -232,20 +241,20 @@ def main():
         gp.click("button:has-text('Enviar grade')"); gp.wait_for_selector("text=Grade recebida")
         g = GRADE[0]["p_grade"]; assert g[0]["tamanhos"] == {"M": 300, "G": 500} and g[1]["tamanhos"] == {"M": 50}, g
         # 8. guia e custos
-        pg.click("nav.bar button[data-r=guia]"); pg.wait_for_selector("text=Guia de licitações")
+        aba(pg, "guia"); pg.wait_for_selector("text=Guia de licitações")
         pg.click("summary:has-text('Formar o preço')"); pg.wait_for_selector("#c_min"); pg.wait_for_timeout(200)
         assert pg.inner_text("#c_min").startswith("R$"), pg.inner_text("#c_min")
         pg.click("summary:has-text('Preparar a empresa')"); pg.wait_for_selector("text=Pasta de documentos")
         pg.locator("#docsBox input[data-k=fgts]").check(); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{SHOTS}/15_guia.png", full_page=False)
-        pg.click("nav.bar button[data-r=custos]"); pg.wait_for_selector("text=Custos de fabricação")
+        aba(pg, "custos"); pg.wait_for_selector("text=Custos de fabricação")
         pg.fill("#k_qtd", "200"); pg.wait_for_timeout(200)
         res = pg.inner_text("#kres"); assert "200 peças" in res, res
         pg.click("#kaddav"); pg.locator("[data-av='3'][data-c='0']").fill("Zíper"); pg.locator("[data-av='3'][data-c='1']").fill("1,50"); pg.wait_for_timeout(200)
         pg.screenshot(path=f"{SHOTS}/16_custos.png", full_page=True)
         print("CUSTOS:", pg.inner_text("#kres").replace("\n", " | "))
         # 9. secretária a partir da licitação
-        pg.click("nav.bar button[data-r=licitacoes]"); pg.wait_for_selector("button[data-a=sec]")
+        aba(pg, "licitacoes"); pg.wait_for_selector("button[data-a=sec]")
         pg.click("button[data-a=sec]"); pg.wait_for_selector("text=Edital_PE_016")
         pg.click("#sx_usar"); pg.wait_for_selector("#sx_lista >> text=Edital_PE_016.pdf")
         pg.click("#sx_ir"); pg.wait_for_selector("text=VALE PARTICIPAR", timeout=30000)
@@ -254,7 +263,10 @@ def main():
         pg.locator("#sx_d input[type=checkbox]").first.check(); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{SHOTS}/17_secretaria.png", full_page=True)
         # 10. convite de funcionário
-        pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("#convidar")
+        vis = pg.eval_on_selector_all("nav.bar button", "bs => bs.filter(b => !b.hidden).map(b => b.dataset.r)")
+        assert len(vis) <= 5 and "mais" in vis, vis
+        pg.click("nav.bar button[data-r=mais]"); pg.wait_for_selector("#dlg [data-m=admin]"); pg.locator("#dlg").screenshot(path=f"{SHOTS}/23_menu_mais.png"); pg.click("#dlg #fm")
+        aba(pg, "admin"); pg.wait_for_selector("#convidar")
         pg.click("#convidar"); pg.fill("#cn", "Maria Souza"); pg.fill("#cz", "(82) 98888-1111"); pg.click("#fc button:has-text('Gerar convite')")
         pg.wait_for_selector("text=convite=abc123def456"); assert CONVITES[0]["papel"] == "vendedor" and CONVITES[0]["criado_por"] == UID
         pg.screenshot(path=f"{SHOTS}/18_convite.png"); pg.click("#fc2")
@@ -265,7 +277,7 @@ def main():
         assert cp.input_value("#nome") == "Maria Souza"
         cp.screenshot(path=f"{SHOTS}/19_convite_publico.png", full_page=True); cv.close()
         # 11. equipe: acessos, bloqueio, visão de vendedor, treino
-        pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("text=Carlos Vendedor")
+        aba(pg, "admin"); pg.wait_for_selector("text=Carlos Vendedor")
         card = pg.locator("[data-mb='" + VID + "']")
         t = card.first.text_content(); assert "🎓 Treino" in t and "Custos" not in t, t
         card.locator("button[data-mba=acessos]").click(); pg.click("[data-preset=licitante]"); pg.click("#sv"); pg.wait_for_timeout(300)
@@ -291,7 +303,7 @@ def main():
         vp.goto(base + "?v=1#admin"); vp.wait_for_selector("text=Quem compra camisa?")
         vis = vp.eval_on_selector_all("nav.bar button", "bs => bs.filter(b => !b.hidden).map(b => b.dataset.r)")
         assert vis == ["buscar", "crm", "orcamentos", "treinamento"], vis
-        vp.click("nav.bar button[data-r=treinamento]"); vp.wait_for_selector("text=Seu progresso")
+        aba(vp, "treinamento"); vp.wait_for_selector("text=Seu progresso")
         vp.click("[data-aula=estampa]"); vp.wait_for_selector("text=Estamparia")
         vp.check("input[name=q0][value='1']"); vp.check("input[name=q1][value='1']"); vp.check("input[name=q2][value='0']")
         vp.click("#tc"); vp.wait_for_timeout(400)
@@ -299,8 +311,21 @@ def main():
         vp.screenshot(path=f"{SHOTS}/22_treino.png", full_page=True); vc.close()
         pg.click("#who"); pg.wait_for_selector("text=Minha conta")
         # 12. admin, conta, exclusão
-        pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("text=Aguardando liberação")
+        aba(pg, "admin"); pg.wait_for_selector("text=Aguardando liberação")
         pg.wait_for_selector("text=Dados da empresa e Pix"); pg.screenshot(path=f"{SHOTS}/09_admin.png", full_page=True)
+        # 12b. Secretária com 3 IAs: guia de chaves no Admin
+        pg.wait_for_selector("text=IA ligada:"); assert "Gemini (Google)" in pg.text_content("#app")
+        pg.click("#trocaChave"); pg.wait_for_selector("text=Trocar a IA da Secretária")
+        assert "aistudio.google.com" in pg.text_content("#guiaIA")
+        pg.click("#guiaIA [data-ia=gpt]"); pg.wait_for_selector("#guiaIA >> text=platform.openai.com")
+        pg.locator("#guiaIA").screenshot(path=f"{SHOTS}/22_chave_gpt.png")
+        pg.click("#guiaIA [data-ia=claude]"); pg.wait_for_selector("#guiaIA >> text=platform.claude.com")
+        pg.fill("#gk_key", "chave-errada"); pg.click("#gk_salvar"); pg.wait_for_selector("text=não parece de nenhuma")
+        assert not CHAVES
+        pg.click("#guiaIA [data-ia=gemini]"); pg.fill("#gk_key", "AIza" + "x" * 35); pg.click("#gk_salvar")
+        pg.wait_for_selector("text=Secretária ligada com Gemini")
+        assert CHAVES and CHAVES[-1]["p_chave"].startswith("AIza"), CHAVES
+        pg.wait_for_selector("text=Dados da empresa e Pix")
         pg.click("#who"); pg.wait_for_selector("text=Minha conta")
         pub.goto(base + "?sair"); pub.fill("#cn", "12.345.678/0001-90"); pub.click("button:has-text('Pedir exclusão')"); pub.wait_for_selector("text=Pronto")
         b.close()

@@ -74,18 +74,9 @@ window.SECRETARIA = (() => {
     // configuração da IA
     sb.rpc('hz_ia_configurada').then(r => {
       if (r.data) return;
-      raiz.querySelector('#sx_cfg').innerHTML = ME.papel === 'admin'
-        ? `<div class="card" style="border-color:#6b5a1a"><h3>Ligar a Secretária (uma vez só)</h3>
-            <p class="lead" style="font-size:13px">Ela usa a IA Claude, da Anthropic. Cada análise custa centavos, cobrados na sua conta da Anthropic.</p>
-            <ol style="font-size:14px;padding-left:20px"><li>Abra <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> e entre (ou crie a conta).</li><li>Em <b>Billing</b>, adicione crédito (US$ 5 já dá para muitas análises).</li><li>Em <b>API Keys</b>, toque em <b>Create Key</b> e copie a chave (começa com <b>sk-ant-</b>).</li><li>Cole aqui e salve. A chave fica guardada no cofre do banco: ninguém da equipe consegue ver.</li></ol>
-            <input id="sx_key" type="password" placeholder="sk-ant-…" autocomplete="off"><button id="sx_salvar" style="width:100%;margin-top:10px">Salvar chave</button><div class="msg" id="sx_kmsg"></div></div>`
-        : `<div class="note gold">A Secretária ainda não foi ligada. Peça ao administrador para cadastrar a chave da IA em Secretária.</div>`;
-      const b = raiz.querySelector('#sx_salvar');
-      if (b) b.onclick = async () => {
-        const r2 = await sb.rpc('hz_salvar_chave_ia', { p_chave: raiz.querySelector('#sx_key').value });
-        const m = raiz.querySelector('#sx_kmsg');
-        if (r2.error) { m.textContent = r2.error.message; m.className = 'msg err'; } else { raiz.querySelector('#sx_cfg').innerHTML = '<div class="note">✅ Secretária ligada. Já pode analisar.</div>'; }
-      };
+      const cfg = raiz.querySelector('#sx_cfg');
+      if (ME.papel === 'admin') guiaChaves(cfg, sb, null, prov => { cfg.innerHTML = `<div class="note">✅ Secretária ligada com ${e(IAS[prov].nome)}. Já pode analisar.</div>`; });
+      else cfg.innerHTML = `<div class="note gold">A Secretária ainda não foi ligada. Peça ao administrador para cadastrar a chave da IA em Secretária.</div>`;
     });
 
     // arquivos do PNCP
@@ -206,5 +197,77 @@ window.SECRETARIA = (() => {
     }
     historico();
   }
-  return { tela };
+
+  // ---------- Guia das chaves de IA (Gemini, GPT, Claude) ----------
+  const IAS = {
+    gemini: { nome: 'Gemini (Google)', tag: 'GRÁTIS', ini: 'AIza', ph: 'AIza…',
+      resumo: 'Tem cota gratuita por dia, sem cartão. Ótima para começar. No plano grátis o Google pode usar o conteúdo enviado para melhorar os produtos dele e revisores humanos podem ler: tudo bem para edital (documento público), mas não use para dados de clientes.',
+      passos: [
+        'No celular ou no computador, abra <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener"><b>aistudio.google.com</b></a> e entre com sua conta Google (o mesmo login do Gmail).',
+        'Na primeira vez, o Google mostra os termos de uso: marque a caixa de aceite e toque em <b>Continuar</b>.',
+        'Abra o menu (no celular, o botão ☰ no canto) e toque em <b>Get API key</b> (Obter chave de API).',
+        'Toque em <b>Create API key</b> (Criar chave de API). Se ele perguntar o projeto, escolha o que já aparece ou toque em <b>Create project</b>.',
+        'A chave aparece na tela. Ela começa com <b>AIza</b>. Toque no ícone de copiar.',
+        'Volte aqui, cole no campo abaixo e toque em <b>Salvar chave</b>. Não precisa cadastrar cartão.'],
+      obs: 'Se aparecer "cota esgotada", é o limite gratuito do minuto ou do dia: espere e tente de novo. Se um dia quiser mais volume, ative o faturamento no próprio AI Studio (aí o Google deixa de usar seus dados).' },
+    gpt: { nome: 'GPT (OpenAI)', tag: 'PAGO', ini: 'sk-', ph: 'sk-proj-…',
+      resumo: 'O ChatGPT grátis do navegador não serve: o app precisa da "API", que é cobrada à parte, com crédito comprado antes (mínimo US$ 5). Cada edital custa centavos.',
+      passos: [
+        'Abra <a href="https://platform.openai.com" target="_blank" rel="noopener"><b>platform.openai.com</b></a> (atenção: <i>não</i> é o chatgpt.com). Entre com o mesmo login do ChatGPT ou crie a conta.',
+        'Toque na engrenagem <b>Settings</b> → <b>Billing</b> → <b>Add payment details</b> e cadastre o cartão.',
+        'Escolha o crédito inicial: <b>US$ 5</b> já dá para muitos editais. Sugestão: desligue a <b>recarga automática</b> (auto-reload), que vem ligada, para não haver cobrança surpresa.',
+        'Ainda em Settings, abra <b>API keys</b> e toque em <b>Create new secret key</b>. Dê o nome "Horizontal" e confirme.',
+        'Copie a chave na hora: ela começa com <b>sk-proj-</b> (ou sk-) e <b>só aparece uma vez</b>.',
+        'Volte aqui, cole no campo abaixo e toque em <b>Salvar chave</b>.'],
+      obs: 'O saldo e o gasto ficam em platform.openai.com → Billing. O crédito comprado vence em 1 ano.' },
+    claude: { nome: 'Claude (Anthropic)', tag: 'PAGO', ini: 'sk-ant-', ph: 'sk-ant-…',
+      resumo: 'A assinatura do Claude (claude.ai) não serve: o app usa a "API", cobrada à parte, com crédito comprado antes. É a mais caprichada para ler edital longo. Cada edital custa centavos.',
+      passos: [
+        'Abra <a href="https://platform.claude.com" target="_blank" rel="noopener"><b>platform.claude.com</b></a> (o endereço antigo console.anthropic.com leva para lá). Entre com Google ou e-mail, ou crie a conta.',
+        'Vá em <b>Settings</b> → <b>Billing</b> e toque em <b>Buy credits</b>. US$ 5 já dá para muitos editais.',
+        'Vá em <b>Settings</b> → <b>API keys</b> e toque em <b>Create key</b>. Dê o nome "Horizontal" e confirme.',
+        'Copie a chave na hora: ela começa com <b>sk-ant-</b> e <b>só aparece uma vez</b>.',
+        'Volte aqui, cole no campo abaixo e toque em <b>Salvar chave</b>.'],
+      obs: 'O saldo e o gasto ficam em platform.claude.com → Billing.' },
+  };
+  // Monta o cartão "ligar/trocar a IA" dentro de `alvo`. onOk(provedor) é chamado ao salvar.
+  function guiaChaves(alvo, sb, atual, onOk) {
+    let sel = atual && IAS[atual] ? atual : 'gemini';
+    const desenhar = () => {
+      const ia = IAS[sel];
+      alvo.innerHTML = `<div class="card" style="border-color:#6b5a1a">
+        <h3 style="margin-top:0">${atual ? 'Trocar a IA da Secretária' : 'Ligar a Secretária (uma vez só)'}</h3>
+        <p class="lead" style="font-size:13px">A Secretária funciona com qualquer uma destas três IAs. Escolha uma, siga o passo a passo e cole a chave. O app reconhece sozinho qual é.${atual ? ` Hoje está ligada: <b>${e(IAS[atual].nome)}</b>.` : ''}</p>
+        <div class="tabs" style="flex-wrap:wrap">${Object.entries(IAS).map(([k, v]) => `<button class="sm ${k === sel ? '' : 'alt'}" data-ia="${k}">${e(v.nome.split(' ')[0])}${k === 'gemini' ? ' ⭐ grátis' : ''}</button>`).join('')}</div>
+        <p style="font-size:14px"><b>${e(ia.nome)}</b> — ${ia.resumo}</p>
+        <ol style="font-size:14px;padding-left:20px;line-height:1.5">${ia.passos.map(x => `<li style="margin-bottom:6px">${x}</li>`).join('')}</ol>
+        <div class="note" style="font-size:13px">${ia.obs}</div>
+        <div class="note gold" style="font-size:13px">🔒 A chave fica guardada no cofre do banco. Ninguém da equipe consegue ver, nem você depois de salvar. Nunca mande a chave por WhatsApp ou e-mail.</div>
+        <input id="gk_key" type="password" placeholder="${ia.ph}" autocomplete="off" style="margin-top:8px">
+        <button id="gk_salvar" style="width:100%;margin-top:10px">Salvar chave</button>
+        ${atual ? '<button class="back" id="gk_off" style="width:100%;margin-top:8px;color:#ffb4a9">Desligar a Secretária</button>' : ''}
+        <div class="msg" id="gk_msg"></div></div>`;
+      alvo.querySelectorAll('[data-ia]').forEach(b => b.onclick = () => { sel = b.dataset.ia; desenhar(); });
+      const msg = (t, c) => { const m = alvo.querySelector('#gk_msg'); m.textContent = t; m.className = 'msg ' + c; };
+      alvo.querySelector('#gk_salvar').onclick = async () => {
+        const k = alvo.querySelector('#gk_key').value.trim();
+        if (!k) return msg('Cole a chave primeiro.', 'err');
+        const prov = k.startsWith('AIza') ? 'gemini' : k.startsWith('sk-ant-') ? 'claude' : k.startsWith('sk-') ? 'gpt' : '';
+        if (!prov) return msg('Essa chave não parece de nenhuma das três IAs. Gemini começa com AIza, GPT com sk- e Claude com sk-ant-.', 'err');
+        const r = await sb.rpc('hz_salvar_chave_ia', { p_chave: k });
+        if (r.error) return msg(r.error.message, 'err');
+        onOk && onOk(prov);
+      };
+      const off = alvo.querySelector('#gk_off');
+      if (off) off.onclick = async () => {
+        if (!confirm('Desligar a Secretária? A chave será apagada do cofre.')) return;
+        const r = await sb.rpc('hz_salvar_chave_ia', { p_chave: '' });
+        if (r.error) return msg(r.error.message, 'err');
+        onOk && onOk(null);
+      };
+    };
+    desenhar();
+  }
+
+  return { tela, guiaChaves, IAS };
 })();

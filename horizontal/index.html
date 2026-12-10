@@ -99,6 +99,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <button data-r="custos"><span>🧮</span>Custos</button>
   <button data-r="guia"><span>📘</span>Guia</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
+  <button data-r="mais" id="navMais" hidden><span>☰</span>Mais</button>
 </nav>
 <dialog id="dlg"></dialog>
 <script src="../supabase.js"></script>
@@ -170,8 +171,13 @@ function pode(r) {
   if (ME?.papel === 'admin' && !verComo()) return true;
   return (verComo() ? PRESETS.vendedor : (ME?.modulos || [])).includes(r);
 }
+// Barra de baixo: no máximo 5 botões cabem no celular. Se houver mais abas, as menos usadas vão para "Mais".
+const NAV_FIXOS = ['buscar', 'licitacoes', 'crm', 'orcamentos'];
+function navVisiveis() { return [...document.querySelectorAll('nav.bar button')].map(b => b.dataset.r).filter(r => r !== 'mais' && pode(r)); }
+function navNoMais() { const v = navVisiveis(); if (v.length <= 5) return []; const fixos = NAV_FIXOS.filter(r => v.includes(r)).slice(0, 4); return v.filter(r => !fixos.includes(r)); }
 function aplicarNav() {
-  document.querySelectorAll('nav.bar button').forEach(b => b.hidden = !pode(b.dataset.r));
+  const mais = navNoMais();
+  document.querySelectorAll('nav.bar button').forEach(b => b.hidden = b.dataset.r === 'mais' ? !mais.length : (!pode(b.dataset.r) || mais.includes(b.dataset.r)));
   let ban = $('#vercomo');
   if (verComo()) {
     if (!ban) { ban = document.createElement('div'); ban.id = 'vercomo'; ban.className = 'vercomo'; document.body.prepend(ban); }
@@ -228,11 +234,20 @@ function ir(r) { location.hash = r; }
 function rota() {
   let r = (location.hash.slice(1) || 'buscar').split('/')[0];
   if (!pode(r)) r = ['buscar', 'crm', 'orcamentos', 'treinamento'].find(pode) || 'conta';
-  document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+  document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r || (b.dataset.r === 'mais' && navNoMais().includes(r))));
   window.scrollTo(0, 0);
   ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
-document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
+document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => b.dataset.r === 'mais' ? menuMais() : ir(b.dataset.r));
+function menuMais() {
+  const NOMES = { secretaria: ['🤖', 'Secretária', 'IA que lê o edital'], treinamento: ['🎓', 'Treinamento', 'Marca, tecidos e estamparia'], custos: ['🧮', 'Custos', 'Calculadora têxtil'], guia: ['📘', 'Guia de licitações', 'Do fisco ao jurídico'],
+    admin: ['🛡️', 'Admin', 'Equipe, convidar funcionário, Pix, IA'], buscar: ['🔎', 'Buscar', ''], licitacoes: ['🏛️', 'Licitações', ''], crm: ['📋', 'CRM', ''], orcamentos: ['🧾', 'Orçamentos', ''] };
+  const d = $('#dlg'); d.oninput = null;
+  d.innerHTML = `<h2 style="margin-top:0">Mais</h2>${navNoMais().map(r => `<button class="alt" data-m="${r}" style="width:100%;text-align:left;margin-bottom:8px;display:flex;gap:12px;align-items:center"><span style="font-size:24px">${NOMES[r][0]}</span><span><b>${NOMES[r][1]}</b>${NOMES[r][2] ? `<br><small style="color:var(--mute);font-weight:500">${NOMES[r][2]}</small>` : ''}</span></button>`).join('')}
+    <button class="back" id="fm" style="width:100%">Fechar</button>`;
+  d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { d.close(); ir(b.dataset.m); });
+  $('#fm').onclick = () => d.close(); d.showModal();
+}
 
 /* ============ login ============ */
 function telaLogin(cadastro = false) {
@@ -1122,6 +1137,7 @@ async function telaAdmin() {
     sb.from('hz_convites').select('*').is('usado_por', null).gt('expira_em', new Date().toISOString()).order('created_at', { ascending: false }),
     sb.from('hz_ia_uso').select('tokens_entrada,tokens_saida').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString())]);
   const treino = await sb.from('hz_treino').select('perfil,aula,acertos,total');
+  const provIA = (await sb.rpc('hz_ia_provedor')).data || null;
   const usoIA = (uso.data || []).reduce((a, u) => ({ n: a.n + 1, i: a.i + (u.tokens_entrada || 0), o: a.o + (u.tokens_saida || 0) }), { n: 0, i: 0, o: 0 });
   const s = res.data || {};
   const pend = (pes.data || []).filter(p => p.papel === 'pendente');
@@ -1160,8 +1176,10 @@ async function telaAdmin() {
     <button style="width:100%;margin-top:12px">Salvar dados da empresa</button>
   </form>
   <h2>Secretária (IA)</h2>
-  <p class="lead">Últimos 30 dias: <b>${usoIA.n}</b> leituras de edital · ${num(usoIA.i)} tokens lidos e ${num(usoIA.o)} escritos. O custo aparece no console da Anthropic.</p>
-  <div class="acts" style="margin-bottom:6px"><button class="sm alt" id="trocaChave">Trocar a chave da IA</button></div>
+  <p class="lead">IA ligada: <b>${esc(provIA ? window.SECRETARIA.IAS[provIA].nome : 'nenhuma (Secretária desligada)')}</b>${provIA === 'gemini' ? ' · cota grátis' : ''}</p>
+  <p class="lead">Últimos 30 dias: <b>${usoIA.n}</b> leituras de edital · ${num(usoIA.i)} tokens lidos e ${num(usoIA.o)} escritos.${provIA && provIA !== 'gemini' ? ' O custo aparece no painel da ' + (provIA === 'gpt' ? 'OpenAI (platform.openai.com)' : 'Anthropic (platform.claude.com)') + '.' : ''}</p>
+  <div class="acts" style="margin-bottom:6px"><button class="sm alt" id="trocaChave">${provIA ? 'Trocar a IA / a chave' : 'Ligar a Secretária'}</button></div>
+  <div id="guiaIA"></div>
   <h2>Atualizações</h2>
   ${(imp.data || []).map(i => `<div class="ln"><i>${i.status === 'concluida' ? '✅' : i.status === 'rodando' ? '⏳' : '⚠️'}</i><span>${i.fonte === 'pncp' ? 'Licitações PNCP' : 'Receita'} ${esc(i.base_ref)} · ${i.fonte === 'pncp' ? num(i.total) + ' compras lidas, ' + num(i.importados) + ' de camisaria' : num(i.total) + ' clientes'} · ${new Date(i.iniciado_em).toLocaleString('pt-BR')}${i.removidos ? ' · ' + i.removidos + ' removidos' : ''}${i.detalhe ? '<br><small style="color:var(--mute)">' + esc(i.detalhe.slice(0, 200)) + '</small>' : ''}</span></div>`).join('') || '<p class="lead">Nenhuma ainda.</p>'}
   <div class="note">A base da Receita atualiza sozinha todo dia 23. As licitações do PNCP são varridas todo dia às 07h e às 13h.</div>
@@ -1175,7 +1193,7 @@ async function telaAdmin() {
     if (a === 'ver') mostrarConvite(c);
     if (a === 'del' && confirm('Cancelar o convite de ' + c.nome + '?')) { await sb.from('hz_convites').delete().eq('codigo', c.codigo); telaAdmin(); }
   });
-  $('#trocaChave').onclick = async () => { const k = prompt('Cole a nova chave da IA (sk-ant-…). Deixe vazio para desligar a Secretária.'); if (k === null) return; const r = await sb.rpc('hz_salvar_chave_ia', { p_chave: k }); toast(r.error ? r.error.message : (r.data ? 'Chave salva' : 'Secretária desligada')); };
+  $('#trocaChave').onclick = () => { $('#trocaChave').style.display = 'none'; window.SECRETARIA.guiaChaves($('#guiaIA'), sb, provIA, p => { toast(p ? 'Secretária ligada com ' + window.SECRETARIA.IAS[p].nome : 'Secretária desligada'); telaAdmin(); }); $('#guiaIA').scrollIntoView({ behavior: 'smooth' }); };
   $('#cfg').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target);
     const linhas = [...f.entries()].map(([chave, valor]) => ({ chave, valor: String(valor).trim(), atualizado_em: new Date().toISOString() }));
