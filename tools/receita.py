@@ -17,6 +17,7 @@ import gzip
 import io
 import json
 import os
+import random
 import re
 import sys
 import threading
@@ -39,7 +40,7 @@ WEBDAV = "https://arquivos.receitafederal.gov.br/public.php/webdav/"
 WEBDAV_TOKEN = os.environ.get("RECEITA_TOKEN", "YggdBLfdninEJX9")
 HTML_BASE = "https://arquivos.receitafederal.gov.br/dados/cnpj/dados_abertos_cnpj/"
 AUTH = (WEBDAV_TOKEN, "")
-CONEXOES = int(os.environ.get("CONEXOES", "16"))
+CONEXOES = int(os.environ.get("CONEXOES", "8"))
 PEDACO = 2 * 1024 * 1024
 csv.field_size_limit(10_000_000)
 
@@ -124,7 +125,8 @@ def baixar(nome):
     def pedaco(i):
         a = i * PEDACO
         b = min(tam, a + PEDACO) - 1
-        for tentativa in range(12):
+        ultimo = None
+        for tentativa in range(60):  # a Receita às vezes freia: insiste por até ~1h30 no mesmo pedaço
             try:
                 r = S.get(url, auth=auth, headers={"Range": f"bytes={a}-{b}"}, timeout=180)
                 if r.status_code not in (200, 206):
@@ -141,7 +143,7 @@ def baixar(nome):
                     feito[0] += len(dados)
                 return
             except Exception as e:
-                time.sleep(min(60, 3 * (tentativa + 1)))
+                time.sleep(min(120, 5 * (tentativa + 1)) + random.uniform(0, 5))
                 ultimo = e
         raise RuntimeError(f"Falhou o pedaço {i} de {nome}: {ultimo}")
 
