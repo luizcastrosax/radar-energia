@@ -2,6 +2,12 @@ name: Atualizar empresas (Receita Federal · AL e PE)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:   # roda de novo sempre que o robô ou a tabela de segmentos mudar
+      - ".github/workflows/atualizar-dados.yml"
+      - "tools/receita.py"
+      - "data/segmentos.json"
   schedule:
     - cron: "17 9 22 * *"   # todo dia 22, 06:17 em Maceió (a Receita publica por volta da metade do mês)
 
