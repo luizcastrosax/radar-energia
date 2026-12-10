@@ -911,7 +911,7 @@ async function salvarConfig(chave, valor) {
 }
 function telaCustos() {
   app.innerHTML = '<div id="custos"></div>';
-  window.CUSTOS.tela($('#custos'), { config: CONFIG, admin: ME.papel === 'admin', salvarConfig });
+  window.CUSTOS.tela($('#custos'), { config: CONFIG, admin: ME.papel === 'admin', salvarConfig, sb, toast });
 }
 
 

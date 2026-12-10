@@ -28,7 +28,7 @@ DOSSIE = {"orgao": "MUNICIPIO DE ARAPIRACA", "numero": "PE 16/2026", "modalidade
 VID = "99999999-8888-7777-6666-555555555555"
 VEND = {"id": VID, "nome": "Carlos Vendedor", "email": "carlos@x.com", "whatsapp": "82988887777", "papel": "vendedor", "modulos": ["buscar", "crm", "orcamentos", "treinamento"], "created_at": "2026-12-05T00:00:00Z"}
 TREINO, PERFIS_UPD = [], []
-CHAVES = []; CADASTROS = []; SIGNUPS = []
+CHAVES = []; CADASTROS = []; SIGNUPS = []; PECAS = []; SEM_TABELA = [True]; ERROS_ESPERADOS = []
 PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
 
 
@@ -80,6 +80,17 @@ def supabase(route, req):
             if q.get("id", [""])[0] == "eq." + VID: VEND.update(d)
             return resp(route, None, 204)
         return resp(route, [PERFIL, VEND, {**PERFIL, "id": "x", "nome": "Ana Vendedora", "email": "ana@x.com", "papel": "pendente"}])
+    if tab == "hz_pecas":
+        if SEM_TABELA[0]: ERROS_ESPERADOS.append(1); return resp(route, {"code": "PGRST205", "message": "Could not find the table 'public.hz_pecas' in the schema cache"}, 404)
+        if m == "POST":
+            d = {**json.loads(req.post_data), "id": len(PECAS) + 1, "atualizado_em": "2026-12-10T18:00:00Z"}; PECAS.append(d)
+            return resp(route, d if obj else [d], 201)
+        if m == "PATCH":
+            i = int(q["id"][0][3:]); d = next(x for x in PECAS if x["id"] == i); d.update(json.loads(req.post_data))
+            return resp(route, {"id": i} if obj else [{"id": i}], 200)
+        if m == "DELETE":
+            i = int(q["id"][0][3:]); PECAS[:] = [x for x in PECAS if x["id"] != i]; return resp(route, None, 204)
+        return resp(route, PECAS)
     if tab == "hz_treino":
         if m == "POST": TREINO.append(json.loads(req.post_data)); return resp(route, None, 201)
         return resp(route, TREINO)
@@ -259,6 +270,30 @@ def main():
         pg.click("#kaddav"); pg.locator("[data-av='3'][data-c='0']").fill("Zíper"); pg.locator("[data-av='3'][data-c='1']").fill("1,50"); pg.wait_for_timeout(200)
         pg.screenshot(path=f"{SHOTS}/16_custos.png", full_page=True)
         print("CUSTOS:", pg.inner_text("#kres").replace("\n", " | "))
+        # 8b. peças salvas: primeiro sem a tabela no banco (fica no celular), depois sobe para o banco
+        pg.wait_for_selector("text=Minhas peças (0)"); pg.wait_for_selector("text=guardadas só neste celular")
+        pg.fill("#knomepeca", "Camiseta DTF frente"); pg.click("#kcomonova"); pg.wait_for_selector("text=Minhas peças (1)")
+        assert not PECAS
+        SEM_TABELA[0] = False
+        aba(pg, "crm"); aba(pg, "custos"); pg.wait_for_selector("text=Minhas peças (1)")
+        assert len(PECAS) == 1 and PECAS[0]["nome"] == "Camiseta DTF frente" and len(PECAS[0]["historico"]) == 1, PECAS
+        assert pg.locator("text=guardadas só neste celular").count() == 0
+        venda1 = PECAS[0]["venda"]; assert venda1 and venda1 > PECAS[0]["custo"], PECAS[0]
+        # tabela por faixa: 8 faixas, preço cai com a quantidade
+        precos = [float(x.replace(".", "").replace(",", ".")) for x in re.findall(r"R\$\s*([\d.]+,\d{2})", " ".join(pg.locator("#ktab td:nth-child(3)").all_text_contents()))]
+        assert len(precos) == 8 and all(a > b for a, b in zip(precos, precos[1:])), precos
+        print("TABELA:", precos)
+        # abrir e atualizar: tecido mais caro -> preço sobe, histórico guarda
+        pg.click("[data-pc='1'] [data-pca=abrir]"); pg.wait_for_selector("#katualizar")
+        pg.fill("#k_tecido_preco", "60"); pg.fill("#kmotivo", "tecido subiu para R$ 60"); pg.click("#katualizar")
+        pg.wait_for_selector("text=Atualizada. O preço novo já vale")
+        assert PECAS[0]["venda"] > venda1 and len(PECAS[0]["historico"]) == 2 and PECAS[0]["historico"][-1]["motivo"] == "tecido subiu para R$ 60", PECAS[0]
+        assert PECAS[0]["dados"]["tecido_preco"] == "60" or float(str(PECAS[0]["dados"]["tecido_preco"]).replace(",", ".")) == 60
+        pg.click("summary:has-text('Histórico de preço')"); pg.wait_for_selector("text=tecido subiu para R$ 60")
+        pg.locator("#ksalvarpeca").screenshot(path=f"{SHOTS}/24_peca_atualizar.png")
+        pg.click("[data-pc='1'] [data-pca=tabela]"); pg.wait_for_selector("#dlg >> text=1.000 ou mais")
+        pg.locator("#dlg").screenshot(path=f"{SHOTS}/25_tabela_precos.png"); pg.click("#tbfc")
+        pg.locator("#kpecas").screenshot(path=f"{SHOTS}/26_minhas_pecas.png")
         # 9. secretária a partir da licitação
         aba(pg, "licitacoes"); pg.wait_for_selector("button[data-a=sec]")
         pg.click("button[data-a=sec]"); pg.wait_for_selector("text=Edital_PE_016")
@@ -342,6 +377,9 @@ def main():
         pub.goto(base + "?sair"); pub.fill("#cn", "12.345.678/0001-90"); pub.click("button:has-text('Pedir exclusão')"); pub.wait_for_selector("text=Pronto")
         b.close()
     erros = [e for e in erros if "favicon" not in e]
+    for _ in ERROS_ESPERADOS:  # 404 simulados de propósito (tabela hz_pecas ainda não criada)
+        i = next((k for k, e in enumerate(erros) if "404" in e), None)
+        if i is not None: erros.pop(i)
     print("ERROS:", erros or "nenhum")
     print("OK: orçamento em PDF, medidas, grade pública, Pix copia e cola;", end=" ")
     print("login, busca por segmento, WhatsApp, licitações → CRM, CRM com pedido, orçamento público com arte e consentimento, admin, exclusão")
