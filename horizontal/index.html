@@ -104,6 +104,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <button data-r="treinamento"><span>🎓</span>Treino</button>
   <button data-r="custos"><span>🧮</span>Custos</button>
   <button data-r="guia"><span>📘</span>Guia</button>
+  <button data-r="espiao" hidden><span>🕵️</span>Espião</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
   <button data-r="mais" id="navMais" hidden><span>☰</span>Mais</button>
 </nav>
@@ -117,6 +118,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <script src="secretaria.js"></script>
 <script src="treino.js"></script>
 <script src="conversa.js"></script>
+<script src="espiao.js"></script>
 <script>
 'use strict';
 /* ============ base ============ */
@@ -169,6 +171,7 @@ const MODULOS = [
   ['secretaria', '🤖 Secretária', 'Análise de editais com IA (gera custo de IA)'],
   ['guia', '📘 Guia de licitações', 'Passo a passo, fisco e jurídico'],
   ['custos', '🧮 Custos', 'Mostra custos e margens da fábrica'],
+  ['espiao', '🕵️ Espião', 'Moldes de vídeos e anúncios que performam e roteiros no mesmo padrão (menu Mais)'],
 ];
 const PRESETS = { vendedor: ['buscar', 'crm', 'orcamentos', 'treinamento'], licitante: ['buscar', 'crm', 'orcamentos', 'treinamento', 'licitacoes', 'secretaria', 'guia'] };
 const verComo = () => { try { return ME?.papel === 'admin' && sessionStorage.getItem('hz_vercomo') === '1'; } catch (_) { return false; } };
@@ -182,7 +185,13 @@ function pode(r) {
 // Barra de baixo: no máximo 5 botões cabem no celular. Se houver mais abas, as menos usadas vão para "Mais".
 const NAV_FIXOS = ['buscar', 'licitacoes', 'crm', 'orcamentos'];
 function navVisiveis() { return [...document.querySelectorAll('nav.bar button')].map(b => b.dataset.r).filter(r => r !== 'mais' && pode(r)); }
-function navNoMais() { const v = navVisiveis(); if (v.length <= 5) return []; const fixos = NAV_FIXOS.filter(r => v.includes(r)).slice(0, 4); return v.filter(r => !fixos.includes(r)); }
+const NAV_SO_MAIS = ['espiao'];   // abas que ficam sempre dentro do "Mais"
+function navNoMais() {
+  const v = navVisiveis(), sempre = v.filter(r => NAV_SO_MAIS.includes(r)), resto = v.filter(r => !NAV_SO_MAIS.includes(r));
+  if (resto.length + (sempre.length ? 1 : 0) <= 5) return sempre;
+  const fixos = NAV_FIXOS.filter(r => resto.includes(r)).slice(0, 4);
+  return [...resto.filter(r => !fixos.includes(r)), ...sempre];
+}
 function aplicarNav() {
   const mais = navNoMais();
   document.querySelectorAll('nav.bar button').forEach(b => b.hidden = b.dataset.r === 'mais' ? !mais.length : (!pode(b.dataset.r) || mais.includes(b.dataset.r)));
@@ -251,11 +260,11 @@ function rota() {
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === rr || (b.dataset.r === 'mais' && navNoMais().includes(rr))));
   window.scrollTo(0, 0);
   if (r === 'conversa') return window.CONVERSA.tela(Number(location.hash.split('/')[1]));
-  ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => b.dataset.r === 'mais' ? menuMais() : ir(b.dataset.r));
 function menuMais() {
-  const NOMES = { secretaria: ['🤖', 'Secretária', 'IA que lê o edital'], treinamento: ['🎓', 'Treinamento', 'Marca, tecidos e estamparia'], custos: ['🧮', 'Custos', 'Calculadora têxtil'], guia: ['📘', 'Guia de licitações', 'Do fisco ao jurídico'],
+  const NOMES = { secretaria: ['🤖', 'Secretária', 'IA que lê o edital'], treinamento: ['🎓', 'Treinamento', 'Marca, tecidos e estamparia'], custos: ['🧮', 'Custos', 'Calculadora têxtil'], guia: ['📘', 'Guia de licitações', 'Do fisco ao jurídico'], espiao: ['🕵️', 'Espião', 'Moldes do que viraliza e roteiros (Horizontal, iGreen, Evolução)'],
     admin: ['🛡️', 'Admin', 'Equipe, convidar funcionário, Pix, IA'], buscar: ['🔎', 'Buscar', ''], licitacoes: ['🏛️', 'Licitações', ''], crm: ['📋', 'CRM', ''], orcamentos: ['🧾', 'Orçamentos', ''] };
   const d = $('#dlg'); d.oninput = null;
   d.innerHTML = `<h2 style="margin-top:0">Mais</h2>${navNoMais().map(r => `<button class="alt" data-m="${r}" style="width:100%;text-align:left;margin-bottom:8px;display:flex;gap:12px;align-items:center"><span style="font-size:24px">${NOMES[r][0]}</span><span><b>${NOMES[r][1]}</b>${NOMES[r][2] ? `<br><small style="color:var(--mute);font-weight:500">${NOMES[r][2]}</small>` : ''}</span></button>`).join('')}
@@ -982,6 +991,9 @@ function telaSecretaria() {
   window.SECRETARIA.tela($('#sec'), { sb, ME, toast, ir, funcUrl: CFG.supabaseUrl + '/functions/v1', anon: CFG.supabaseAnonKey }, o);
 }
 
+
+/* ============ ESPIÃO (espiao.js) ============ */
+function telaEspiao() { app.innerHTML = '<div id="esp"></div>'; window.ESPIAO.tela($('#esp'), { sb, ME, toast }); }
 
 /* ============ TREINAMENTO (treino.js) ============ */
 function telaTreino() { app.innerHTML = '<div id="tre"></div>'; window.TREINO.tela($('#tre'), { sb, ME, CONFIG, toast }); }
