@@ -201,8 +201,10 @@ async function iniciar() {
   if (params.has('sair')) return telaOptout();
   if (params.has('grade')) return telaGradePublica(params.get('grade'));
   if (params.has('convite')) { try { localStorage.setItem('hz_convite', params.get('convite')); } catch (_) {} const { data: ss } = await sb.auth.getSession(); if (!ss.session) return telaConvite(params.get('convite')); }
+  const erroLink = /error_code=|error=/.test(location.hash);  // link antigo do e-mail, já usado ou vencido
+  if (erroLink) history.replaceState(null, '', location.pathname + location.search);
   const { data } = await sb.auth.getSession();
-  if (!data.session) return telaLogin();
+  if (!data.session) { telaLogin(); if (erroLink) msg('Esse link do e-mail já foi usado ou venceu. Não tem problema: entre aqui com seu e-mail e senha.', 'err'); return; }
   await carregarPerfil();
 }
 sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') telaNovaSenha(); });
@@ -955,7 +957,7 @@ async function dialogAcessos(p) {
 const linkConvite = c => location.origin + location.pathname + '?convite=' + c;
 const PASSOS_INSTALAR = `📲 Como instalar no celular:\n• iPhone: abra o link no Safari → toque em Compartilhar (quadrado com seta) → "Adicionar à Tela de Início".\n• Android: abra no Chrome → toque nos 3 pontinhos → "Instalar app" (ou "Adicionar à tela inicial").`;
 function msgConvite(c) {
-  return `Olá, ${c.nome.split(' ')[0]}! Você foi convidado(a) para a equipe de vendas da T-Shirt Horizontal. 👕\n\n1️⃣ Abra o link e crie sua conta (e-mail e senha):\n${linkConvite(c.codigo)}\n\n2️⃣ Confirme o e-mail que vai chegar e entre no app.\n\n${PASSOS_INSTALAR}\n\nO link vale por 15 dias.`;
+  return `Olá, ${c.nome.split(' ')[0]}! Você foi convidado(a) para a equipe de vendas da T-Shirt Horizontal. 👕\n\n1️⃣ Abra o link e crie sua conta (e-mail e senha):\n${linkConvite(c.codigo)}\n\n2️⃣ Pronto: o app já abre liberado. Não precisa confirmar e-mail.\n\n${PASSOS_INSTALAR}\n\nO link vale por 15 dias.`;
 }
 async function dialogConvite() {
   const d = $('#dlg');
@@ -1005,8 +1007,15 @@ async function telaConvite(codigo) {
   $('#f').onsubmit = async e => {
     e.preventDefault(); const b = e.submitter; b.disabled = true; msg('');
     try {
-      const d = ck(await sb.auth.signUp({ email: $('#em').value.trim(), password: $('#pw').value, options: { data: { app: 'horizontal', convite: codigo, nome: $('#nome').value.trim(), whatsapp: $('#zap').value.replace(/\D/g, '') }, emailRedirectTo: location.origin + location.pathname + '?convite=' + codigo } }));
-      if (!d.session) { app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Quase lá! 📧</h1><p class="lead">Enviamos um e-mail para <b>${esc($('#em')?.value || '')}</b>. Abra e toque no link de confirmação. Depois, entre no app com seu e-mail e senha.</p><div class="note">${esc(PASSOS_INSTALAR).replace(/\n/g, '<br>')}</div><a class="btn" href="./" style="width:100%">Ir para o login</a>`; return; }
+      // Com convite, a conta já nasce confirmada: não depende de link no e-mail.
+      const em = $('#em').value.trim(), pw = $('#pw').value;
+      const r = await sb.functions.invoke('hz-cadastro', { body: { convite: codigo, email: em, senha: pw, nome: $('#nome').value.trim(), whatsapp: $('#zap').value.replace(/\D/g, '') } });
+      let out = r.data; if (!out && r.error?.context?.json) { try { out = await r.error.context.json(); } catch (_) {} }
+      if (!out?.ok) {
+        if (out?.ja_tem_conta) { msg(out.erro, 'err'); b.disabled = false; return; }
+        throw new Error(out?.erro || 'Não consegui criar a conta agora. Tente de novo em instantes.');
+      }
+      ck(await sb.auth.signInWithPassword({ email: em, password: pw }));
       history.replaceState(null, '', location.pathname); await carregarPerfil();
     } catch (er) { msg(er.message, 'err'); b.disabled = false; }
   };

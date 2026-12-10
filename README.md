@@ -62,3 +62,5 @@ Segundo radar no mesmo repositório e no mesmo projeto Supabase (o plano gratuit
 - **Convite de funcionário** (Admin → Equipe): link `?convite=` que já entra liberado, mensagem de WhatsApp com o passo a passo para instalar o app; `sw.js` + manifest permitem instalar. Banco: `supabase/horizontal_equipe_ia.sql`.
 - **Versão do vendedor** (`supabase/horizontal_modulos.sql`): cada perfil tem `modulos`; o admin escolhe no convite ou em Admin → Equipe → Acessos ("Só vendas" ou "Vendas + licitações"). O banco também barra (licitações, dossiês, custos). Bloquear/Reativar acesso e "Ver o app como vendedor" no Admin.
 - **Treino** (`horizontal/treino.js`, `supabase/horizontal_treinamento.sql`): 11 aulas com quiz (marca, fibras, malhas, gramatura, estamparia, camisaria, modelagem, indicação por cliente, regras de ouro, processo, objeções); progresso por vendedor no Admin.
+
+- **Cadastro por convite sem e-mail** (`supabase/functions/hz-cadastro`, pública, `verify_jwt` desligado): com um código de convite válido, cria a conta já confirmada (ou confirma uma conta antiga que ficou presa) e o app entra direto. Correção da liberação em `supabase/horizontal_convite_libera.sql`.

@@ -28,7 +28,7 @@ DOSSIE = {"orgao": "MUNICIPIO DE ARAPIRACA", "numero": "PE 16/2026", "modalidade
 VID = "99999999-8888-7777-6666-555555555555"
 VEND = {"id": VID, "nome": "Carlos Vendedor", "email": "carlos@x.com", "whatsapp": "82988887777", "papel": "vendedor", "modulos": ["buscar", "crm", "orcamentos", "treinamento"], "created_at": "2026-12-05T00:00:00Z"}
 TREINO, PERFIS_UPD = [], []
-CHAVES = []
+CHAVES = []; CADASTROS = []; SIGNUPS = []
 PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
 
 
@@ -132,6 +132,12 @@ def supabase(route, req):
         return resp(route, [] if m == "GET" else None, 200 if m == "GET" else 201)
     if p.startswith("/storage/v1/object/hz-artes"):
         return resp(route, {"Key": p.split("/object/")[1], "Id": "1"})
+    if p.startswith("/functions/v1/hz-cadastro"):
+        CADASTROS.append(json.loads(req.post_data)); return resp(route, {"ok": True})
+    if p.startswith("/auth/v1/token"):
+        return resp(route, json.loads(sessao(VID)))
+    if p.startswith("/auth/v1/signup"):
+        SIGNUPS.append(1); return resp(route, {"id": VID})
     if p.startswith("/auth/v1/"):
         return resp(route, {"id": UID, "email": "luiz@x.com"})
     return resp(route, {"message": "nao simulado " + p}, 404)
@@ -275,7 +281,13 @@ def main():
         cp = cv.new_page(); cp.on("pageerror", lambda e: erros.append(str(e)))
         cp.goto(base + "?convite=abc123def456"); cp.wait_for_selector("text=Bem-vindo(a), Maria")
         assert cp.input_value("#nome") == "Maria Souza"
-        cp.screenshot(path=f"{SHOTS}/19_convite_publico.png", full_page=True); cv.close()
+        cp.screenshot(path=f"{SHOTS}/19_convite_publico.png", full_page=True)
+        # cria a conta pelo convite: sem e-mail de confirmação, entra direto
+        cp.fill("#zap", "(82) 98888-1111"); cp.fill("#em", "maria@x.com"); cp.fill("#pw", "senha123"); cp.click("#f button")
+        cp.wait_for_selector("nav.bar:not([hidden])", timeout=15000)
+        assert CADASTROS and CADASTROS[-1]["convite"] == "abc123def456" and CADASTROS[-1]["email"] == "maria@x.com", CADASTROS
+        assert not SIGNUPS, "não deveria usar o cadastro com e-mail"
+        cv.close()
         # 11. equipe: acessos, bloqueio, visão de vendedor, treino
         aba(pg, "admin"); pg.wait_for_selector("text=Carlos Vendedor")
         card = pg.locator("[data-mb='" + VID + "']")
