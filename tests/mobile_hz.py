@@ -251,9 +251,14 @@ def main():
         pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=Resultados"); pg.wait_for_selector(".card.jadisse")
         assert "Falei com o secretário" in pg.locator(".card").nth(2).inner_text()
         pg.screenshot(path=f"{SHOTS}/04c_resultados_ligacoes.png", full_page=True)
-        antes = len(LEADS); pg.once("dialog", lambda d: d.dismiss())
-        pg.locator(".card").nth(2).locator("button[data-a=zap]").click(); pg.wait_for_timeout(400)
-        assert len(LEADS) == antes, "ofereceu sem confirmar"
+        # telefone fixo (Arapiraca, 82 3522-0000): sem WhatsApp, só "Ligar"; celular antigo de 8 dígitos ganha o 9
+        assert pg.locator(".card").nth(2).locator("button[data-a=zap]").count() == 0
+        assert "Ligar (fixo)" in pg.locator(".card").nth(2).inner_text() and "fixo" in pg.locator(".card").nth(2).inner_text()
+        assert "celular" in pg.locator(".card").nth(1).inner_text()
+        # já combinou ligar de novo daqui a 7 dias: pede confirmação antes de oferecer de novo
+        antes = len(LEADS); avisos = []; pg.once("dialog", lambda d: (avisos.append(d.message), d.dismiss()))
+        pg.locator(".card").nth(1).locator("button[data-a=zap]").click(); pg.wait_for_timeout(400)
+        assert avisos and "ligar de novo" in avisos[0].lower() and len(LEADS) == antes, (avisos, "ofereceu sem confirmar")
         # gostou: registra e já leva ao CRM com a anotação
         EMP.append({**EMP[0], "cnpj": "52345678000190", "nome_fantasia": "ASSEMBLEIA BOAS NOVAS", "razao_social": "IGREJA BOAS NOVAS"})
         pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=ASSEMBLEIA BOAS NOVAS")

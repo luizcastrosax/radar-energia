@@ -133,6 +133,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const brl = v => v == null || v === '' ? '—' : 'R$ ' + Number(v).toLocaleString('pt-BR', {maximumFractionDigits: 2});
 const num = v => Number(v || 0).toLocaleString('pt-BR');
 const fone = t => { t = String(t || '').replace(/\D/g, ''); if (t.startsWith('55') && t.length >= 12) t = t.slice(2); return t.length >= 10 ? `(${t.slice(0,2)}) ${t.slice(2, t.length-4)}-${t.slice(-4)}` : t; };
+// Celular (pode ter WhatsApp): DDD + 9xxxx-xxxx, ou o formato antigo de 8 dígitos começando com 6 a 9 (acrescenta o 9).
+// Fixo começa com 2 a 5 depois do DDD e quase nunca tem WhatsApp.
+const celular = t => { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('55') && d.length >= 12) d = d.slice(2);
+  if (d.length === 11 && d[2] === '9') return d; if (d.length === 10 && '6789'.includes(d[2])) return d.slice(0, 2) + '9' + d.slice(2); return null; };
 const wa = t => { t = String(t || '').replace(/\D/g, ''); if (t.length === 10 || t.length === 11) t = '55' + t; return t; };
 const fmtCnpj = c => /^[0-9A-Z]{14}$/.test(c || '') ? `${c.slice(0,2)}.${c.slice(2,5)}.${c.slice(5,8)}/${c.slice(8,12)}-${c.slice(12)}` : (c || '');
 const dataBR = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR') : '—';
@@ -402,6 +406,7 @@ function cardEmpresa(e) {
   const end = [e.logradouro && (e.logradouro + (e.numero ? ', ' + e.numero : '')), e.complemento, e.bairro, e.municipio + '/' + uf].filter(Boolean).join(' · ');
   const dono = st.donos[e.cnpj];
   const tels = [e.telefone1, e.telefone2].filter(Boolean);
+  const cel = tels.map(celular).find(Boolean);
   const lg = st.ligs[e.cnpj], grupo = lg && LIG[lg.resultado]?.[2];
   return `<div class="card ${quente(e.segmento) ? 'hot' : ''} ${grupo === 'nao' ? 'jadisse' : ''}" data-c="${e.cnpj}">
     <div class="top"><div><h3>${esc(nome)}</h3>${e.nome_fantasia && e.razao_social ? `<div class="rz">${esc(e.razao_social)}</div>` : ''}</div></div>
@@ -409,11 +414,11 @@ function cardEmpresa(e) {
     <div class="tags"><span class="tag">${ICONE[e.segmento] || ''} ${esc(e.segmento)}</span>${quente(e.segmento) ? '<span class="tag g">🔥 Época de compra</span>' : ''}${e.publico ? '<span class="tag b">Compra por licitação</span>' : ''}${e.porte ? `<span class="tag g">${esc(e.porte)}</span>` : ''}${e.matriz === false ? '<span class="tag g">Filial</span>' : ''}${dono === 'meu' ? '<span class="tag">No seu CRM</span>' : dono === 'outro' ? '<span class="tag r">Em atendimento</span>' : ''}</div>
     <div class="ln"><i>🏢</i><span>CNPJ ${fmtCnpj(e.cnpj)}</span></div>
     <div class="ln"><i>📍</i><span>${esc(end)}</span></div>
-    ${tels.map(t => `<div class="ln"><i>📞</i><a href="tel:+${wa(t)}">${fone(t)}</a></div>`).join('')}
+    ${tels.map(t => `<div class="ln"><i>${celular(t) ? '📱' : '☎️'}</i><a href="tel:+${wa(t)}">${fone(t)}</a> <small style="color:var(--mute)">${celular(t) ? 'celular' : 'fixo'}</small></div>`).join('')}
     ${e.email ? `<div class="ln"><i>✉️</i><a href="mailto:${esc(e.email)}">${esc(e.email)}</a></div>` : ''}
     ${e.potencial ? `<div class="ln"><i>👕</i><span class="val">≈ ${num(e.potencial)} peças/ano<em>estimativa</em></span></div>` : ''}
     <div class="acts">
-      ${tels.length ? `<button class="sm" data-a="zap" ${dono === 'outro' ? 'disabled' : ''}>💬 Oferecer pelo WhatsApp</button>` : ''}
+      ${cel ? `<button class="sm" data-a="zap" ${dono === 'outro' ? 'disabled' : ''}>💬 Oferecer pelo WhatsApp</button>` : tels.length ? `<a class="btn sm" href="tel:+${wa(tels[0])}" style="flex:1">📞 Ligar (fixo)</a>` : ''}
       <button class="sm alt" data-a="crm" ${dono ? 'disabled' : ''}>${dono === 'meu' ? '✓ No CRM' : '+ Salvar no CRM'}</button>
       <button class="sm alt" data-a="lig" ${dono === 'outro' ? 'disabled' : ''}>📞 ${lg ? 'Nova ligação' : 'Já liguei'}</button>
     </div></div>`;
@@ -441,7 +446,7 @@ async function acaoEmpresa(b, e, depois) {
   if (b.dataset.a === 'crm') { b.disabled = true; if (await salvarLead(e, 'novo')) { st.donos[e.cnpj] = 'meu'; depois(); } else b.disabled = false; }
   if (b.dataset.a === 'zap') {
     if (!podeInsistir(e)) return;
-    abrirZap(e.telefone1 || e.telefone2, e.nome_fantasia || e.razao_social, e.segmento);
+    abrirZap([e.telefone1, e.telefone2].map(celular).find(Boolean) || e.telefone1 || e.telefone2, e.nome_fantasia || e.razao_social, e.segmento);
     if (!st.donos[e.cnpj]) { if (await salvarLead(e, 'contatado', true)) { st.donos[e.cnpj] = 'meu'; depois(); } }
   }
   if (b.dataset.a === 'lig') registrarLigacao(e, depois);
