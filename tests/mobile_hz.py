@@ -13,7 +13,12 @@ EMP = [
     {"cnpj": "32345678000190", "razao_social": "MUNICIPIO DE ARAPIRACA", "nome_fantasia": "", "segmento": "Órgãos públicos e secretarias", "porte": "Demais", "publico": True, "municipio": "Arapiraca", "bairro": "Centro", "logradouro": "Rua X", "numero": "1", "complemento": "", "telefone1": "558235220000", "telefone2": "", "email": "", "potencial": 1500, "faixa": 5, "matriz": True},
 ]
 LIC = [{"id": "12345678000190-1-000010/2026", "uf": "AL", "municipio": "Arapiraca", "orgao": "MUNICIPIO DE ARAPIRACA", "cnpj_orgao": "12345678000190", "unidade": "Secretaria de Educação", "objeto": "Registro de preços para aquisição de fardamento escolar (camisas de malha PV) para alunos da rede municipal", "modalidade": "Pregão - Eletrônico", "situacao": "Divulgada no PNCP", "valor_estimado": 845000.5, "abertura": "2026-12-01T08:00:00-03:00", "encerramento": "2026-12-12T09:00:00-03:00", "publicada": "2026-12-01T10:00:00-03:00", "link_origem": "https://www.gov.br/compras", "link_pncp": "https://pncp.gov.br/app/editais/12345678000190/2026/10", "termos": ["camisa", "fardamento"], "status": "nova", "notas": None, "visto_em": "2026-12-10T10:00:00Z"}]
-LEADS, PEDS, CHAMADAS, LIC_UPD = [], [], [], []
+LEADS, PEDS, CHAMADAS, LIC_UPD, GRADE = [], [], [], [], []
+CONFIG = [{"chave": "telefone", "valor": "(82) 99625-4745"}, {"chave": "email", "valor": "lojashorizontal@outlook.com"}, {"chave": "instagram", "valor": "@horizontalmodapraia"},
+          {"chave": "cidade", "valor": "Maceió/AL"}, {"chave": "validade_dias", "valor": "7"}, {"chave": "entrada_pct", "valor": "50"},
+          {"chave": "condicoes", "valor": "Será dado início à fabricação após o envio das artes com os tamanhos.\nNão nos responsabilizamos por eventuais erros na arte após a aprovação do cliente."},
+          {"chave": "pix_chave", "valor": "12345678000190"}, {"chave": "pix_nome", "valor": "Horizontal Confeccoes"}, {"chave": "pix_cidade", "valor": "MACEIO"}]
+TOKEN = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
 
 
@@ -43,6 +48,9 @@ def supabase(route, req):
                             "hz_resumo_segmentos": [{"segmento": e["segmento"], "total": 1} for e in EMP],
                             "hz_cnpjs_em_atendimento": [{"cnpj": l["cnpj"], "meu": True} for l in LEADS if l.get("cnpj")],
                             "hz_nome_vendedor": "Luiz",
+                            "hz_proximo_orcamento": "HZ-2026-0001",
+                            "hz_grade_abrir": {"cliente": "Corrida Solidária do Farol", "vendedor": "Luiz", "grade": None, "itens": (LEADS[-1].get("itens") if LEADS else None) or []},
+                            "hz_grade_salvar": (GRADE.append(json.loads(req.post_data)) or True) if fn == "hz_grade_salvar" else None,
                             "hz_resumo_admin": {"empresas": 3, "al": 3, "pe": 0, "excluidas": 0, "leads": len(LEADS), "fechados": 0, "pedidos": len(PEDS), "licitacoes": 1, "base": "2026-11"}}.get(fn))
     tab = p.split("/")[-1]
     if tab == "hz_perfis":
@@ -62,7 +70,7 @@ def supabase(route, req):
     if tab == "hz_leads":
         if m == "POST":
             for r in (lambda d: d if isinstance(d, list) else [d])(json.loads(req.post_data)):
-                LEADS.append({**r, "id": len(LEADS) + 1, "updated_at": "2026-12-10T00:00:00Z", "created_at": "2026-12-10T00:00:00Z", "proximo_contato": None, "contato": r.get("contato")})
+                LEADS.append({**r, "token": TOKEN, "id": len(LEADS) + 1, "updated_at": "2026-12-10T00:00:00Z", "created_at": "2026-12-10T00:00:00Z", "proximo_contato": None, "contato": r.get("contato")})
             return resp(route, None, 201)
         if m == "PATCH":
             i = int(q["id"][0][3:]); [l.update(json.loads(req.post_data)) for l in LEADS if l["id"] == i]; return resp(route, None, 204)
@@ -72,6 +80,8 @@ def supabase(route, req):
         if m == "PATCH": [x.update(json.loads(req.post_data)) for x in PEDS]; return resp(route, None, 204)
         if m == "HEAD": return resp(route, None, 200, {"Content-Range": f"*/{len(PEDS)}"})
         return resp(route, PEDS)
+    if tab == "hz_config":
+        return resp(route, CONFIG if m == "GET" else None, 200 if m == "GET" else 201)
     if tab in ("hz_importacoes", "optout"):
         return resp(route, [] if m == "GET" else None, 200 if m == "GET" else 201)
     if p.startswith("/storage/v1/object/hz-artes"):
@@ -136,27 +146,64 @@ def main():
         pub.goto(f"{base}?ref={UID}"); pub.wait_for_selector("text=Orçamento de camisas")
         pub.click("#tp .chip:has-text('Evento ou corrida')")
         pub.fill("#nm", "Corrida Solidária do Farol"); pub.fill("#ct", "Marcos"); pub.fill("#zp", "(82) 98888-7777"); pub.fill("#cd", "Maceió")
-        pub.select_option("#pr", "Dry fit / esportiva"); pub.fill("#qt", "800")
+        pub.locator("#its .ip").nth(0).select_option("Dry fit / esportiva"); pub.locator("#its .iq").nth(0).fill("800")
+        pub.locator("#its .id").nth(0).fill("camisa dry 3D gola V, estampa DTF")
+        pub.click("#addit"); pub.locator("#its .ip").nth(1).select_option("Boné"); pub.locator("#its .iq").nth(1).fill("50")
         f = os.path.join(RAIZ, "out", "arte.png"); open(f, "wb").write(open(os.path.join(RAIZ, "horizontal", "icon-192.png"), "rb").read())
         pub.set_input_files("#ar", f)
         pub.screenshot(path=f"{SHOTS}/07_publico.png", full_page=True)
         pub.click("button:has-text('Pedir orçamento')"); pub.wait_for_timeout(300)
         assert not PEDS, "enviou sem consentimento"
         pub.check("#ok"); pub.click("button:has-text('Pedir orçamento')"); pub.wait_for_selector("text=Recebido")
-        assert PEDS and PEDS[0]["quantidade"] == 800 and PEDS[0]["tipo"] == "Evento ou corrida" and PEDS[0]["arte_path"].startswith(UID + "/"), PEDS
+        assert PEDS and PEDS[0]["quantidade"] == 850 and len(PEDS[0]["itens"]) == 2 and PEDS[0]["itens"][1]["produto"] == "Boné" and PEDS[0]["tipo"] == "Evento ou corrida" and PEDS[0]["arte_path"].startswith(UID + "/"), PEDS
         pg.click("nav.bar button[data-r=crm]"); pg.click("nav.bar button[data-r=orcamentos]"); pg.wait_for_selector("text=Corrida Solidária do Farol")
         pg.screenshot(path=f"{SHOTS}/08_orcamentos.png", full_page=True)
         pg.click("button[data-a=crm]"); pg.wait_for_timeout(400)
-        assert LEADS[-1]["pedido_id"] == 1 and LEADS[-1]["quantidade"] == 800 and LEADS[-1]["segmento"] == "Corridas e eventos esportivos", LEADS[-1]
-        # 6. admin, conta, exclusão
+        assert LEADS[-1]["pedido_id"] == 1 and LEADS[-1]["quantidade"] == 850 and len(LEADS[-1]["itens"]) == 2 and LEADS[-1]["segmento"] == "Corridas e eventos esportivos", LEADS[-1]
+        # 6. orçamento em PDF a partir do pedido (2 peças)
+        pg.click("nav.bar button[data-r=crm]"); pg.wait_for_selector("text=Corrida Solidária do Farol")
+        card = pg.locator(".card", has_text="Corrida Solidária do Farol")
+        card.locator("button[data-a=orc]").click(); pg.wait_for_selector("#oit .card")
+        pg.locator("#oit .ov").nth(0).fill("50,00"); pg.locator("#oit .ov").nth(1).fill("25")
+        pg.click("#oadd"); pg.locator("#oit .od").nth(2).fill("44 pares de meião"); pg.locator("#oit .od").nth(2).fill("pares de meião"); pg.locator("#oit .oq").nth(2).fill("44"); pg.locator("#oit .ov").nth(2).fill("17")
+        assert pg.inner_text("#otot").replace("\xa0", " ") == "R$ 41.998,00", pg.inner_text("#otot")
+        pg.screenshot(path=f"{SHOTS}/10_editor_orcamento.png", full_page=True)
+        pg.click("#og"); pg.wait_for_selector("text=pronto")
+        pdf = pg.evaluate("async () => { const r = await fetch(document.querySelector('#dl').href); const b = new Uint8Array(await r.arrayBuffer()); let s=''; for (const x of b) s += String.fromCharCode(x); return btoa(s); }")
+        import base64 as b64; open(os.path.join(RAIZ, "out", "orcamento_teste.pdf"), "wb").write(b64.b64decode(pdf))
+        l = LEADS[-1]; assert l["orcamento_num"] == "HZ-2026-0001" and l["valor_pedido"] == 41998 and l["status"] == "orcamento" and len(l["itens"]) == 3, l
+        pg.screenshot(path=f"{SHOTS}/11_pdf_pronto.png")
+        pg.click("#fc"); pg.wait_for_selector("text=Orçamento HZ-2026-0001")
+        # 7. medidas, grade e Pix
+        card = pg.locator(".card", has_text="Corrida Solidária do Farol")
+        card.locator("button[data-a=med]").click(); pg.wait_for_selector("text=Tabelas de medidas")
+        assert pg.locator("#dlg input[value=tshirt-gola-v]").is_checked(), "não sugeriu a tabela da gola V"
+        pg.screenshot(path=f"{SHOTS}/12_medidas.png"); pg.click("#fc")
+        card.locator("button[data-a=grade]").click(); pg.wait_for_selector("text=preenche os tamanhos")
+        assert TOKEN in pg.inner_text("#dlg .link"); pg.click("#fc")
+        card.locator("button[data-a=pix]").click(); pg.wait_for_selector("text=Pix copia e cola")
+        pix = pg.inner_text("#pc"); assert pix.startswith("000201") and "br.gov.bcb.pix" in pix and "540820999.00" in pix, pix
+        pg.screenshot(path=f"{SHOTS}/13_pix.png"); pg.click("#pz"); pg.wait_for_timeout(400)
+        assert LEADS[-1].get("entrada") == 20999 and LEADS[-1]["status"] == "negociando", LEADS[-1]
+        pg.click("#fc")
+        gp = ctx.new_page(); gp.on("pageerror", lambda e: erros.append(str(e)))
+        gp.goto(f"{base}?grade={TOKEN}"); gp.wait_for_selector("text=Grade de tamanhos")
+        assert gp.locator("a:has-text('Tabela de medidas')").count() >= 1
+        gp.locator(".gi").nth(0).locator("input[data-t=M]").fill("300"); gp.locator(".gi").nth(0).locator("input[data-t=G]").fill("500")
+        gp.locator(".gi").nth(1).locator("input[data-t=M]").fill("50")
+        gp.screenshot(path=f"{SHOTS}/14_grade_publica.png", full_page=True)
+        gp.click("button:has-text('Enviar grade')"); gp.wait_for_selector("text=Grade recebida")
+        g = GRADE[0]["p_grade"]; assert g[0]["tamanhos"] == {"M": 300, "G": 500} and g[1]["tamanhos"] == {"M": 50}, g
+        # 8. admin, conta, exclusão
         pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("text=Aguardando liberação")
-        pg.screenshot(path=f"{SHOTS}/09_admin.png", full_page=True)
+        pg.wait_for_selector("text=Dados da empresa e Pix"); pg.screenshot(path=f"{SHOTS}/09_admin.png", full_page=True)
         pg.click("nav.bar button[data-r=conta]"); pg.wait_for_selector("text=Minha conta")
         pub.goto(base + "?sair"); pub.fill("#cn", "12.345.678/0001-90"); pub.click("button:has-text('Pedir exclusão')"); pub.wait_for_selector("text=Pronto")
         b.close()
     erros = [e for e in erros if "favicon" not in e]
     print("ERROS:", erros or "nenhum")
-    print("OK: login, busca por segmento, WhatsApp, licitações → CRM, CRM com pedido, orçamento público com arte e consentimento, admin, exclusão")
+    print("OK: orçamento em PDF, medidas, grade pública, Pix copia e cola;", end=" ")
+    print("login, busca por segmento, WhatsApp, licitações → CRM, CRM com pedido, orçamento público com arte e consentimento, admin, exclusão")
     if erros: sys.exit(1)
 
 

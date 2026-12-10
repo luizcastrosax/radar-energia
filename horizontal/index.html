@@ -95,6 +95,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <dialog id="dlg"></dialog>
 <script src="../supabase.js"></script>
 <script src="../config.js"></script>
+<script src="jspdf.umd.min.js"></script>
 <script>
 'use strict';
 /* ============ base ============ */
@@ -123,7 +124,15 @@ const quente = s => (SEGS[s]?.meses || []).includes(MES);
 const STATUS = [['novo','Novo'],['contatado','Contatado'],['orcamento','Orçamento enviado'],['negociando','Negociando'],['fechado','Fechado ✅'],['perdido','Perdido']];
 const stNome = s => (STATUS.find(x => x[0] === s) || [s, s])[1];
 const LIC_ST = [['nova','Nova'],['analisando','Analisando'],['participando','Vamos participar'],['descartada','Descartada']];
-const PRODUTOS = ['Camiseta de malha (algodão/PV)','Dry fit / esportiva','Camisa polo','Camisa social (camisaria)','Abadá','Fardamento completo','Outro'];
+const PRODUTOS = ['Camiseta de malha (algodão/PV)','Dry fit / esportiva','Camisa polo','Camisa social (camisaria)','Abadá','Boné','Calça','Bermuda / short','Meião','Jaqueta / corta-vento','Fardamento completo','Outro'];
+const TAM_ADULTO = ['PP','P','M','G','GG','XG','XGG'];
+const TAM_INFANTIL = ['2','4','6','8','10','12','14','16'];
+let CONFIG = {};   // dados da empresa e Pix (tabela hz_config, editável pelo admin)
+const dinheiro = v => { const t = String(v ?? '').trim(); if (!t) return null; const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/[^\d.]/g, '')); return isFinite(n) ? n : null; };
+const reais = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const totalItens = it => (it || []).reduce((a, i) => a + Number(i.quantidade || 0) * Number(i.valor_unit || 0), 0);
+const pecas = it => (it || []).reduce((a, i) => a + Number(i.quantidade || 0), 0);
+const linhaItem = i => `${i.quantidade ? num(i.quantidade) + ' ' : ''}${i.descricao || i.produto || ''}`;
 const TIPOS = ['Igreja','Escola','Evento ou corrida','Empresa','Órgão público','Outro'];
 const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}, da T-Shirt Horizontal. Somos fábrica de camisas personalizadas e fardamento aqui do Nordeste e atendemos {publico} como a {empresa}: malha, dry fit, polo e camisa social, com a arte inclusa. Posso te mandar um orçamento sem compromisso?';
 const PUBLICO = {'Igrejas e ministérios':'igrejas e ministérios (congressos, retiros, equipes)','Escolas e colégios':'escolas (fardamento e eventos)','Faculdades e cursos':'faculdades e cursos','Órgãos públicos e secretarias':'secretarias e órgãos públicos','Corridas e eventos esportivos':'corridas e eventos esportivos (kit atleta e staff)','Organizadores de eventos e festas':'eventos e festas','Agências de promoção e publicidade':'agências e ações promocionais','Clubes e associações esportivas':'clubes e equipes','Academias e estúdios fitness':'academias','Associações, sindicatos e ONGs':'associações e sindicatos'};
@@ -144,6 +153,7 @@ async function iniciar() {
   rodape();
   if (params.has('ref') || params.has('orcamento')) return telaPedidoPublico(params.get('ref'));
   if (params.has('sair')) return telaOptout();
+  if (params.has('grade')) return telaGradePublica(params.get('grade'));
   const { data } = await sb.auth.getSession();
   if (!data.session) return telaLogin();
   await carregarPerfil();
@@ -157,6 +167,7 @@ async function carregarPerfil() {
   $('#who').innerHTML = `Olá, ${esc(ME.nome.split(' ')[0] || 'vendedor')}<b>${ME.papel.toUpperCase()}</b>`;
   if (ME.papel === 'pendente' || ME.papel === 'bloqueado') return telaPendente();
   await carregarSegmentos();
+  const cf = await sb.from('hz_config').select('chave,valor'); (cf.data || []).forEach(c => CONFIG[c.chave] = c.valor);
   $('#bar').hidden = false; $('#navAdmin').hidden = ME.papel !== 'admin';
   badges();
   window.onhashchange = rota; rota();
@@ -420,17 +431,22 @@ async function telaCRM() {
   <div class="tabs">${[['ativos','Em andamento'],['hoje','Retornar hoje'], ...STATUS].map(([s, n]) => `<button class="sm ${s === crmFiltro ? '' : 'alt'}" data-f="${s}">${n} (${filtra(s).length})</button>`).join('')}</div>
   <div id="lista">${lista.map(l => `<div class="card" data-id="${l.id}">
     <div class="top"><div><h3>${esc(l.nome)}</h3><div class="rz">${esc([l.segmento, l.municipio && l.municipio + '/' + l.uf].filter(Boolean).join(' · '))}</div></div><span class="tag ${l.status === 'fechado' ? '' : l.status === 'perdido' ? 'r' : 'g'}">${stNome(l.status)}</span></div>
-    ${l.produto || l.quantidade ? `<div class="ln"><i>👕</i><span>${esc([l.quantidade && num(l.quantidade) + ' peças', l.produto].filter(Boolean).join(' · '))}</span></div>` : l.potencial ? `<div class="ln"><i>👕</i><span class="val">≈ ${num(l.potencial)} peças/ano<em>estimativa</em></span></div>` : ''}
+    ${l.itens?.length ? l.itens.map(i => `<div class="ln"><i>👕</i><span>${esc(linhaItem(i))}${i.valor_unit ? ` <b style="color:var(--gold)">× ${reais(i.valor_unit)}</b>` : ''}</span></div>`).join('') : l.produto || l.quantidade ? `<div class="ln"><i>👕</i><span>${esc([l.quantidade && num(l.quantidade) + ' peças', l.produto].filter(Boolean).join(' · '))}</span></div>` : l.potencial ? `<div class="ln"><i>👕</i><span class="val">≈ ${num(l.potencial)} peças/ano<em>estimativa</em></span></div>` : ''}
+    ${l.orcamento_num ? `<div class="ln"><i>🧾</i><span>Orçamento ${esc(l.orcamento_num)} enviado em ${dataBR(l.orcamento_em)}</span></div>` : ''}
+    ${l.grade_em ? `<div class="ln"><i>📏</i><span style="color:var(--gold);font-weight:700">Grade recebida em ${dataBR(l.grade_em)}</span></div>` : ''}
+    ${l.entrada ? `<div class="ln"><i>💠</i><span>Pix da entrada enviado: ${reais(l.entrada)}</span></div>` : ''}
     ${l.valor_pedido ? `<div class="ln"><i>💰</i><span class="val">${brl(l.valor_pedido)}<em>${l.licitacao_id && l.status !== 'fechado' ? 'estimado na licitação' : 'valor do pedido'}</em></span></div>` : ''}
     ${l.data_evento ? `<div class="ln"><i>🗓️</i><span>${l.licitacao_id ? 'Proposta até' : 'Entrega/evento em'} ${dataBR(l.data_evento)}</span></div>` : ''}
     ${l.proximo_contato ? `<div class="ln"><i>📅</i><span ${l.proximo_contato <= hoje ? 'style="color:var(--gold);font-weight:700"' : ''}>Retornar em ${dataBR(l.proximo_contato)}</span></div>` : ''}
     ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 140))}</span></div>` : ''}
-    <div class="acts">${l.telefone ? '<button class="sm" data-a="zap">💬 WhatsApp</button>' : ''}<button class="sm alt" data-a="ed">Atualizar</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve clientes pela busca, leve licitações ou pedidos de orçamento para o CRM.</div>'}</div>`;
+    <div class="acts"><button class="sm" data-a="orc">🧾 Enviar orçamento</button>${l.telefone ? '<button class="sm alt" data-a="zap">💬 WhatsApp</button>' : ''}</div>
+    <div class="acts"><button class="sm alt" data-a="grade">📏 ${l.grade_em ? 'Ver grade' : 'Pedir grade'}</button><button class="sm alt" data-a="med">📐 Medidas</button><button class="sm alt" data-a="pix">💠 Pix da entrada</button></div>
+    <div class="acts"><button class="sm alt" data-a="ed">Atualizar dados</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve clientes pela busca, leve licitações ou pedidos de orçamento para o CRM.</div>'}</div>`;
   app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { crmFiltro = b.dataset.f; telaCRM(); });
   $('#lista').onclick = ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const l = leads.find(x => x.id == b.closest('.card').dataset.id);
-    if (b.dataset.a === 'zap') abrirZap(l.telefone, l.nome, l.segmento); else editarLead(l);
+    ({ zap: () => abrirZap(l.telefone, l.nome, l.segmento), orc: () => editorOrcamento(l), grade: () => dialogGrade(l), pix: () => dialogPix(l), med: () => dialogMedidas(l), ed: () => editarLead(l) })[b.dataset.a]();
   };
 }
 function editarLead(l) {
@@ -458,6 +474,311 @@ function editarLead(l) {
   };
 }
 
+/* ============ ORÇAMENTO EM PDF ============ */
+function itensDoLead(l) {
+  if (l.itens?.length) return l.itens.map(i => ({ ...i }));
+  if (l.produto || l.quantidade) return [{ descricao: l.produto || 'Camisas personalizadas', quantidade: l.quantidade || null, valor_unit: null }];
+  return [{ descricao: '', quantidade: null, valor_unit: null }];
+}
+function editorOrcamento(l) {
+  const d = $('#dlg');
+  const itens = itensDoLead(l);
+  const sub = l.segmento && /Corridas|eventos|Organizadores/i.test(l.segmento) ? 'Fabricação de t-shirts para eventos'
+    : l.segmento && /Escola|Faculdade|Órgão|Segurança|Saúde|Constru|Transporte|Supermerc|Restaur|Usina/i.test(l.segmento) ? 'Fabricação de fardamento' : 'Fabricação de camisas personalizadas';
+  const linha = (i, k) => `<div class="card" data-k="${k}" style="padding:10px;margin-bottom:8px">
+      <label style="margin-top:0">Descrição da peça</label><input class="od" value="${esc(i.descricao || i.produto || '')}" placeholder="ex.: camisa dry 3D, gola V, estampa DTF">
+      <div class="row"><div><label>Quantidade</label><input class="oq" inputmode="numeric" value="${i.quantidade ?? ''}"></div><div><label>Valor unitário (R$)</label><input class="ov" inputmode="decimal" value="${i.valor_unit != null ? String(i.valor_unit).replace('.', ',') : ''}" placeholder="0,00"></div></div>
+      <div class="row" style="margin-top:6px"><span class="ot val" style="flex:1"></span><button type="button" class="back orm" style="color:#ffb4a9;flex:none">Remover</button></div></div>`;
+  d.innerHTML = `<h2 style="margin-top:0">Orçamento · ${esc(l.nome)}</h2>
+    <label>Título do orçamento</label><input id="osub" value="${esc(sub)}">
+    <div id="oit" style="margin-top:10px">${itens.map(linha).join('')}</div>
+    <button class="alt sm" id="oadd" style="width:100%">+ Adicionar peça</button>
+    <div class="row" style="margin-top:12px"><div><label>Validade (dias)</label><input id="oval" inputmode="numeric" value="${esc(CONFIG.validade_dias || '7')}"></div><div><label>Entrada (%)</label><input id="oent" inputmode="numeric" value="${esc(CONFIG.entrada_pct || '50')}"></div></div>
+    <label>Condições (saem no PDF)</label><textarea id="ocond" style="min-height:80px">${esc(CONFIG.condicoes || '')}</textarea>
+    <div class="stat" style="margin-top:12px"><div><b id="opc">0</b><span>peças</span></div><div><b id="otot">R$ 0,00</b><span>total</span></div></div>
+    <div class="msg" id="msg"></div>
+    <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="og">📄 Gerar PDF</button></div>`;
+  d.showModal();
+  const ler = () => [...d.querySelectorAll('#oit .card')].map(c => ({ descricao: c.querySelector('.od').value.trim(), quantidade: Number(c.querySelector('.oq').value.replace(/\D/g, '')) || null, valor_unit: dinheiro(c.querySelector('.ov').value) }));
+  const somar = () => {
+    const it = ler();
+    d.querySelectorAll('#oit .card').forEach((c, k) => { const t = Number(it[k].quantidade || 0) * Number(it[k].valor_unit || 0); c.querySelector('.ot').textContent = t ? '= ' + reais(t) : ''; });
+    $('#opc').textContent = num(pecas(it)); $('#otot').textContent = reais(totalItens(it));
+  };
+  d.oninput = somar; somar();
+  $('#oadd').onclick = () => { $('#oit').insertAdjacentHTML('beforeend', linha({}, Date.now())); somar(); d.querySelector('#oit .card:last-child .od').focus(); };
+  $('#oit').onclick = e => { if (e.target.closest('.orm') && d.querySelectorAll('#oit .card').length > 1) { e.target.closest('.card').remove(); somar(); } };
+  $('#cx').onclick = () => d.close();
+  $('#og').onclick = async () => {
+    const it = ler().filter(i => i.descricao || i.quantidade || i.valor_unit);
+    if (!it.length) return msg('Adicione pelo menos uma peça.', 'err');
+    if (it.some(i => !i.descricao || !i.quantidade || i.valor_unit == null)) return msg('Preencha descrição, quantidade e valor unitário de cada peça.', 'err');
+    $('#og').disabled = true; msg('Gerando o PDF…');
+    try {
+      const numero = l.orcamento_num || ck(await sb.rpc('hz_proximo_orcamento'));
+      const total = totalItens(it);
+      const dados = { numero, cliente: l.nome, contato: l.contato, subtitulo: $('#osub').value.trim() || 'Fabricação de camisas personalizadas', itens: it, total,
+        validade: Number($('#oval').value) || 7, entrada_pct: Number($('#oent').value) || 0, condicoes: $('#ocond').value.trim(), data: new Date() };
+      const pdf = await gerarPDF(dados);
+      const novoStatus = ['novo', 'contatado'].includes(l.status) ? 'orcamento' : l.status;
+      ck(await sb.from('hz_leads').update({ itens: it, valor_pedido: total, quantidade: pecas(it), produto: it.length > 1 ? 'Vários itens' : it[0].descricao.slice(0, 80), orcamento_num: numero, orcamento_em: new Date().toISOString(), status: novoStatus }).eq('id', l.id));
+      Object.assign(l, { itens: it, valor_pedido: total, orcamento_num: numero, status: novoStatus });
+      telaEnvioPDF(l, pdf, dados);
+    } catch (e) { msg(e.message, 'err'); $('#og').disabled = false; }
+  };
+}
+const _img = {};
+async function imagem(src) {
+  if (_img[src]) return _img[src];
+  const b = await (await fetch(src)).blob();
+  const url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+  const dim = await new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.src = url; });
+  return (_img[src] = { url, w: dim[0], h: dim[1] });
+}
+async function gerarPDF(o) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const AZUL = [16, 42, 94], OURO = [196, 146, 40], LINHA = [124, 92, 196];
+  const [esc1, esc2] = await Promise.all([imagem('escudo-dourado.png'), imagem('escudo-dourado-sm.png')]);
+  const marca = () => { // escudo dourado saindo pela direita, como no modelo
+    const w = 92, h = w * esc1.h / esc1.w; doc.addImage(esc1.url, 'PNG', 148, 6, w, h, 'escudo', 'FAST');
+  };
+  const rodape = () => {
+    const w = 17, h = w * esc2.h / esc2.w; doc.addImage(esc2.url, 'PNG', 20, 268, w, h, 'escudo_sm', 'FAST');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(21); doc.setTextColor(...AZUL); doc.text('Horizontal', 40, 280);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(...OURO); doc.text('Brazilian concept', 42, 285.5);
+    doc.setFontSize(9); doc.setTextColor(...AZUL); doc.text(CONFIG.cidade || 'Maceió/AL', 190, 281, { align: 'right' }); doc.text('Brasil', 190, 285.5, { align: 'right' });
+  };
+  marca();
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...AZUL);
+  [CONFIG.telefone, CONFIG.email, CONFIG.instagram].filter(Boolean).forEach((t, k) => doc.text(t, 20, 20 + k * 4.6));
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(38); doc.text('Orçamento', 19, 58);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(16); doc.setTextColor(...OURO);
+  const subl = doc.splitTextToSize(o.subtitulo, 72); doc.text(subl, 20, 68, { lineHeightFactor: 1.05 });
+  let y = 68 + subl.length * 6.6 + 8;
+  doc.setFontSize(10.5); doc.setTextColor(...AZUL);
+  doc.setFont('helvetica', 'bold'); doc.text('Cliente:', 20, y); doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(o.cliente + (o.contato ? ' · A/C ' + o.contato : ''), 100), 36, y);
+  y += 5.5; doc.setFont('helvetica', 'bold'); doc.text('Nº:', 20, y); doc.setFont('helvetica', 'normal'); doc.text(o.numero, 36, y);
+  y = Math.max(y + 22, 138);
+  const cab = () => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...AZUL);
+    doc.text('DESCRIÇÃO', 20, y); doc.text('VALOR UN', 146, y, { align: 'center' }); doc.text('TOTAL', 190, y, { align: 'right' });
+    y += 4; doc.setDrawColor(...LINHA); doc.setLineWidth(0.35); doc.line(20, y, 190, y);
+  };
+  cab();
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
+  for (const i of o.itens) {
+    const desc = doc.splitTextToSize(`${i.quantidade} ${i.descricao}`, 98);
+    const alto = Math.max(11, desc.length * 4.6 + 6.5);
+    if (y + alto > 238) { rodape(); doc.addPage(); marca(); y = 40; cab(); doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); }
+    doc.setTextColor(...OURO);
+    doc.text(desc, 21, y + 6.5);
+    doc.text(reais(i.valor_unit), 146, y + 6.5, { align: 'center' });
+    doc.text(reais(i.quantidade * i.valor_unit), 190, y + 6.5, { align: 'right' });
+    y += alto; doc.line(20, y, 190, y);
+  }
+  y += 12; if (y > 228) { rodape(); doc.addPage(); marca(); y = 40; }
+  doc.line(20, y, 190, y); y += 7;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(17); doc.setTextColor(...OURO); doc.text('total', 154, y + 1.5, { align: 'right' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(...AZUL); doc.text(reais(o.total), 190, y + 1.5, { align: 'right' });
+  if (o.entrada_pct) {
+    doc.setFontSize(9.5); doc.setTextColor(...OURO);
+    doc.text(`entrada de ${o.entrada_pct}%: ${reais(o.total * o.entrada_pct / 100)}`, 190, y + 7.5, { align: 'right' });
+  }
+  doc.setFontSize(10.5); doc.setTextColor(...AZUL);
+  const dataExt = o.data.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+  doc.text(`Data: ${dataExt}.`, 20, y + 1.5);
+  doc.text(`Orçamento válido por ${o.validade} dias.`, 20, y + 7);
+  y += 17;
+  if (o.condicoes) {
+    for (const par of o.condicoes.split(/\n+/)) {
+      const ls = doc.splitTextToSize(par, 95);
+      if (y + ls.length * 5 > 262) break;
+      doc.text(ls, 20, y, { lineHeightFactor: 1.35 }); y += ls.length * 5.2 + 4;
+    }
+  }
+  rodape();
+  return doc.output('blob');
+}
+function telaEnvioPDF(l, blob, o) {
+  const d = $('#dlg');
+  const nome = `Orcamento ${o.numero} ${l.nome}`.replace(/[^\w\s-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) + '.pdf';
+  const arq = new File([blob], nome, { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const texto = `Olá${l.contato ? ', ' + l.contato.split(' ')[0] : ''}! Segue o orçamento ${o.numero} da T-Shirt Horizontal: ${num(pecas(o.itens))} peças, total de ${reais(o.total)}. Validade de ${o.validade} dias. Qualquer ajuste, é só me chamar.`;
+  const podeArquivo = navigator.canShare && navigator.canShare({ files: [arq] });
+  d.innerHTML = `<h2 style="margin-top:0">Orçamento ${esc(o.numero)} pronto ✅</h2>
+    <p class="lead">${num(pecas(o.itens))} peças · <b style="color:var(--gold)">${reais(o.total)}</b>. ${podeArquivo ? 'Toque em <b>Enviar PDF</b> e escolha o WhatsApp do cliente.' : 'Baixe o PDF e anexe na conversa do cliente.'}</p>
+    <div class="acts" style="flex-direction:column">
+      ${podeArquivo ? '<button id="sh">📤 Enviar PDF (WhatsApp, e-mail…)</button>' : ''}
+      <a class="btn" id="dl" href="${url}" download="${esc(nome)}">⬇️ Baixar PDF</a>
+      <a class="btn" href="${url}" target="_blank" rel="noopener">👁️ Ver PDF</a>
+      ${l.telefone ? '<button class="alt" id="wz">💬 Abrir conversa com o cliente</button>' : ''}
+    </div>
+    <button class="back" id="fc" style="width:100%;margin-top:12px">Fechar</button>`;
+  if ($('#sh')) $('#sh').onclick = () => navigator.share({ files: [arq], title: 'Orçamento ' + o.numero, text: texto }).catch(() => {});
+  if ($('#wz')) $('#wz').onclick = () => window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto)}`, '_blank');
+  $('#fc').onclick = () => { d.close(); URL.revokeObjectURL(url); telaCRM(); };
+}
+
+/* ============ GRADE DE TAMANHOS ============ */
+function linkGrade(l) { return location.origin + location.pathname + '?grade=' + l.token; }
+function tabelaGrade(g) {
+  return (g || []).map(i => {
+    const t = Object.entries(i.tamanhos || {}).filter(([, v]) => v > 0);
+    const soma = t.reduce((a, [, v]) => a + v, 0);
+    return `<div class="card" style="padding:10px"><h3 style="font-size:15px">${esc(i.descricao)}</h3><div class="rz">${num(soma)} peças${i.quantidade ? ' de ' + num(i.quantidade) + ' orçadas' : ''}</div>
+      <div class="tags">${t.map(([k, v]) => `<span class="tag g">${esc(k)}: ${v}</span>`).join('') || '<span class="tag r">sem tamanhos</span>'}</div>
+      ${i.obs ? `<div class="ln"><i>📝</i><span>${esc(i.obs)}</span></div>` : ''}</div>`;
+  }).join('');
+}
+function dialogGrade(l) {
+  const d = $('#dlg'); const link = linkGrade(l);
+  const texto = `Olá${l.contato ? ', ' + l.contato.split(' ')[0] : ''}! Para darmos início à produção, preencha a grade de tamanhos de cada peça neste link: ${link}`;
+  const resumo = l.grade?.length ? 'Grade em texto (T-Shirt Horizontal · ' + l.nome + '):\n' + l.grade.map(i => `• ${i.descricao}: ` + Object.entries(i.tamanhos || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v}`).join(', ') + (i.obs ? ` (${i.obs})` : '')).join('\n') : '';
+  d.innerHTML = `<h2 style="margin-top:0">Grade · ${esc(l.nome)}</h2>
+    ${l.grade_em ? `<p class="lead">Recebida em ${new Date(l.grade_em).toLocaleString('pt-BR')}.</p>${tabelaGrade(l.grade)}` : `<p class="lead">Envie o link ao cliente. Ele preenche os tamanhos de cada peça${l.itens?.length ? ' do orçamento' : ''} e a grade aparece aqui sozinha.</p>`}
+    ${!l.itens?.length ? '<div class="note gold">Dica: envie o orçamento primeiro. Assim a grade já vem separada por peça (camisa, boné, calça…).</div>' : ''}
+    <div class="link">${esc(link)}</div>
+    <div class="acts">${l.telefone ? '<button class="sm" id="gz">💬 Enviar link pelo WhatsApp</button>' : ''}<button class="sm alt" id="gc">Copiar link</button>${resumo ? '<button class="sm alt" id="gt">Copiar grade</button>' : ''}</div>
+    <button class="back" id="fc" style="width:100%;margin-top:12px">Fechar</button>`;
+  d.showModal();
+  if ($('#gz')) $('#gz').onclick = () => window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto)}`, '_blank');
+  $('#gc').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
+  if ($('#gt')) $('#gt').onclick = async () => { try { await navigator.clipboard.writeText(resumo); toast('Grade copiada'); } catch { prompt('Copie:', resumo); } };
+  $('#fc').onclick = () => d.close();
+}
+async function telaGradePublica(token) {
+  $('#bar').hidden = true; modoCliente(); document.title = 'T-Shirt Horizontal · Grade de tamanhos';
+  if (!/^[0-9a-f-]{36}$/i.test(token || '')) { app.innerHTML = '<div class="empty">Link inválido.</div>'; return; }
+  const [r] = await Promise.all([sb.rpc('hz_grade_abrir', { p_token: token }), carregarMedidas().catch(() => null)]);
+  const g = r.data;
+  if (!g) { app.innerHTML = '<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><div class="empty">Este link não está mais ativo. Fale com seu consultor.</div>'; return; }
+  const itens = (g.itens?.length ? g.itens : [{ descricao: 'Camisas', quantidade: null }]).map(i => ({ descricao: i.descricao || i.produto, quantidade: i.quantidade }));
+  const salvo = Object.fromEntries((g.grade || []).map(x => [x.descricao, x]));
+  const campos = (k, lista, sv) => `<div class="grid" style="grid-template-columns:repeat(4,1fr);gap:8px">${lista.map(t => `<div><label style="margin:6px 0 3px;text-align:center">${t}</label><input class="tm" data-t="${t}" inputmode="numeric" style="text-align:center;padding:8px 4px" value="${sv?.tamanhos?.[t] || ''}"></div>`).join('')}</div>`;
+  app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div>
+    <h1>Grade de tamanhos</h1><p class="lead">${esc(g.cliente)}: informe quantas peças de cada tamanho${g.vendedor ? '. Dúvidas? Fale com ' + esc(g.vendedor) : ''}.</p>
+    ${MEDIDAS ? `<details class="note"><summary style="cursor:pointer;color:var(--ink);font-weight:700">📐 Todas as tabelas de medidas</summary>${MEDIDAS.map(m => `<div class="ln"><i>•</i><a href="medidas/${m.pdf}" target="_blank" rel="noopener">${esc(m.nome)}</a></div>`).join('')}</details>` : ''}
+    <form id="f">${itens.map((i, k) => { const sv = salvo[i.descricao]; const inf = sv && Object.keys(sv.tamanhos || {}).some(t => TAM_INFANTIL.includes(t)); return `<div class="card gi" data-k="${k}">
+      <h3>${esc(i.descricao)}</h3><div class="rz">${i.quantidade ? num(i.quantidade) + ' peças no orçamento · ' : ''}<b class="soma">0</b> preenchidas</div>
+      ${(m => m ? `<a class="btn" style="margin-top:8px" href="medidas/${m.pdf}" target="_blank" rel="noopener">📐 Tabela de medidas · ${esc(m.nome)}</a>` : '')(modeloDoItem(i.descricao))}
+      <label>Adulto</label>${campos(k, TAM_ADULTO, sv)}
+      <label class="switch" style="margin-top:10px"><input type="checkbox" class="inf" ${inf ? 'checked' : ''}><span>Tem tamanhos infantis</span></label>
+      <div class="infbox" ${inf ? '' : 'hidden'}>${campos(k, TAM_INFANTIL, sv)}</div>
+      <label>Observações (nomes, números, cores por tamanho…)</label><textarea class="ob" style="min-height:60px">${esc(sv?.obs || '')}</textarea></div>`; }).join('')}
+    <div class="msg" id="msg"></div><button style="width:100%">Enviar grade</button></form>`;
+  const somar = () => app.querySelectorAll('.gi').forEach(c => { c.querySelector('.soma').textContent = [...c.querySelectorAll('.tm')].reduce((a, i) => a + (Number(i.value.replace(/\D/g, '')) || 0), 0); });
+  app.oninput = somar; somar();
+  app.querySelectorAll('.inf').forEach(x => x.onchange = () => { x.closest('.gi').querySelector('.infbox').hidden = !x.checked; });
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true; msg('Enviando…');
+    const grade = [...app.querySelectorAll('.gi')].map((c, k) => ({ descricao: itens[k].descricao, quantidade: itens[k].quantidade || null,
+      tamanhos: Object.fromEntries([...c.querySelectorAll('.tm')].map(i => [i.dataset.t, Number(i.value.replace(/\D/g, '')) || 0]).filter(([, v]) => v > 0)),
+      obs: c.querySelector('.ob').value.trim().slice(0, 1000) || null }));
+    if (!grade.some(x => Object.keys(x.tamanhos).length)) { b.disabled = false; return msg('Preencha pelo menos um tamanho.', 'err'); }
+    try { if (!ck(await sb.rpc('hz_grade_salvar', { p_token: token, p_grade: grade }))) throw new Error('Este link não está mais ativo.');
+      app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Grade recebida ✅</h1><p class="lead">Obrigado! ${g.vendedor ? esc(g.vendedor) + ' já recebeu' : 'Já recebemos'} os tamanhos. Se precisar corrigir, abra este mesmo link de novo.</p>`;
+    } catch (er) { msg(er.message, 'err'); b.disabled = false; }
+  };
+}
+
+/* ============ PIX DA ENTRADA ============ */
+function crc16(s) {
+  let c = 0xFFFF;
+  for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1; c &= 0xFFFF; }
+  return c.toString(16).toUpperCase().padStart(4, '0');
+}
+const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').toUpperCase().trim();
+function chavePix(k) {
+  k = String(k || '').trim();
+  if (/@/.test(k)) return k.toLowerCase();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)) return k.toLowerCase();  // chave aleatória
+  const d = k.replace(/\D/g, '');
+  if (k.startsWith('+')) return '+' + d;
+  if (d.length === 11 && /^\d{2}9/.test(d) && !/[.\-]/.test(k) && CONFIG.pix_tipo === 'telefone') return '+55' + d;
+  return d.length === 11 || d.length === 14 ? d : k;   // CPF / CNPJ
+}
+// Pix "copia e cola" (BR Code estático, padrão EMV do Banco Central) com valor fixo
+function pixCopiaCola(valor, txid) {
+  const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const conta = f('00', 'br.gov.bcb.pix') + f('01', chavePix(CONFIG.pix_chave));
+  let p = f('00', '01') + f('26', conta) + f('52', '0000') + f('53', '986') + (valor > 0 ? f('54', valor.toFixed(2)) : '') + f('58', 'BR')
+    + f('59', semAcento(CONFIG.pix_nome || 'HORIZONTAL').slice(0, 25)) + f('60', semAcento(CONFIG.pix_cidade || 'MACEIO').slice(0, 15))
+    + f('62', f('05', (semAcento(txid).replace(/ /g, '') || '***').slice(0, 25))) + '6304';
+  return p + crc16(p);
+}
+function dialogPix(l) {
+  const d = $('#dlg');
+  if (!CONFIG.pix_chave) {
+    d.innerHTML = `<h2 style="margin-top:0">Pix da entrada</h2><p class="lead">A chave Pix da empresa ainda não foi cadastrada.</p>${ME.papel === 'admin' ? '<button id="ad" style="width:100%">Cadastrar no Admin</button>' : '<p class="lead">Peça ao administrador para cadastrar em Admin → Dados da empresa e Pix.</p>'}<button class="back" id="fc" style="width:100%;margin-top:12px">Fechar</button>`;
+    d.showModal(); $('#fc').onclick = () => d.close(); if ($('#ad')) $('#ad').onclick = () => { d.close(); ir('admin'); }; return;
+  }
+  const total = Number(l.valor_pedido || 0);
+  const pct = Number(CONFIG.entrada_pct || 50);
+  d.innerHTML = `<h2 style="margin-top:0">Pix da entrada · ${esc(l.nome)}</h2>
+    <p class="lead">${total ? 'Pedido de <b style="color:var(--gold)">' + reais(total) + '</b>.' : 'Informe o valor do pedido.'}</p>
+    <div class="row"><div><label>Total do pedido (R$)</label><input id="pt" inputmode="decimal" value="${total ? String(total).replace('.', ',') : ''}"></div><div style="flex:.6"><label>Entrada (%)</label><input id="pp" inputmode="numeric" value="${pct}"></div></div>
+    <label>Valor da entrada (R$)</label><input id="pv" inputmode="decimal">
+    <div class="note">Chave: <b>${esc(CONFIG.pix_chave)}</b> · ${esc(CONFIG.pix_nome || '')}</div>
+    <label>Pix copia e cola</label><div class="link" id="pc" style="font-family:monospace;font-size:12px"></div>
+    <div class="acts" style="flex-direction:column;margin-top:12px">${l.telefone ? '<button id="pz">💬 Enviar pelo WhatsApp</button>' : ''}<button class="alt" id="pcp">Copiar Pix copia e cola</button></div>
+    <button class="back" id="fc" style="width:100%;margin-top:12px">Fechar</button>`;
+  d.showModal();
+  let manual = false;
+  const calc = () => {
+    const t = dinheiro($('#pt').value) || 0, p = Number($('#pp').value.replace(/\D/g, '')) || 0;
+    if (!manual) $('#pv').value = t ? (Math.round(t * p) / 100).toFixed(2).replace('.', ',') : '';
+    const v = dinheiro($('#pv').value) || 0;
+    $('#pc').textContent = pixCopiaCola(v, l.orcamento_num || 'HZ' + l.id);
+    return v;
+  };
+  $('#pt').oninput = $('#pp').oninput = () => { manual = false; calc(); };
+  $('#pv').oninput = () => { manual = true; calc(); };
+  calc();
+  const texto = () => { const v = calc(); return `Olá${l.contato ? ', ' + l.contato.split(' ')[0] : ''}! Para confirmarmos o pedido${l.orcamento_num ? ' ' + l.orcamento_num : ''} e iniciarmos a produção, segue o Pix da entrada de ${reais(v)}.\n\nChave Pix: ${CONFIG.pix_chave}${CONFIG.pix_nome ? '\nFavorecido: ' + CONFIG.pix_nome : ''}\n\nOu use o Pix copia e cola (o valor já vem preenchido):\n${$('#pc').textContent}\n\nAssim que pagar, me envie o comprovante, por favor. 🙏`; };
+  const registrar = async () => { const v = calc(); if (v) { await sb.from('hz_leads').update({ entrada: v, status: ['novo', 'contatado', 'orcamento'].includes(l.status) ? 'negociando' : l.status }).eq('id', l.id); } };
+  if ($('#pz')) $('#pz').onclick = async () => { window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto())}`, '_blank'); await registrar(); };
+  $('#pcp').onclick = async () => { try { await navigator.clipboard.writeText($('#pc').textContent); toast('Pix copiado'); } catch { prompt('Copie:', $('#pc').textContent); } await registrar(); };
+  $('#fc').onclick = () => { d.close(); telaCRM(); };
+}
+
+
+/* ============ TABELAS DE MEDIDAS (horizontal/medidas, fonte: data/medidas_hz.json) ============ */
+let MEDIDAS = null;
+async function carregarMedidas() { if (!MEDIDAS) MEDIDAS = (await (await fetch('../data/medidas_hz.json', { cache: 'no-cache' })).json()).modelos; return MEDIDAS; }
+const urlMedida = m => new URL('medidas/' + m.pdf, location.href.split(/[?#]/)[0]).href;
+function modeloDoItem(desc) {   // escolhe a tabela pela descrição da peça (a mais específica primeiro)
+  const t = (desc || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let melhor = null, nota = 0;
+  for (const m of MEDIDAS || []) for (const p of m.palavras) { const q = p.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); if (t.includes(q) && q.length > nota) { melhor = m; nota = q.length; } }
+  return melhor;
+}
+async function dialogMedidas(l) {
+  await carregarMedidas();
+  const d = $('#dlg');
+  const sugeridos = new Set((l.itens || [{ descricao: l.produto }]).map(i => modeloDoItem(i.descricao || i.produto)?.id).filter(Boolean));
+  d.innerHTML = `<h2 style="margin-top:0">Tabelas de medidas</h2><p class="lead">Marque as peças do pedido de ${esc(l.nome)}.</p>
+    ${MEDIDAS.map(m => `<label class="switch"><input type="checkbox" value="${m.id}" ${sugeridos.has(m.id) ? 'checked' : ''}><span>${esc(m.nome)} · <a href="medidas/${m.pdf}" target="_blank" rel="noopener">ver</a></span></label>`).join('')}
+    <div class="acts" style="flex-direction:column;margin-top:14px">${l.telefone ? '<button id="mz">💬 Enviar links pelo WhatsApp</button>' : ''}${navigator.canShare ? '<button class="alt" id="mf">📤 Enviar os PDFs</button>' : ''}</div>
+    <div class="msg" id="msg"></div><button class="back" id="fc" style="width:100%;margin-top:12px">Fechar</button>`;
+  d.showModal();
+  const escolhidos = () => MEDIDAS.filter(m => d.querySelector(`input[value="${m.id}"]`).checked);
+  if ($('#mz')) $('#mz').onclick = () => {
+    const ms = escolhidos(); if (!ms.length) return msg('Marque pelo menos uma tabela.', 'err');
+    const t = `Olá${l.contato ? ', ' + l.contato.split(' ')[0] : ''}! Seguem as tabelas de medidas da T-Shirt Horizontal para ajudar na escolha dos tamanhos:\n\n` + ms.map(m => `📐 ${m.nome}: ${urlMedida(m)}`).join('\n');
+    window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(t)}`, '_blank');
+  };
+  if ($('#mf')) $('#mf').onclick = async () => {
+    const ms = escolhidos(); if (!ms.length) return msg('Marque pelo menos uma tabela.', 'err');
+    msg('Preparando…');
+    const arqs = await Promise.all(ms.map(async m => new File([await (await fetch('medidas/' + m.pdf)).blob()], 'Medidas ' + m.nome.split(' · ')[0] + '.pdf', { type: 'application/pdf' })));
+    msg('');
+    if (navigator.canShare({ files: arqs })) navigator.share({ files: arqs, title: 'Tabelas de medidas' }).catch(() => {}); else msg('Este aparelho não envia arquivos; use os links.', 'err');
+  };
+  $('#fc').onclick = () => d.close();
+}
+
 // Páginas que o cliente vê: só a marca, sem o nome interno do radar
 function modoCliente() { $('#marca').textContent = 'T-SHIRT HORIZONTAL'; $('#sub').textContent = 'CAMISAS · FARDAMENTO'; document.title = 'T-Shirt Horizontal · Orçamento de camisas'; }
 
@@ -477,7 +798,7 @@ async function telaOrcamentos() {
     <div class="top"><div><h3>${esc(c.instituicao)}</h3><div class="rz">${esc(c.tipo)}${c.cidade ? ' · ' + esc(c.cidade) + (c.uf ? '/' + c.uf : '') : ''} · ${dataBR(c.created_at)}</div></div><span class="tag ${c.status === 'nova' ? 'g' : ''}">${c.status.replace('_', ' ')}</span></div>
     ${c.contato_nome ? `<div class="ln"><i>🙋</i><span>${esc(c.contato_nome)}</span></div>` : ''}
     <div class="ln"><i>📞</i><a href="tel:+${wa(c.whatsapp)}">${fone(c.whatsapp)}</a></div>
-    <div class="ln"><i>👕</i><span class="val">${c.quantidade ? num(c.quantidade) + ' peças' : 'Quantidade a definir'}<em>${esc(c.produto || '')}</em></span></div>
+    ${c.itens?.length ? c.itens.map(i => `<div class="ln"><i>👕</i><span><b style="color:var(--gold)">${i.quantidade ? num(i.quantidade) : '?'}</b> · ${esc(i.produto)}${i.descricao ? ' — ' + esc(i.descricao) : ''}</span></div>`).join('') : `<div class="ln"><i>👕</i><span class="val">${c.quantidade ? num(c.quantidade) + ' peças' : 'Quantidade a definir'}<em>${esc(c.produto || '')}</em></span></div>`}
     ${c.data_entrega ? `<div class="ln"><i>🗓️</i><span>Para ${dataBR(c.data_entrega)}</span></div>` : ''}
     ${c.detalhes ? `<div class="ln"><i>📝</i><span>${esc(c.detalhes.slice(0, 200))}</span></div>` : ''}
     <div class="acts">${c.arte_path ? '<button class="sm alt" data-a="arte">🎨 Ver arte</button>' : ''}<button class="sm alt" data-a="zap">💬 WhatsApp</button>${c.status === 'nova' ? '<button class="sm" data-a="crm">→ Levar ao CRM</button>' : ''}</div></div>`).join('') || '<div class="empty">Nenhum ainda. Mande seu link para igrejas, escolas e organizadores de eventos.</div>';
@@ -490,7 +811,8 @@ async function telaOrcamentos() {
       b.disabled = true;
       const seg = {Igreja: 'Igrejas e ministérios', Escola: 'Escolas e colégios', 'Evento ou corrida': 'Corridas e eventos esportivos', 'Órgão público': 'Órgãos públicos e secretarias'}[c.tipo] || null;
       try {
-        ck(await sb.from('hz_leads').insert({ owner: ME.id, pedido_id: c.id, nome: c.instituicao, contato: c.contato_nome, telefone: c.whatsapp, email: c.email, segmento: seg, municipio: c.cidade, uf: c.uf, status: 'novo', produto: c.produto, quantidade: c.quantidade, data_evento: c.data_entrega, notas: c.detalhes }));
+        ck(await sb.from('hz_leads').insert({ owner: ME.id, pedido_id: c.id, nome: c.instituicao, contato: c.contato_nome, telefone: c.whatsapp, email: c.email, segmento: seg, municipio: c.cidade, uf: c.uf, status: 'novo', produto: c.produto, quantidade: c.quantidade, data_evento: c.data_entrega, notas: c.detalhes,
+          itens: c.itens?.length ? c.itens.map(i => ({ descricao: [i.produto, i.descricao].filter(Boolean).join(' — '), quantidade: i.quantidade || null, valor_unit: null })) : null }));
         await sb.from('hz_pedidos').update({ status: 'em_atendimento' }).eq('id', c.id); toast('Levado ao CRM'); badges(); telaOrcamentos();
       } catch (e) { toast(e.message); b.disabled = false; }
     }
@@ -510,9 +832,10 @@ async function telaPedidoPublico(ref) {
     <label>WhatsApp</label><input id="zp" inputmode="tel" placeholder="(82) 99999-9999" required>
     <label>E-mail (opcional)</label><input id="em" type="email">
     <div class="row"><div><label>Cidade</label><input id="cd"></div><div style="flex:.45"><label>UF</label><select id="uf"><option>AL</option><option>PE</option><option value="">Outra</option></select></div></div>
-    <label>Modelo</label><select id="pr">${PRODUTOS.map(p => `<option>${p}</option>`).join('')}</select>
-    <div class="row"><div><label>Quantidade (peças)</label><input id="qt" inputmode="numeric" placeholder="ex.: 150"></div><div><label>Para quando?</label><input id="dt" type="date" min="${hoje}"></div></div>
-    <label>Detalhes (cores, tamanhos, frente/costas…)</label><textarea id="dl" maxlength="1500"></textarea>
+    <label>Peças do pedido</label><div id="its"></div>
+    <button type="button" class="alt sm" id="addit" style="width:100%">+ Adicionar outra peça (boné, calça, polo…)</button>
+    <label>Para quando?</label><input id="dt" type="date" min="${hoje}">
+    <label>Observações gerais (cores, frente/costas, tecido…)</label><textarea id="dl" maxlength="1500"></textarea>
     <label>Arte ou logo (opcional · imagem ou PDF até 10 MB)</label><input id="ar" type="file" accept="image/*,application/pdf">
     <label class="check"><input type="checkbox" id="ok" required><span>${CONSENT}</span></label>
     <div class="msg" id="msg"></div>
@@ -520,6 +843,14 @@ async function telaPedidoPublico(ref) {
   </form>
   <p class="lead" style="margin-top:14px;font-size:12px">Seus dados são usados só para este orçamento. Para pedir exclusão, <a href="?sair">clique aqui</a>.</p>`;
   let tipo = TIPOS[0];
+  const peca = () => `<div class="card it" style="padding:10px;margin-bottom:8px">
+      <div class="row"><div><label style="margin-top:0">Peça</label><select class="ip">${PRODUTOS.map(p => `<option>${p}</option>`).join('')}</select></div><div style="flex:.55"><label style="margin-top:0">Quantidade</label><input class="iq" inputmode="numeric" placeholder="ex.: 150"></div></div>
+      <label>Detalhes desta peça (opcional)</label><input class="id" maxlength="200" placeholder="ex.: gola V, azul marinho, logo no peito">
+      <button type="button" class="back irm" style="color:#ffb4a9;font-size:13px">Remover esta peça</button></div>`;
+  const ajustar = () => app.querySelectorAll('#its .irm').forEach(x => x.hidden = app.querySelectorAll('#its .it').length < 2);
+  $('#its').innerHTML = peca(); ajustar();
+  $('#addit').onclick = () => { if (app.querySelectorAll('#its .it').length >= 20) return; $('#its').insertAdjacentHTML('beforeend', peca()); ajustar(); };
+  $('#its').onclick = e => { if (e.target.closest('.irm')) { e.target.closest('.it').remove(); ajustar(); } };
   app.querySelectorAll('#tp .chip').forEach(b => b.onclick = () => { tipo = b.dataset.t; app.querySelectorAll('#tp .chip').forEach(x => x.classList.toggle('on', x === b)); });
   $('#f').onsubmit = async e => {
     e.preventDefault(); const b = e.submitter; b.disabled = true; msg('Enviando…');
@@ -531,8 +862,9 @@ async function telaPedidoPublico(ref) {
         path = `${ref || 'geral'}/${crypto.randomUUID()}.${ext}`;
         ck(await sb.storage.from('hz-artes').upload(path, arq, { contentType: arq.type || 'application/octet-stream' }));
       }
-      const qt = $('#qt').value.replace(/\D/g, '');
-      ck(await sb.from('hz_pedidos').insert({ ref, tipo, instituicao: $('#nm').value.trim(), contato_nome: $('#ct').value.trim() || null, whatsapp: $('#zp').value.replace(/\D/g, ''), email: $('#em').value.trim() || null, cidade: $('#cd').value.trim() || null, uf: $('#uf').value || null, produto: $('#pr').value, quantidade: qt ? Number(qt) : null, data_entrega: $('#dt').value || null, detalhes: $('#dl').value.trim() || null, arte_path: path, consentimento: $('#ok').checked, consentimento_texto: CONSENT }));
+      const itens = [...app.querySelectorAll('#its .it')].map(c => ({ produto: c.querySelector('.ip').value, quantidade: Number(c.querySelector('.iq').value.replace(/\D/g, '')) || null, descricao: c.querySelector('.id').value.trim() || null }));
+      const qtTot = itens.reduce((a, i) => a + (i.quantidade || 0), 0);
+      ck(await sb.from('hz_pedidos').insert({ itens, ref, tipo, instituicao: $('#nm').value.trim(), contato_nome: $('#ct').value.trim() || null, whatsapp: $('#zp').value.replace(/\D/g, ''), email: $('#em').value.trim() || null, cidade: $('#cd').value.trim() || null, uf: $('#uf').value || null, produto: itens.length > 1 ? 'Vários itens' : itens[0].produto, quantidade: qtTot || null, data_entrega: $('#dt').value || null, detalhes: $('#dl').value.trim() || null, arte_path: path, consentimento: $('#ok').checked, consentimento_texto: CONSENT }));
       app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Recebido! ✅</h1><p class="lead">${quem ? esc(quem) + ' vai' : 'Nossa equipe vai'} montar o orçamento e chamar você no WhatsApp.</p>`;
     } catch (er) { msg(er.message, 'err'); b.disabled = false; }
   };
@@ -560,6 +892,17 @@ async function telaAdmin() {
   <div class="stat"><div><b>${num(s.al)}</b><span>clientes em AL</span></div><div><b>${num(s.pe)}</b><span>clientes em PE</span></div><div><b>${num(s.licitacoes)}</b><span>licitações abertas</span></div><div><b>${num(s.pedidos)}</b><span>pedidos de orçamento</span></div><div><b>${num(s.leads)}</b><span>contatos no CRM</span></div><div><b>${num(s.fechados)}</b><span>fechados</span></div></div>
   ${pend.length ? `<h2>Aguardando liberação (${pend.length})</h2>` : ''}
   <div id="pend">${pend.map(p => `<div class="card" data-id="${p.id}"><h3>${esc(p.nome || p.email)}</h3><div class="rz">${esc(p.email)} · ${esc(fone(p.whatsapp))}</div><div class="acts"><button class="sm" data-p="vendedor">Liberar como vendedor</button><button class="sm warn" data-p="bloqueado">Recusar</button></div></div>`).join('')}</div>
+  <h2>Dados da empresa e Pix</h2>
+  <p class="lead">Saem no orçamento em PDF e na mensagem do Pix da entrada.</p>
+  <form id="cfg">
+    <label>Chave Pix</label><input name="pix_chave" value="${esc(CONFIG.pix_chave)}" placeholder="CNPJ, CPF, e-mail, telefone (+55…) ou chave aleatória">
+    <div class="row"><div><label>Nome do favorecido</label><input name="pix_nome" value="${esc(CONFIG.pix_nome)}" maxlength="25"></div><div style="flex:.7"><label>Cidade (Pix)</label><input name="pix_cidade" value="${esc(CONFIG.pix_cidade)}" maxlength="15"></div></div>
+    <div class="row"><div><label>Telefone</label><input name="telefone" value="${esc(CONFIG.telefone)}"></div><div><label>Instagram</label><input name="instagram" value="${esc(CONFIG.instagram)}"></div></div>
+    <label>E-mail</label><input name="email" value="${esc(CONFIG.email)}">
+    <div class="row"><div><label>Cidade (rodapé)</label><input name="cidade" value="${esc(CONFIG.cidade)}"></div><div><label>Validade (dias)</label><input name="validade_dias" inputmode="numeric" value="${esc(CONFIG.validade_dias)}"></div><div><label>Entrada (%)</label><input name="entrada_pct" inputmode="numeric" value="${esc(CONFIG.entrada_pct)}"></div></div>
+    <label>Condições padrão do orçamento</label><textarea name="condicoes">${esc(CONFIG.condicoes)}</textarea>
+    <button style="width:100%;margin-top:12px">Salvar dados da empresa</button>
+  </form>
   <h2>Equipe</h2>
   <table id="eq"><tr><th>Nome</th><th>Papel</th></tr>${(pes.data || []).filter(p => p.papel !== 'pendente').map(p => `<tr><td>${esc(p.nome || p.email)}<br><small style="color:var(--mute)">${esc(p.email)}</small></td><td><select data-id="${p.id}" ${p.id === ME.id ? 'disabled' : ''}>${['vendedor', 'admin', 'bloqueado'].map(x => `<option ${x === p.papel ? 'selected' : ''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table>
   <h2>Atualizações</h2>
@@ -568,6 +911,13 @@ async function telaAdmin() {
   <h2>Pedidos de exclusão</h2>
   ${(opt.data || []).map(o => `<div class="ln"><i>🚫</i><span>${esc([o.cnpj && fmtCnpj(o.cnpj), o.telefone && fone(o.telefone), o.email].filter(Boolean).join(' · '))} — ${dataBR(o.created_at)}${o.motivo ? ' · ' + esc(o.motivo) : ''}</span></div>`).join('') || '<p class="lead">Nenhum.</p>'}
   <div class="note">Link público de exclusão (vale também para o Radar Energia): <span class="link" style="display:block;margin-top:6px">${esc(location.origin + location.pathname + '?sair')}</span></div>`;
+  $('#cfg').onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const linhas = [...f.entries()].map(([chave, valor]) => ({ chave, valor: String(valor).trim(), atualizado_em: new Date().toISOString() }));
+    const r = await sb.from('hz_config').upsert(linhas, { onConflict: 'chave' });
+    if (r.error) return toast(tr(r.error.message));
+    linhas.forEach(l => CONFIG[l.chave] = l.valor); toast('Dados da empresa salvos');
+  };
   $('#pend').onclick = async ev => { const b = ev.target.closest('button[data-p]'); if (!b) return; await sb.from('hz_perfis').update({ papel: b.dataset.p }).eq('id', b.closest('.card').dataset.id); toast('Atualizado'); telaAdmin(); };
   app.querySelectorAll('#eq select').forEach(s => s.onchange = async () => { const r = await sb.from('hz_perfis').update({ papel: s.value }).eq('id', s.dataset.id); toast(r.error ? tr(r.error.message) : 'Papel alterado'); });
 }
