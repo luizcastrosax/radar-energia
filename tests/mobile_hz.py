@@ -31,6 +31,7 @@ TREINO, PERFIS_UPD = [], []
 MSGS = []; PUSH = []
 SUG = [{"id": 7, "nome": "Camiseta dry fit DTF", "atualizado_em": "2026-12-10T18:00:00Z", "tabela": [
     {"faixa": "1 a 9 (avulso)", "de": 1, "venda": 70.0}, {"faixa": "10 a 29", "de": 10, "venda": 64.0}, {"faixa": "100 a 299", "de": 100, "venda": 55.0}, {"faixa": "500 a 999", "de": 500, "venda": 52.0}, {"faixa": "1.000 ou mais", "de": 1000, "venda": 49.0}]}]
+LIGS = []   # registros de ligação (hz_ligacoes)
 CHAVES = []; CADASTROS = []; SIGNUPS = []; PECAS = []; SEM_TABELA = [True]; ERROS_ESPERADOS = []
 PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
 
@@ -63,6 +64,17 @@ def supabase(route, req):
     if p.startswith("/rest/v1/rpc/"):
         fn = p.split("/")[-1]
         if fn == "hz_precos_sugeridos": return resp(route, SUG)
+        if fn == "hz_ligacoes_de":
+            ult = {}
+            for x in LIGS: ult[x["cnpj"]] = {**x, "autor_nome": "Luiz", "meu": True, "sem_falar": sum(1 for y in LIGS if y["cnpj"] == x["cnpj"] and y["resultado"] in ("nao_atendeu", "numero_errado", "contador"))}
+            return resp(route, [v for k, v in ult.items() if k in json.loads(req.post_data)["p_cnpjs"]])
+        if fn == "hz_meus_retornos":
+            ult = {}
+            for x in LIGS: ult[x["cnpj"]] = x
+            rows = [{**next(e for e in EMP if e["cnpj"] == k), "uf": "AL", "retornar_em": v["retornar_em"], "nota": v["nota"], "created_at": v["created_at"]} for k, v in ult.items() if v["resultado"] == "retornar"]
+            rows.append({"cnpj": "42345678000190", "razao_social": "ESCOLA PEQUENO PRINCIPE LTDA", "nome_fantasia": "COLEGIO PEQUENO PRINCIPE", "segmento": "Escolas e colégios", "porte": "ME", "municipio": "Maceio", "uf": "AL", "telefone1": "558232221111", "telefone2": "", "email": "", "potencial": 400,
+                         "retornar_em": "2026-12-01", "nota": "Diretora pediu para ligar em dezembro", "created_at": "2026-11-20T12:00:00Z"})
+            return resp(route, rows)
         if fn in ("hz_chat_abrir", "hz_chat_enviar", "hz_chat_aprovar_arte"):
             a = json.loads(req.post_data or "{}"); lead = next((l for l in reversed(LEADS) if l.get("token") == a.get("p_token")), None)
             if not lead: return resp(route, None)
@@ -88,6 +100,8 @@ def supabase(route, req):
                             "hz_grade_salvar": (GRADE.append(json.loads(req.post_data)) or True) if fn == "hz_grade_salvar" else None,
                             "hz_resumo_admin": {"empresas": 3, "al": 3, "pe": 0, "excluidas": 0, "leads": len(LEADS), "fechados": 0, "pedidos": len(PEDS), "licitacoes": 1, "base": "2026-11"}}.get(fn))
     tab = p.split("/")[-1]
+    if tab == "hz_ligacoes" and m == "POST":
+        LIGS.append({**json.loads(req.post_data), "created_at": "2026-12-10T19:00:00Z"}); return resp(route, None, 201)
     if tab == "hz_mensagens":
         if m == "POST":
             d = json.loads(req.post_data); d = {**d, "id": len(MSGS) + 1, "lida_vendedor": False, "criado_em": "2026-12-10T18:00:00Z"}; MSGS.append(d); return resp(route, None, 201)
@@ -222,6 +236,39 @@ def main():
         ctx.on("page", lambda p: msgs.append(p.url))
         pg.locator(".card").nth(1).locator("button[data-a=zap]").click(); pg.wait_for_timeout(600)
         assert len(LEADS) == 2 and LEADS[1]["status"] == "contatado", LEADS
+        # 2b. registro de ligação: "não quis" fica marcado para a equipe e pede confirmação antes de insistir
+        c3 = pg.locator(".card").nth(2)
+        c3.locator("button[data-a=lig]").click(); pg.wait_for_selector("#dlg[open] >> text=Como foi a ligação?")
+        pg.screenshot(path=f"{SHOTS}/04b_ligacao.png", full_page=True)
+        pg.click("#dlg [data-r=sem_interesse]"); pg.fill("#lnota", "Falei com o secretário, compram por licitação"); pg.click("#sv")
+        pg.wait_for_selector(".card.jadisse >> text=Não tem interesse")
+        assert LIGS[-1]["resultado"] == "sem_interesse" and LIGS[-1]["cnpj"] == EMP[2]["cnpj"] and LIGS[-1]["nota"], LIGS
+        # ligar de novo depois (cliente que já está no CRM): fica registrado com a data
+        pg.locator(".card").nth(1).locator("button[data-a=lig]").click(); pg.click("#dlg [data-r=retornar][data-d='7']"); pg.click("#sv")
+        pg.wait_for_selector("text=Ligar de novo a partir de")
+        assert LIGS[-1]["resultado"] == "retornar" and LIGS[-1]["retornar_em"], LIGS
+        # nova busca: o retorno continua aparecendo (vem do banco)
+        pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=Resultados"); pg.wait_for_selector(".card.jadisse")
+        assert "Falei com o secretário" in pg.locator(".card").nth(2).inner_text()
+        pg.screenshot(path=f"{SHOTS}/04c_resultados_ligacoes.png", full_page=True)
+        antes = len(LEADS); pg.once("dialog", lambda d: d.dismiss())
+        pg.locator(".card").nth(2).locator("button[data-a=zap]").click(); pg.wait_for_timeout(400)
+        assert len(LEADS) == antes, "ofereceu sem confirmar"
+        # gostou: registra e já leva ao CRM com a anotação
+        EMP.append({**EMP[0], "cnpj": "52345678000190", "nome_fantasia": "ASSEMBLEIA BOAS NOVAS", "razao_social": "IGREJA BOAS NOVAS"})
+        pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=ASSEMBLEIA BOAS NOVAS")
+        nova = pg.locator(".card", has_text="ASSEMBLEIA BOAS NOVAS")
+        nova.locator("button[data-a=lig]").click(); pg.click("#dlg [data-r=interessado]")
+        assert pg.inner_text("#sv") == "Salvar e levar ao CRM"
+        pg.fill("#lnota", "Pastor quer 200 camisas para o congresso"); pg.click("#sv"); pg.wait_for_timeout(500)
+        assert LEADS[-1]["cnpj"] == "52345678000190" and LEADS[-1]["status"] == "contatado" and "congresso" in LEADS[-1]["notas"], LEADS[-1]
+        EMP.pop()
+        # tela inicial da busca: lista "Para ligar de novo"
+        pg.goto(base + "?x=2#buscar"); pg.wait_for_selector("text=Para ligar de novo")
+        pg.wait_for_selector("#lret >> text=COLEGIO PEQUENO PRINCIPE"); pg.wait_for_selector("text=Hora de ligar de novo")
+        assert "agendado" in pg.inner_text("#retornos")
+        pg.screenshot(path=f"{SHOTS}/04d_retornos.png", full_page=True)
+        pg.click("button.uf[data-uf=AL]"); pg.wait_for_selector("#mun option[value=Maceio]", state="attached"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
         # 3. licitações
         aba(pg, "licitacoes"); pg.wait_for_selector("text=fardamento escolar")
         pg.screenshot(path=f"{SHOTS}/05_licitacoes.png", full_page=True)

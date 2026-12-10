@@ -73,6 +73,9 @@ dialog::backdrop{background:#000a}
 .link{word-break:break-all;background:#050c3a;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
 footer{max-width:760px;margin:0 auto;padding:0 16px 20px;color:#6f7fb8;font-size:12px}
 .hot{border-color:#6b5a1a}.hot .val{color:var(--gold)}
+.lig{border-radius:10px;padding:8px 10px;margin:8px 0 4px;font-size:13px;background:#16297a;border-left:4px solid #6f84d6}.lig b{display:block;font-size:14px}.lig small{color:var(--mute);font-size:12px}.lig span{display:block;margin-top:3px;color:#d2e3ef}
+.lig.ok{background:#0f2a1a;border-color:#3ecf7a}.lig.depois{background:#1a1606;border-color:#6b5a1a}.lig.vence{background:#2a2508;border-color:var(--gold)}.lig.vence b{color:var(--gold)}.lig.nao{background:#3a1512;border-color:#ff7a6b}.lig.nao b{color:#ffb4a9}
+.card.jadisse{opacity:.7}.card.jadisse:focus-within{opacity:1}
 .urg{border-color:#6b2a22}.prazo{font-weight:800}.prazo.u{color:var(--coral)}.prazo.m{color:var(--gold)}
 .obj{font-size:14px;color:#d2e3ef;margin:6px 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
@@ -146,6 +149,10 @@ let SEGS = {}, FAIXAS = [];   // carregados de data/segmentos_hz.json (fonte ún
 const quente = s => (SEGS[s]?.meses || []).includes(MES);
 const STATUS = [['novo','Novo'],['contatado','Contatado'],['orcamento','Orçamento enviado'],['negociando','Negociando'],['fechado','Fechado ✅'],['perdido','Perdido']];
 const stNome = s => (STATUS.find(x => x[0] === s) || [s, s])[1];
+// Registro de ligação (aba Buscar): [ícone, nome, grupo]. Grupo: ok = vai pro CRM, depois = ligar de novo, nao = não quis, mudo = não conseguiu falar
+const LIG = { interessado: ['✅', 'Gostou · foi pro CRM', 'ok'], retornar: ['⏳', 'Ligar de novo', 'depois'],
+  sem_interesse: ['🚫', 'Não tem interesse', 'nao'], nao_trabalha: ['🚫', 'Não trabalha com isso', 'nao'], ja_tem_fornecedor: ['🚫', 'Já tem fornecedor', 'nao'], nao_ligar: ['⛔', 'Pediu para não ligar mais', 'nao'],
+  nao_atendeu: ['📵', 'Não atendeu', 'mudo'], numero_errado: ['📵', 'Número errado', 'mudo'], contador: ['📵', 'Telefone do contador', 'mudo'] };
 const LIC_ST = [['nova','Nova'],['analisando','Analisando'],['participando','Vamos participar'],['descartada','Descartada']];
 const PRODUTOS = ['Camiseta de malha (algodão/PV)','Dry fit / esportiva','Camisa polo','Camisa social (camisaria)','Abadá','Boné','Calça','Bermuda / short','Meião','Jaqueta / corta-vento','Fardamento completo','Outro'];
 const TAM_ADULTO = ['PP','P','M','G','GG','XG','XGG'];
@@ -202,7 +209,7 @@ function aplicarNav() {
     $('#sairVer').onclick = () => { sessionStorage.removeItem('hz_vercomo'); aplicarNav(); ir('admin'); };
   } else if (ban) ban.remove();
 }
-const st = { uf: null, municipio: '', segmento: '', faixa: 0, soQuentes: false, pagina: 0, total: 0, itens: [], donos: {} };
+const st = { uf: null, municipio: '', segmento: '', faixa: 0, soQuentes: false, pagina: 0, total: 0, itens: [], donos: {}, ligs: {} };
 
 async function carregarSegmentos() {
   if (FAIXAS.length) return;
@@ -333,9 +340,10 @@ function telaEstados() {
   const bv = sessionStorage.getItem('hz_boasvindas'); sessionStorage.removeItem('hz_boasvindas');
   app.innerHTML = `${bv ? `<div class="note gold">🎉 Bem-vindo(a) à equipe! Seu acesso já está liberado.</div>${cardInstalar()}` : ''}<h1>Quem compra camisa?</h1><p class="lead">Igrejas, escolas, secretarias, corridas, eventos e empresas que usam fardamento.</p>
   <div class="grid">${Object.entries(UFS).map(([s, n]) => `<button class="uf" data-uf="${s}"><small>${s}</small><b>${n}</b><span id="q${s}">…</span></button>`).join('')}</div>
+  <div id="retornos"></div>
   ${hot.length ? `<div class="note gold">🔥 <b>Época quente em ${MESES[MES - 1]}:</b> ${hot.map(s => (ICONE[s] || '') + ' ' + esc(s)).join(' · ')}. Esses segmentos costumam decidir a compra agora.</div>` : ''}
   <div class="note">Fonte: dados abertos do CNPJ da Receita Federal${BASE ? ' (base ' + BASE + ')' : ''}. O potencial de peças por ano é uma <b>estimativa</b> por segmento e porte, para priorizar contatos.</div>`;
-  ligarInstalar();
+  ligarInstalar(); retornosPendentes().catch(() => {});
   app.querySelectorAll('.uf').forEach(b => b.onclick = () => { st.uf = b.dataset.uf; st.municipio = ''; st.segmento = ''; st.faixa = 0; st.itens = []; st._pronto = false; telaFiltros(); });
   if (!BASE) sb.from('hz_empresas').select('base_ref').limit(1).then(r => { if (r.data?.[0]?.base_ref) BASE = r.data[0].base_ref; });
   for (const s of Object.keys(UFS)) sb.from('hz_empresas').select('cnpj', { count: 'estimated', head: true }).eq('uf', s).eq('excluida', false)
@@ -367,7 +375,7 @@ async function telaFiltros() {
 }
 const POR_PAG = 30;
 async function buscar(novo) {
-  if (novo) { st.pagina = 0; st.itens = []; st.donos = {}; app.innerHTML = `<div class="spin">PROCURANDO CLIENTES…<br><small style="color:var(--mute);font-weight:500">Analisando a base de ${UFS[st.uf]}</small></div>`; }
+  if (novo) { st.pagina = 0; st.itens = []; st.donos = {}; st.ligs = {}; app.innerHTML = `<div class="spin">PROCURANDO CLIENTES…<br><small style="color:var(--mute);font-weight:500">Analisando a base de ${UFS[st.uf]}</small></div>`; }
   let q = sb.from('hz_empresas').select('cnpj,razao_social,nome_fantasia,segmento,porte,publico,municipio,bairro,logradouro,numero,complemento,telefone1,telefone2,email,potencial,faixa,matriz', novo ? { count: 'exact' } : {})
     .eq('uf', st.uf).eq('excluida', false);
   if (st.municipio) q = q.eq('municipio', st.municipio);
@@ -380,55 +388,137 @@ async function buscar(novo) {
     if (novo) st.total = r.count || 0;
     st.itens.push(...r.data);
     const cn = r.data.map(x => x.cnpj);
-    if (cn.length) { const d = await sb.rpc('hz_cnpjs_em_atendimento', { p_cnpjs: cn }); (d.data || []).forEach(x => st.donos[x.cnpj] = x.meu ? 'meu' : 'outro'); }
+    if (cn.length) {
+      const [d, lg] = await Promise.all([sb.rpc('hz_cnpjs_em_atendimento', { p_cnpjs: cn }), sb.rpc('hz_ligacoes_de', { p_cnpjs: cn })]);
+      (d.data || []).forEach(x => st.donos[x.cnpj] = x.meu ? 'meu' : 'outro');
+      (lg.data || []).forEach(x => st.ligs[x.cnpj] = x);   // sem a tabela ainda, a busca segue normal
+    }
     st._pronto = true; renderResultados();
   } catch (e) { app.innerHTML = `<div class="empty">Erro na busca: ${esc(tr(e.message))}</div><button class="alt" onclick="telaFiltros()">Voltar</button>`; }
 }
 function cardEmpresa(e) {
   const nome = e.nome_fantasia || e.razao_social || fmtCnpj(e.cnpj);
-  const end = [e.logradouro && (e.logradouro + (e.numero ? ', ' + e.numero : '')), e.complemento, e.bairro, e.municipio + '/' + st.uf].filter(Boolean).join(' · ');
+  const uf = e.uf || st.uf;
+  const end = [e.logradouro && (e.logradouro + (e.numero ? ', ' + e.numero : '')), e.complemento, e.bairro, e.municipio + '/' + uf].filter(Boolean).join(' · ');
   const dono = st.donos[e.cnpj];
   const tels = [e.telefone1, e.telefone2].filter(Boolean);
-  return `<div class="card ${quente(e.segmento) ? 'hot' : ''}" data-c="${e.cnpj}">
+  const lg = st.ligs[e.cnpj], grupo = lg && LIG[lg.resultado]?.[2];
+  return `<div class="card ${quente(e.segmento) ? 'hot' : ''} ${grupo === 'nao' ? 'jadisse' : ''}" data-c="${e.cnpj}">
     <div class="top"><div><h3>${esc(nome)}</h3>${e.nome_fantasia && e.razao_social ? `<div class="rz">${esc(e.razao_social)}</div>` : ''}</div></div>
-    <div class="tags"><span class="tag">${ICONE[e.segmento] || ''} ${esc(e.segmento)}</span>${quente(e.segmento) ? '<span class="tag g">🔥 Época de compra</span>' : ''}${e.publico ? '<span class="tag b">Compra por licitação</span>' : ''}<span class="tag g">${esc(e.porte)}</span>${e.matriz ? '' : '<span class="tag g">Filial</span>'}${dono === 'meu' ? '<span class="tag">No seu CRM</span>' : dono === 'outro' ? '<span class="tag r">Em atendimento</span>' : ''}</div>
+    ${lg ? seloLigacao(lg) : ''}
+    <div class="tags"><span class="tag">${ICONE[e.segmento] || ''} ${esc(e.segmento)}</span>${quente(e.segmento) ? '<span class="tag g">🔥 Época de compra</span>' : ''}${e.publico ? '<span class="tag b">Compra por licitação</span>' : ''}${e.porte ? `<span class="tag g">${esc(e.porte)}</span>` : ''}${e.matriz === false ? '<span class="tag g">Filial</span>' : ''}${dono === 'meu' ? '<span class="tag">No seu CRM</span>' : dono === 'outro' ? '<span class="tag r">Em atendimento</span>' : ''}</div>
     <div class="ln"><i>🏢</i><span>CNPJ ${fmtCnpj(e.cnpj)}</span></div>
     <div class="ln"><i>📍</i><span>${esc(end)}</span></div>
     ${tels.map(t => `<div class="ln"><i>📞</i><a href="tel:+${wa(t)}">${fone(t)}</a></div>`).join('')}
     ${e.email ? `<div class="ln"><i>✉️</i><a href="mailto:${esc(e.email)}">${esc(e.email)}</a></div>` : ''}
-    <div class="ln"><i>👕</i><span class="val">≈ ${num(e.potencial)} peças/ano<em>estimativa</em></span></div>
+    ${e.potencial ? `<div class="ln"><i>👕</i><span class="val">≈ ${num(e.potencial)} peças/ano<em>estimativa</em></span></div>` : ''}
     <div class="acts">
       ${tels.length ? `<button class="sm" data-a="zap" ${dono === 'outro' ? 'disabled' : ''}>💬 Oferecer pelo WhatsApp</button>` : ''}
       <button class="sm alt" data-a="crm" ${dono ? 'disabled' : ''}>${dono === 'meu' ? '✓ No CRM' : '+ Salvar no CRM'}</button>
+      <button class="sm alt" data-a="lig" ${dono === 'outro' ? 'disabled' : ''}>📞 ${lg ? 'Nova ligação' : 'Já liguei'}</button>
     </div></div>`;
+}
+// Faixa no topo do cartão dizendo como foi a última conversa (vista pela equipe toda)
+function seloLigacao(lg) {
+  const [ic, nome, grupo] = LIG[lg.resultado] || ['📞', lg.resultado, ''];
+  const hoje = new Date().toISOString().slice(0, 10);
+  const quem = `${dataBR(lg.created_at)} · ${lg.meu ? 'você' : esc(lg.autor_nome)}`;
+  let txt = `${ic} ${nome}`, cls = grupo;
+  if (grupo === 'depois') { const vence = !lg.retornar_em || lg.retornar_em <= hoje; txt = vence ? '⏰ Hora de ligar de novo' : `⏳ Ligar de novo a partir de ${dataBR(lg.retornar_em)}`; cls = vence ? 'vence' : 'depois'; }
+  if (grupo === 'mudo' && lg.sem_falar > 1) txt += ` (${lg.sem_falar} tentativas)`;
+  return `<div class="lig ${cls}"><b>${txt}</b><small>${quem}</small>${lg.nota ? `<span>📝 ${esc(lg.nota.slice(0, 160))}</span>` : ''}</div>`;
+}
+// Confirma antes de oferecer de novo a quem já respondeu, para não ser chato com o cliente
+function podeInsistir(e) {
+  const lg = st.ligs[e.cnpj]; if (!lg) return true;
+  const g = LIG[lg.resultado]?.[2], hoje = new Date().toISOString().slice(0, 10);
+  if (g === 'nao') return confirm(`Esse cliente já respondeu "${LIG[lg.resultado][1]}" em ${dataBR(lg.created_at)}.\nOferecer mesmo assim?`);
+  if (g === 'depois' && lg.retornar_em && lg.retornar_em > hoje) return confirm(`Combinado ligar de novo só a partir de ${dataBR(lg.retornar_em)}.\nOferecer agora mesmo assim?`);
+  return true;
+}
+// Uma ação nos botões do cartão (usado na busca e na lista "Para ligar de novo")
+async function acaoEmpresa(b, e, depois) {
+  if (b.dataset.a === 'crm') { b.disabled = true; if (await salvarLead(e, 'novo')) { st.donos[e.cnpj] = 'meu'; depois(); } else b.disabled = false; }
+  if (b.dataset.a === 'zap') {
+    if (!podeInsistir(e)) return;
+    abrirZap(e.telefone1 || e.telefone2, e.nome_fantasia || e.razao_social, e.segmento);
+    if (!st.donos[e.cnpj]) { if (await salvarLead(e, 'contatado', true)) { st.donos[e.cnpj] = 'meu'; depois(); } }
+  }
+  if (b.dataset.a === 'lig') registrarLigacao(e, depois);
+}
+function registrarLigacao(e, depois) {
+  const d = $('#dlg'), nome = e.nome_fantasia || e.razao_social || fmtCnpj(e.cnpj);
+  const ate = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  const grupo = (g, titulo) => `<label>${titulo}</label><div class="chips">${Object.entries(LIG).filter(([, v]) => v[2] === g).map(([k, v]) => `<button class="chip" data-r="${k}">${v[0]} ${k === 'interessado' ? 'Gostou: levar ao CRM' : v[1]}</button>`).join('')}</div>`;
+  d.innerHTML = `<h2 style="margin-top:0">Como foi a ligação?</h2><p class="lead">${esc(nome)}</p>
+  ${grupo('ok', 'Retorno positivo')}
+  <label>Não quer agora</label><div class="chips">${[[7, 'Em 1 semana'], [15, 'Em 15 dias'], [30, 'Em 1 mês'], [90, 'Em 3 meses']].map(([n, t]) => `<button class="chip" data-r="retornar" data-d="${n}">⏳ ${t}</button>`).join('')}<button class="chip" data-r="retornar" data-d="x">📅 Escolher data</button></div>
+  <div id="ldt" hidden><input id="ldata" type="date" min="${ate(1)}" value="${ate(30)}"></div>
+  ${grupo('nao', 'Não quis')}
+  ${grupo('mudo', 'Não consegui falar')}
+  <label>Anotação (opcional: com quem falou, o que disse…)</label><textarea id="lnota" style="min-height:70px"></textarea>
+  <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv" disabled>Salvar</button></div>`;
+  d.showModal();
+  let res = null, dias = null;
+  d.querySelectorAll('[data-r]').forEach(c => c.onclick = () => {
+    d.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === c));
+    res = c.dataset.r; dias = c.dataset.d || null; $('#ldt').hidden = dias !== 'x'; $('#sv').disabled = false;
+    $('#sv').textContent = res === 'interessado' && !st.donos[e.cnpj] ? 'Salvar e levar ao CRM' : 'Salvar';
+  });
+  $('#cx').onclick = () => d.close();
+  $('#sv').onclick = async () => {
+    const nota = $('#lnota').value.trim() || null;
+    const retornar_em = res === 'retornar' ? (dias === 'x' ? $('#ldata').value || ate(30) : ate(Number(dias))) : null;
+    $('#sv').disabled = true;
+    try {
+      const r = await sb.from('hz_ligacoes').insert({ cnpj: e.cnpj, autor: ME.id, resultado: res, retornar_em, nota });
+      if (r.error) throw new Error(/hz_ligacoes|schema cache/.test(r.error.message) ? 'O registro de ligação ainda não foi ativado no banco. Avise o admin.' : r.error.message);
+      st.ligs[e.cnpj] = { cnpj: e.cnpj, resultado: res, retornar_em, nota, created_at: new Date().toISOString(), autor_nome: (ME.nome || '').split(' ')[0], meu: true, sem_falar: (st.ligs[e.cnpj]?.sem_falar || 0) + (LIG[res][2] === 'mudo' ? 1 : 0) };
+      if (res === 'interessado' && !st.donos[e.cnpj] && await salvarLead(e, 'contatado', true, nota)) st.donos[e.cnpj] = 'meu';
+      d.close();
+      toast(res === 'interessado' ? 'Registrado e salvo no seu CRM ✅' : res === 'retornar' ? `Registrado: ligar de novo a partir de ${dataBR(retornar_em)}` : 'Ligação registrada');
+      depois();
+    } catch (er) { toast(er.message); $('#sv').disabled = false; }
+  };
 }
 function renderResultados() {
   const filtro = [st.municipio || 'Todas as cidades', st.segmento || (st.soQuentes ? 'Segmentos em época de compra' : 'Todos os segmentos'), st.faixa ? FAIXAS[st.faixa - 1][1] : 'Qualquer volume'].join(' · ');
   app.innerHTML = `<button class="back" id="vt">← Voltar aos filtros</button><h1>Resultados</h1>
   <p class="lead">${st.uf} · ${esc(filtro)} · <b>${num(st.total)}</b> clientes</p>
-  <div class="note">📞 O telefone é o informado na Receita Federal e às vezes é o do contador. 👕 O potencial é estimativa; o pedido real vem da conversa.</div>
+  <div class="note">📞 O telefone é o informado na Receita Federal e às vezes é o do contador. 👕 O potencial é estimativa; o pedido real vem da conversa. Depois de ligar, toque em <b>📞 Já liguei</b> para a equipe saber como foi.</div>
   <div id="lista">${st.itens.map(cardEmpresa).join('') || '<div class="empty">Nenhum cliente com esses filtros.</div>'}</div>
   ${st.itens.length < st.total ? '<button class="alt" style="width:100%" id="mais">Carregar mais</button>' : ''}`;
   $('#vt').onclick = telaFiltros;
   if ($('#mais')) $('#mais').onclick = () => { st.pagina++; const y = scrollY; buscar(false).then(() => scrollTo(0, y)); };
-  $('#lista').onclick = async ev => {
+  $('#lista').onclick = ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const e = st.itens.find(x => x.cnpj === b.closest('.card').dataset.c);
-    if (b.dataset.a === 'crm') { b.disabled = true; if (await salvarLead(e, 'novo')) { st.donos[e.cnpj] = 'meu'; renderResultados(); } else b.disabled = false; }
-    if (b.dataset.a === 'zap') {
-      abrirZap(e.telefone1 || e.telefone2, e.nome_fantasia || e.razao_social, e.segmento);
-      if (!st.donos[e.cnpj]) { if (await salvarLead(e, 'contatado', true)) { st.donos[e.cnpj] = 'meu'; renderResultados(); } }
-    }
+    acaoEmpresa(b, e, () => { const y = scrollY; renderResultados(); scrollTo(0, y); });
   };
+}
+// Lista "Para ligar de novo" na tela inicial da busca: as minhas ligações combinadas para depois
+async function retornosPendentes() {
+  const box = $('#retornos'); if (!box) return;
+  const r = await sb.rpc('hz_meus_retornos'); if (r.error || !r.data?.length) return;
+  const hoje = new Date().toISOString().slice(0, 10);
+  const venc = r.data.filter(x => !x.retornar_em || x.retornar_em <= hoje), prox = r.data.length - venc.length;
+  r.data.forEach(x => st.ligs[x.cnpj] = { cnpj: x.cnpj, resultado: 'retornar', retornar_em: x.retornar_em, nota: x.nota, created_at: x.created_at, meu: true, autor_nome: '' });
+  const desenhar = () => {
+    const vivos = venc.filter(x => st.ligs[x.cnpj]?.resultado === 'retornar' && (!st.ligs[x.cnpj].retornar_em || st.ligs[x.cnpj].retornar_em <= hoje) && !st.donos[x.cnpj]);
+    box.innerHTML = vivos.length || prox ? `<h2 style="margin:18px 0 6px">📞 Para ligar de novo</h2><p class="lead">${vivos.length ? `<b>${vivos.length}</b> ${vivos.length > 1 ? 'clientes pediram' : 'cliente pediu'} para você retornar a partir de hoje.` : 'Nenhum retorno para hoje.'}${prox ? ` ${prox} agendado${prox > 1 ? 's' : ''} para os próximos dias.` : ''}</p>
+      <div id="lret">${vivos.map(cardEmpresa).join('')}</div>` : '';
+    const l = $('#lret'); if (l) l.onclick = ev => { const b = ev.target.closest('button[data-a]'); if (!b) return; acaoEmpresa(b, vivos.find(x => x.cnpj === b.closest('.card').dataset.c), desenhar); };
+  };
+  desenhar();
 }
 function mensagem(empresa, segmento) {
   return (localStorage.getItem('hz_msg') || MSG_PADRAO).replaceAll('{meu_nome}', (ME?.nome || '').split(' ')[0])
     .replaceAll('{empresa}', empresa || 'sua instituição').replaceAll('{publico}', PUBLICO[segmento] || 'empresas e instituições');
 }
 function abrirZap(tel, empresa, segmento) { window.open(`https://wa.me/${wa(tel)}?text=${encodeURIComponent(mensagem(empresa, segmento))}`, '_blank'); }
-async function salvarLead(e, status, silencioso) {
+async function salvarLead(e, status, silencioso, notas) {
   try {
-    ck(await sb.from('hz_leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: st.uf, status, potencial: e.potencial }));
+    ck(await sb.from('hz_leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: e.uf || st.uf, status, potencial: e.potencial, notas: notas || null }));
     if (!silencioso) toast('Salvo no seu CRM'); return true;
   } catch (er) { toast(er.message); return false; }
 }
