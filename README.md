@@ -45,7 +45,7 @@ Segundo radar no mesmo repositório e no mesmo projeto Supabase (o plano gratuit
 
 ## Dados
 - **Receita Federal**: `.github/workflows/atualizar-horizontal.yml` roda todo dia 23 (um dia depois do Radar Energia) com `tools/receita_hz.py`, que reaproveita o download e a criptografia de `tools/receita.py`. Pacote no ramo `dados-hz`, importado pela função `importar-hz`. Órgãos públicos entram (compram por licitação).
-- **PNCP**: função `licitacoes-hz`, agendada pelo `pg_cron` a cada 8 minutos entre 07h e 08h e entre 13h e 14h (Maceió). Trabalha em fatias de ~100 s (o PNCP é lento e limita rajadas) e guarda onde parou em `hz_estado`.
+- **PNCP**: função `licitacoes-hz`, agendada pelo `pg_cron` a cada 6 minutos entre 07h e 08h e entre 13h e 14h (Maceió). Trabalha em fatias de ~100 s (o PNCP é lento e limita rajadas) e guarda onde parou em `hz_estado`.
 - **Potencial de peças/ano** é estimativa por CNAE e porte; ajuste os números em `data/segmentos_hz.json` (o robô roda de novo sozinho quando o arquivo muda).
 
 ## Banco

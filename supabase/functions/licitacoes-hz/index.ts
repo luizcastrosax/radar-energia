@@ -4,7 +4,7 @@
 //
 // O PNCP é lento e responde 429 a rajadas; a função tem 150 s de vida. Por isso trabalha em fatias:
 // cada chamada processa as próximas combinações estado × modalidade até ~100 s e guarda onde parou
-// (hz_estado). O agendamento chama a cada 8 min, às 07h e às 13h de Maceió, e a varredura se completa.
+// (hz_estado). O agendamento chama a cada 6 min, às 07h e às 13h de Maceió, e a varredura se completa.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const API = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta";
@@ -40,19 +40,19 @@ async function buscar(uf: string, mod: number, dataFinal: string, prazo: number)
   // deno-lint-ignore no-explicit-any
   const todos: any[] = [];
   for (let pagina = 1; pagina <= 10; pagina++) {
-    const u = `${API}?dataFinal=${dataFinal}&codigoModalidadeContratacao=${mod}&uf=${uf}&pagina=${pagina}&tamanhoPagina=100`;
+    const u = `${API}?dataFinal=${dataFinal}&codigoModalidadeContratacao=${mod}&uf=${uf}&pagina=${pagina}&tamanhoPagina=50`;
     let r: Response | null = null;
     for (let t = 0; t < 4; t++) {
       if (Date.now() > prazo) throw new Error(`sem tempo em ${uf}/${mod}`);
       try {
         r = await fetch(u, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(30000) });
-        if (r.status === 204 || r.ok) break;
+        if (r.status === 204 || r.ok || (r.status >= 400 && r.status < 500 && r.status !== 429)) break;
         if (r.status === 429) await pausa(1000 * Math.min(10, Number(r.headers.get("retry-after")) || 3 * (t + 1)));
       } catch (_) { /* tenta de novo */ }
       await pausa(700 * (t + 1));
     }
     if (!r || r.status === 204) break;
-    if (!r.ok) throw new Error(`PNCP ${uf}/${mod}: HTTP ${r.status}`);
+    if (!r.ok) throw new Error(`PNCP ${uf}/${mod}: HTTP ${r.status} ${(await r.text()).slice(0, 80)}`);
     const j = await r.json();
     todos.push(...(j.data ?? []));
     if (!j.paginasRestantes || j.paginasRestantes <= 0) break;

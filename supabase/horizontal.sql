@@ -353,7 +353,7 @@ select id, nome, email, whatsapp, 'admin' from public.profiles where papel = 'ad
 on conflict (id) do nothing;
 
 -- ============ AGENDA: licitações do PNCP ============
--- A função trabalha em fatias de ~100 s e guarda onde parou em hz_estado; o agendamento chama a cada 8 min
+-- A função trabalha em fatias de ~100 s e guarda onde parou em hz_estado; o agendamento chama a cada 6 min
 -- das 07h às 07h59 e das 13h às 13h59 em Maceió, o que completa a varredura de AL e PE duas vezes por dia.
 create table if not exists public.hz_estado (chave text primary key, valor jsonb not null, atualizado_em timestamptz not null default now());
 alter table public.hz_estado enable row level security;
@@ -361,7 +361,7 @@ revoke all on public.hz_estado from anon, authenticated;
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
 select cron.unschedule(jobid) from cron.job where jobname in ('hz-licitacoes','hz-licitacoes-al','hz-licitacoes-pe');
-select cron.schedule('hz-licitacoes', '*/8 10,16 * * *', $$
+select cron.schedule('hz-licitacoes', '*/6 10,16 * * *', $$
   select net.http_get(url := 'https://ekhfnkwmphktbjqxlfub.supabase.co/functions/v1/licitacoes-hz',
     headers := jsonb_build_object('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVraGZua3dtcGhrdGJqcXhsZnViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NTg4NTEsImV4cCI6MjExMjQzNDg1MX0.zegYl_2xc4TmDM4bhKcYf90r9C4hgmn7aCVxUbD6QNc'),
     timeout_milliseconds := 150000);
