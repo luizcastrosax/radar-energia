@@ -25,6 +25,9 @@ DOSSIE = {"orgao": "MUNICIPIO DE ARAPIRACA", "numero": "PE 16/2026", "modalidade
           "habilitacao": {"juridica": ["Contrato social"], "fiscal_trabalhista": ["CND federal", "CRF FGTS"], "economico_financeira": ["Balanço 2025"], "tecnica": ["Atestado de 50% do quantitativo"], "declaracoes": []},
           "amostra": {"exige": True, "prazo": "3 dias úteis", "como": "1 peça por item"}, "entrega": {"prazo": "30 dias"}, "pagamento": {"prazo": "30 dias"}, "riscos": [{"nivel": "alto", "ponto": "Amostra em 3 dias", "por_que": "prazo curto"}],
           "perguntas": ["Qual a gramatura mínima?"], "tarefas": [{"tarefa": "Separar amostra", "quando": "até 15/12"}], "veredito": {"participar": "sim", "motivo": "Itens de vestuário compatíveis"}, "resumo_whatsapp": "Licitação boa"}
+VID = "99999999-8888-7777-6666-555555555555"
+VEND = {"id": VID, "nome": "Carlos Vendedor", "email": "carlos@x.com", "whatsapp": "82988887777", "papel": "vendedor", "modulos": ["buscar", "crm", "orcamentos", "treinamento"], "created_at": "2026-12-05T00:00:00Z"}
+TREINO, PERFIS_UPD = [], []
 PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
 
 
@@ -49,7 +52,8 @@ def supabase(route, req):
     obj = "vnd.pgrst.object" in (req.headers.get("accept") or "")
     if p.startswith("/rest/v1/rpc/"):
         fn = p.split("/")[-1]
-        return resp(route, {"hz_entrar": PERFIL,
+        eh_vend = base64.urlsafe_b64encode(VID.encode()).decode()[:20] in (req.headers.get("authorization") or "") or VID in (req.headers.get("authorization") or "")
+        return resp(route, {"hz_entrar": VEND if eh_vend else PERFIL,
                             "hz_resumo_municipios": [{"municipio": "Maceio", "total": 2}, {"municipio": "Arapiraca", "total": 1}],
                             "hz_resumo_segmentos": [{"segmento": e["segmento"], "total": 1} for e in EMP],
                             "hz_cnpjs_em_atendimento": [{"cnpj": l["cnpj"], "meu": True} for l in LEADS if l.get("cnpj")],
@@ -62,8 +66,14 @@ def supabase(route, req):
                             "hz_resumo_admin": {"empresas": 3, "al": 3, "pe": 0, "excluidas": 0, "leads": len(LEADS), "fechados": 0, "pedidos": len(PEDS), "licitacoes": 1, "base": "2026-11"}}.get(fn))
     tab = p.split("/")[-1]
     if tab == "hz_perfis":
-        if m == "PATCH": return resp(route, None, 204)
-        return resp(route, [PERFIL, {**PERFIL, "id": "x", "nome": "Ana Vendedora", "email": "ana@x.com", "papel": "pendente"}])
+        if m == "PATCH":
+            d = json.loads(req.post_data); PERFIS_UPD.append((q.get("id", [""])[0], d))
+            if q.get("id", [""])[0] == "eq." + VID: VEND.update(d)
+            return resp(route, None, 204)
+        return resp(route, [PERFIL, VEND, {**PERFIL, "id": "x", "nome": "Ana Vendedora", "email": "ana@x.com", "papel": "pendente"}])
+    if tab == "hz_treino":
+        if m == "POST": TREINO.append(json.loads(req.post_data)); return resp(route, None, 201)
+        return resp(route, TREINO)
     if tab == "hz_empresas":
         dados = EMP
         if "segmento" in q:
@@ -118,9 +128,9 @@ def supabase(route, req):
     return resp(route, {"message": "nao simulado " + p}, 404)
 
 
-def sessao():
-    tok = "e30." + base64.urlsafe_b64encode(json.dumps({"sub": UID, "exp": 4102444800, "role": "authenticated"}).encode()).decode().rstrip("=") + ".x"
-    return json.dumps({"access_token": tok, "refresh_token": "r", "expires_at": 4102444800, "expires_in": 3600, "token_type": "bearer", "user": {"id": UID, "email": "luiz@x.com", "aud": "authenticated", "role": "authenticated"}})
+def sessao(uid=UID):
+    tok = "e30." + base64.urlsafe_b64encode(json.dumps({"sub": uid, "exp": 4102444800, "role": "authenticated"}).encode()).decode().rstrip("=") + ".x"
+    return json.dumps({"access_token": tok, "refresh_token": "r", "expires_at": 4102444800, "expires_in": 3600, "token_type": "bearer", "user": {"id": uid, "email": "luiz@x.com", "aud": "authenticated", "role": "authenticated"}}) if uid == UID else json.dumps({"access_token": "e30.vendedor-" + VID + ".x", "refresh_token": "r", "expires_at": 4102444800, "expires_in": 3600, "token_type": "bearer", "user": {"id": uid, "email": "carlos@x.com", "aud": "authenticated", "role": "authenticated"}})
 
 
 def main():
@@ -254,8 +264,41 @@ def main():
         cp.goto(base + "?convite=abc123def456"); cp.wait_for_selector("text=Bem-vindo(a), Maria")
         assert cp.input_value("#nome") == "Maria Souza"
         cp.screenshot(path=f"{SHOTS}/19_convite_publico.png", full_page=True); cv.close()
+        # 11. equipe: acessos, bloqueio, visão de vendedor, treino
+        pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("text=Carlos Vendedor")
+        card = pg.locator("[data-mb='" + VID + "']")
+        t = card.first.text_content(); assert "🎓 Treino" in t and "Custos" not in t, t
+        card.locator("button[data-mba=acessos]").click(); pg.click("[data-preset=licitante]"); pg.click("#sv"); pg.wait_for_timeout(300)
+        assert "licitacoes" in VEND["modulos"] and "custos" not in VEND["modulos"], VEND
+        pg.wait_for_selector("[data-mb='" + VID + "'] button[data-mba=bloquear]")
+        pg.once("dialog", lambda d: d.accept())
+        pg.locator("[data-mb='" + VID + "'] button[data-mba=bloquear]").click(); pg.wait_for_timeout(300)
+        assert VEND["papel"] == "bloqueado", VEND
+        pg.wait_for_selector("[data-mb='" + VID + "'] button[data-mba=reativar]")
+        pg.screenshot(path=f"{SHOTS}/20_equipe.png", full_page=True)
+        pg.locator("[data-mb='" + VID + "'] button[data-mba=reativar]").click(); pg.wait_for_timeout(300); assert VEND["papel"] == "vendedor"
+        VEND["modulos"] = ["buscar", "crm", "orcamentos", "treinamento"]
+        pg.click("#verVend"); pg.wait_for_selector("#vercomo")
+        vis = [x for x in pg.eval_on_selector_all("nav.bar button", "bs => bs.filter(b => !b.hidden).map(b => b.dataset.r)")]
+        assert vis == ["buscar", "crm", "orcamentos", "treinamento"], vis
+        pg.screenshot(path=f"{SHOTS}/21_ver_como_vendedor.png")
+        pg.click("#sairVer"); pg.wait_for_timeout(300)
+        # app do vendedor de verdade
+        vc = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        vc.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase)
+        vp = vc.new_page(); vp.on("pageerror", lambda e: erros.append("VEND: " + str(e)))
+        vp.goto(base); vp.evaluate("s => localStorage.setItem('radar-horizontal-auth', s)", sessao(VID))
+        vp.goto(base + "?v=1#admin"); vp.wait_for_selector("text=Quem compra camisa?")
+        vis = vp.eval_on_selector_all("nav.bar button", "bs => bs.filter(b => !b.hidden).map(b => b.dataset.r)")
+        assert vis == ["buscar", "crm", "orcamentos", "treinamento"], vis
+        vp.click("nav.bar button[data-r=treinamento]"); vp.wait_for_selector("text=Seu progresso")
+        vp.click("[data-aula=estampa]"); vp.wait_for_selector("text=Estamparia")
+        vp.check("input[name=q0][value='1']"); vp.check("input[name=q1][value='1']"); vp.check("input[name=q2][value='0']")
+        vp.click("#tc"); vp.wait_for_timeout(400)
+        assert TREINO and TREINO[-1]["acertos"] == 3 and TREINO[-1]["aula"] == "estampa", TREINO
+        vp.screenshot(path=f"{SHOTS}/22_treino.png", full_page=True); vc.close()
         pg.click("#who"); pg.wait_for_selector("text=Minha conta")
-        # 11. admin, conta, exclusão
+        # 12. admin, conta, exclusão
         pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("text=Aguardando liberação")
         pg.wait_for_selector("text=Dados da empresa e Pix"); pg.screenshot(path=f"{SHOTS}/09_admin.png", full_page=True)
         pg.click("#who"); pg.wait_for_selector("text=Minha conta")

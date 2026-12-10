@@ -52,8 +52,8 @@ Deno.serve(async (req) => {
     // 1) quem está pedindo precisa ser da equipe ativa
     const auth = req.headers.get("Authorization") ?? "";
     const eu = createClient(URL_, ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
-    const { data: ativo } = await eu.rpc("hz_is_ativo");
-    if (!ativo) return json({ ok: false, erro: "Acesso só para a equipe liberada." }, 403);
+    const { data: ativo } = await eu.rpc("hz_tem_modulo", { p_modulo: "secretaria" });
+    if (!ativo) return json({ ok: false, erro: "A Secretária não está liberada para o seu usuário." }, 403);
     const { data: userData } = await eu.auth.getUser();
 
     // 2) chave da IA, no cofre

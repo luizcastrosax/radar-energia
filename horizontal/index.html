@@ -78,6 +78,9 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 20px;color:#6f7fb8;font-size
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 .gl dt{font-weight:800;color:var(--gold);margin-top:10px}.gl dd{margin:2px 0 0;color:#d2e3ef}
 .guia h4{margin:14px 0 6px;color:var(--gold)}.guia li{margin:5px 0}.guia details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}.guia summary{cursor:pointer;font-weight:800;font-size:16px;list-style:none}.guia summary::-webkit-details-marker{display:none}.guia details[open] summary{color:var(--gold);margin-bottom:8px}.passos{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:6px 0 14px;scrollbar-width:none}.passos a{flex:none;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;color:var(--ink);text-decoration:none}
+.tb{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}.tb td,.tb th{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top;text-align:left}.tb th{color:var(--gold);font-size:12px}
+@media(max-width:600px){.tb tr:first-child{display:none}.tb tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.tb td{display:block;border:0;padding:2px 0}.tb td:first-child{color:var(--gold);font-size:15px}}
+.vercomo{position:sticky;top:0;z-index:40;background:var(--gold);color:#0a1036;text-align:center;font-weight:800;font-size:13px;padding:8px}.vercomo button{min-height:30px;padding:4px 10px;margin-left:8px;background:#0a1036;color:#fff;font-size:12px}
 .switch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}.switch input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--gold)}
 .hero{text-align:center;margin:4px 0 10px}.hero img{width:min(220px,58vw);border-radius:24px;box-shadow:0 10px 40px #1f4fd655}
 </style>
@@ -92,6 +95,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <button data-r="secretaria"><span>🤖</span>Secretária</button>
   <button data-r="crm"><span>📋</span>CRM</button>
   <button data-r="orcamentos"><span>🧾</span>Orçamentos<b class="badge" id="bPed" hidden></b></button>
+  <button data-r="treinamento"><span>🎓</span>Treino</button>
   <button data-r="custos"><span>🧮</span>Custos</button>
   <button data-r="guia"><span>📘</span>Guia</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
@@ -104,6 +108,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <script src="custos.js"></script>
 <script src="jszip.min.js"></script>
 <script src="secretaria.js"></script>
+<script src="treino.js"></script>
 <script>
 'use strict';
 /* ============ base ============ */
@@ -147,6 +152,33 @@ const PUBLICO = {'Igrejas e ministérios':'igrejas e ministérios (congressos, r
 const CONSENT = 'Autorizo o uso dos dados informados para elaboração do orçamento de camisas/fardamento e para contato por WhatsApp, telefone ou e-mail sobre esse pedido. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).';
 
 let ME = null, BASE = null;
+const MODULOS = [
+  ['buscar', '🔎 Buscar clientes', 'Base de empresas da Receita para prospectar'],
+  ['crm', '📋 CRM', 'Os próprios clientes: orçamento em PDF, grade, medidas e Pix'],
+  ['orcamentos', '🧾 Orçamentos', 'Link pessoal de pedido de orçamento e pedidos recebidos'],
+  ['treinamento', '🎓 Treino', 'Aulas sobre a marca, tecidos e estamparia'],
+  ['licitacoes', '🏛️ Licitações', 'Compras públicas abertas (PNCP)'],
+  ['secretaria', '🤖 Secretária', 'Análise de editais com IA (gera custo de IA)'],
+  ['guia', '📘 Guia de licitações', 'Passo a passo, fisco e jurídico'],
+  ['custos', '🧮 Custos', 'Mostra custos e margens da fábrica'],
+];
+const PRESETS = { vendedor: ['buscar', 'crm', 'orcamentos', 'treinamento'], licitante: ['buscar', 'crm', 'orcamentos', 'treinamento', 'licitacoes', 'secretaria', 'guia'] };
+const verComo = () => { try { return ME?.papel === 'admin' && sessionStorage.getItem('hz_vercomo') === '1'; } catch (_) { return false; } };
+function pode(r) {
+  if (r === 'conta') return true;
+  if (r === 'admin') return ME?.papel === 'admin' && !verComo();
+  if (ME?.papel === 'admin' && !verComo()) return true;
+  return (verComo() ? PRESETS.vendedor : (ME?.modulos || [])).includes(r);
+}
+function aplicarNav() {
+  document.querySelectorAll('nav.bar button').forEach(b => b.hidden = !pode(b.dataset.r));
+  let ban = $('#vercomo');
+  if (verComo()) {
+    if (!ban) { ban = document.createElement('div'); ban.id = 'vercomo'; ban.className = 'vercomo'; document.body.prepend(ban); }
+    ban.innerHTML = '👁️ Você está vendo o app como VENDEDOR <button type="button" id="sairVer">Voltar ao admin</button>';
+    $('#sairVer').onclick = () => { sessionStorage.removeItem('hz_vercomo'); aplicarNav(); ir('admin'); };
+  } else if (ban) ban.remove();
+}
 const st = { uf: null, municipio: '', segmento: '', faixa: 0, soQuentes: false, pagina: 0, total: 0, itens: [], donos: {} };
 
 async function carregarSegmentos() {
@@ -180,13 +212,13 @@ async function carregarPerfil() {
   if (ME.papel === 'pendente' || ME.papel === 'bloqueado') return telaPendente();
   await carregarSegmentos();
   const cf = await sb.from('hz_config').select('chave,valor'); (cf.data || []).forEach(c => CONFIG[c.chave] = c.valor);
-  $('#bar').hidden = false; $('#navAdmin').hidden = ME.papel !== 'admin';
+  $('#bar').hidden = false; aplicarNav();
   badges();
   window.onhashchange = rota; rota();
 }
 async function badges() {
   const agora = new Date().toISOString();
-  sb.from('hz_licitacoes').select('id', { count: 'exact', head: true }).eq('status', 'nova').gte('encerramento', agora)
+  if (pode('licitacoes')) sb.from('hz_licitacoes').select('id', { count: 'exact', head: true }).eq('status', 'nova').gte('encerramento', agora)
     .then(r => { const b = $('#bLic'); b.hidden = !r.count; b.textContent = r.count > 99 ? '99+' : r.count; });
   let q = sb.from('hz_pedidos').select('id', { count: 'exact', head: true }).eq('status', 'nova');
   if (ME.papel !== 'admin') q = q.eq('ref', ME.id);
@@ -194,10 +226,11 @@ async function badges() {
 }
 function ir(r) { location.hash = r; }
 function rota() {
-  const r = (location.hash.slice(1) || 'buscar').split('/')[0];
+  let r = (location.hash.slice(1) || 'buscar').split('/')[0];
+  if (!pode(r)) r = ['buscar', 'crm', 'orcamentos', 'treinamento'].find(pode) || 'conta';
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
   window.scrollTo(0, 0);
-  ({buscar: telaBuscar, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
 
@@ -382,10 +415,10 @@ async function telaLicitacoes() {
   if (licFiltro.uf) q = q.eq('uf', licFiltro.uf);
   const [r, ult] = await Promise.all([q, sb.from('hz_licitacoes').select('visto_em').order('visto_em', { ascending: false }).limit(1)]);
   const lics = r.data || [];
-  const dos = lics.length ? (await sb.from('hz_dossies').select('id,licitacao_id').in('licitacao_id', lics.map(l => l.id)).order('created_at', { ascending: false })).data || [] : [];
+  const dos = lics.length && pode('secretaria') ? (await sb.from('hz_dossies').select('id,licitacao_id').in('licitacao_id', lics.map(l => l.id)).order('created_at', { ascending: false })).data || [] : [];
   lics.forEach(l => l._dossie = dos.find(d => d.licitacao_id === l.id)?.id);
   app.innerHTML = `<h1>Licitações abertas</h1><p class="lead">Compras públicas de AL e PE com proposta em aberto no PNCP que citam camisa, fardamento, uniforme, abadá ou vestuário.${ult.data?.[0] ? ' Última varredura: ' + new Date(ult.data[0].visto_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>
-  <div class="acts" style="margin:0 0 10px"><a class="btn" href="#secretaria">🤖 Secretária</a><a class="btn" href="#guia">📘 Passo a passo</a></div>
+  <div class="acts" style="margin:0 0 10px">${pode('secretaria') ? '<a class="btn" href="#secretaria">🤖 Secretária</a>' : ''}${pode('guia') ? '<a class="btn" href="#guia">📘 Passo a passo</a>' : ''}</div>
   <div class="tabs">${[['abertas','Abertas'],['participando','Em análise / participando'],['encerradas','Encerradas e descartadas']].map(([s, n]) => `<button class="sm ${s === licFiltro.st ? '' : 'alt'}" data-st="${s}">${n}</button>`).join('')}</div>
   <div class="chips" style="margin-bottom:12px">${[['', 'AL + PE'], ['AL', 'Alagoas'], ['PE', 'Pernambuco']].map(([u, n]) => `<button class="chip ${u === licFiltro.uf ? 'on' : ''}" data-uf="${u}">${n}</button>`).join('')}</div>
   <div id="lista">${lics.map(cardLic).join('') || `<div class="empty">${licFiltro.st === 'abertas' ? 'Nenhuma licitação de camisaria aberta agora. O radar varre o PNCP duas vezes por dia e avisa aqui.' : 'Nada aqui.'}</div>`}</div>
@@ -417,7 +450,7 @@ function cardLic(l) {
     <div class="ln"><i>📅</i><span class="prazo ${c}">${p}</span></div>
     ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 160))}</span></div>` : ''}
     <div class="acts">${l.link_pncp ? `<a class="btn" href="${esc(l.link_pncp)}" target="_blank" rel="noopener">📄 Edital no PNCP</a>` : ''}${l.link_origem ? `<a class="btn" href="${esc(l.link_origem)}" target="_blank" rel="noopener">↗ Sistema de compras</a>` : ''}</div>
-    <div class="acts"><button class="sm" data-a="sec">🤖 ${l._dossie ? 'Ver dossiê da Secretária' : 'Secretária: analisar edital'}</button></div>
+    ${pode('secretaria') ? `<div class="acts"><button class="sm" data-a="sec">🤖 ${l._dossie ? 'Ver dossiê da Secretária' : 'Secretária: analisar edital'}</button></div>` : ''}
     <div class="acts"><button class="sm alt" data-a="st">Status e anotações</button><button class="sm alt" data-a="crm">→ Levar ao CRM</button></div></div>`;
 }
 function editarLic(l) {
@@ -873,22 +906,59 @@ function telaSecretaria() {
   window.SECRETARIA.tela($('#sec'), { sb, ME, toast, ir, funcUrl: CFG.supabaseUrl + '/functions/v1', anon: CFG.supabaseAnonKey }, o);
 }
 
+
+/* ============ TREINAMENTO (treino.js) ============ */
+function telaTreino() { app.innerHTML = '<div id="tre"></div>'; window.TREINO.tela($('#tre'), { sb, ME, CONFIG, toast }); }
+
+/* ============ EQUIPE: acessos, bloqueio e visão de vendedor ============ */
+function checksModulos(sel) {
+  return `<div id="mods">${MODULOS.map(([k, n, d]) => `<label class="check" style="margin:6px 0"><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}><span><b>${n}</b><br><small style="color:var(--mute)">${d}</small></span></label>`).join('')}</div>`;
+}
+const lerModulos = () => [...document.querySelectorAll('#mods input:checked')].map(i => i.value);
+function ligarPresets() {
+  document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+    const ps = PRESETS[b.dataset.preset]; document.querySelectorAll('#mods input').forEach(i => i.checked = ps.includes(i.value));
+  });
+}
+async function dialogAcessos(p) {
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">Acessos de ${esc(p.nome || p.email)}</h2>
+    <label>Papel</label><select id="ap"><option value="vendedor" ${p.papel === 'vendedor' ? 'selected' : ''}>Vendedor</option><option value="admin" ${p.papel === 'admin' ? 'selected' : ''}>Administrador (vê tudo)</option></select>
+    <label>O que ele vê no app (vendedor)</label>
+    <div class="acts" style="margin:4px 0"><button type="button" class="sm alt" data-preset="vendedor">Só vendas</button><button type="button" class="sm alt" data-preset="licitante">Vendas + licitações</button></div>
+    ${checksModulos(p.modulos || PRESETS.vendedor)}
+    <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Salvar</button></div>`;
+  d.showModal(); ligarPresets(); $('#cx').onclick = () => d.close();
+  $('#sv').onclick = async () => {
+    const r = await sb.from('hz_perfis').update({ papel: $('#ap').value, modulos: lerModulos() }).eq('id', p.id);
+    if (r.error) return toast(tr(r.error.message));
+    d.close(); toast('Acessos salvos'); telaAdmin();
+  };
+}
+
 /* ============ CONVITE DE FUNCIONÁRIO E INSTALAÇÃO DO APP ============ */
 const linkConvite = c => location.origin + location.pathname + '?convite=' + c;
 const PASSOS_INSTALAR = `📲 Como instalar no celular:\n• iPhone: abra o link no Safari → toque em Compartilhar (quadrado com seta) → "Adicionar à Tela de Início".\n• Android: abra no Chrome → toque nos 3 pontinhos → "Instalar app" (ou "Adicionar à tela inicial").`;
 function msgConvite(c) {
-  return `Olá, ${c.nome.split(' ')[0]}! Você foi convidado(a) para a equipe da T-Shirt Horizontal. 👕\n\n1️⃣ Abra o link e crie sua conta (e-mail e senha):\n${linkConvite(c.codigo)}\n\n2️⃣ Confirme o e-mail que vai chegar e entre no app.\n\n${PASSOS_INSTALAR}\n\nO link vale por 15 dias.`;
+  return `Olá, ${c.nome.split(' ')[0]}! Você foi convidado(a) para a equipe de vendas da T-Shirt Horizontal. 👕\n\n1️⃣ Abra o link e crie sua conta (e-mail e senha):\n${linkConvite(c.codigo)}\n\n2️⃣ Confirme o e-mail que vai chegar e entre no app.\n\n${PASSOS_INSTALAR}\n\nO link vale por 15 dias.`;
 }
 async function dialogConvite() {
   const d = $('#dlg');
   d.innerHTML = `<h2 style="margin-top:0">Convidar funcionário</h2><p class="lead">Ele recebe um link pelo WhatsApp, cria a conta e já entra liberado, sem você precisar aprovar.</p>
     <form id="fc"><label>Nome</label><input id="cn" required maxlength="80"><label>WhatsApp</label><input id="cz" inputmode="tel" placeholder="(82) 99999-9999">
-    <label>Acesso</label><select id="cp"><option value="vendedor">Vendedor (busca, CRM, orçamentos, licitações)</option><option value="admin">Administrador (tudo, inclusive equipe e dados da empresa)</option></select>
+    <label>Papel</label><select id="cp"><option value="vendedor">Vendedor (só o que você marcar abaixo)</option><option value="admin">Administrador (vê tudo, inclusive equipe e dados da empresa)</option></select>
+    <div id="modsBox"><label>O que ele vai ver no app</label>
+    <div class="acts" style="margin:4px 0"><button type="button" class="sm alt" data-preset="vendedor">Só vendas (recomendado)</button><button type="button" class="sm alt" data-preset="licitante">Vendas + licitações</button></div>
+    ${checksModulos(PRESETS.vendedor)}
+    <p class="lead" style="font-size:12px">Ele nunca vê: Admin, equipe, dados da empresa, chave da IA, nem os clientes e pedidos dos outros vendedores.</p></div>
     <div class="msg" id="msg"></div><div class="row" style="margin-top:14px"><button type="button" class="alt" id="cx">Cancelar</button><button>Gerar convite</button></div></form>`;
-  d.showModal(); $('#cx').onclick = () => d.close();
+  d.showModal(); $('#cx').onclick = () => d.close(); ligarPresets();
+  $('#cp').onchange = () => { $('#modsBox').hidden = $('#cp').value === 'admin'; };
   $('#fc').onsubmit = async e => {
     e.preventDefault();
-    const r = await sb.from('hz_convites').insert({ nome: $('#cn').value.trim(), whatsapp: $('#cz').value.replace(/\D/g, '') || null, papel: $('#cp').value, criado_por: ME.id }).select().single();
+    const mods = $('#cp').value === 'admin' ? MODULOS.map(m => m[0]) : lerModulos();
+    if (!mods.length) return msg('Marque pelo menos um módulo.', 'err');
+    const r = await sb.from('hz_convites').insert({ nome: $('#cn').value.trim(), whatsapp: $('#cz').value.replace(/\D/g, '') || null, papel: $('#cp').value, modulos: mods, criado_por: ME.id }).select().single();
     if (r.error) return msg(tr(r.error.message), 'err');
     mostrarConvite(r.data);
   };
@@ -1047,9 +1117,11 @@ function telaOptout() {
 async function telaAdmin() {
   if (ME.papel !== 'admin') return ir('buscar');
   app.innerHTML = '<h1>Administração</h1><div class="spin">CARREGANDO…</div>';
+  aplicarNav();
   const [res, pes, imp, opt, conv, uso] = await Promise.all([sb.rpc('hz_resumo_admin'), sb.from('hz_perfis').select('*').order('created_at', { ascending: false }), sb.from('hz_importacoes').select('*').order('id', { ascending: false }).limit(8), sb.from('optout').select('*').order('id', { ascending: false }).limit(50),
     sb.from('hz_convites').select('*').is('usado_por', null).gt('expira_em', new Date().toISOString()).order('created_at', { ascending: false }),
     sb.from('hz_ia_uso').select('tokens_entrada,tokens_saida').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString())]);
+  const treino = await sb.from('hz_treino').select('perfil,aula,acertos,total');
   const usoIA = (uso.data || []).reduce((a, u) => ({ n: a.n + 1, i: a.i + (u.tokens_entrada || 0), o: a.o + (u.tokens_saida || 0) }), { n: 0, i: 0, o: 0 });
   const s = res.data || {};
   const pend = (pes.data || []).filter(p => p.papel === 'pendente');
@@ -1059,9 +1131,23 @@ async function telaAdmin() {
   <button id="convidar" style="width:100%">➕ Convidar funcionário</button>
   <p class="lead" style="font-size:13px;margin-top:6px">Ele recebe o link no WhatsApp com o passo a passo para instalar o app no celular e já entra liberado.</p>
   ${(conv.data || []).length ? `<h3 style="margin:12px 0 6px">Convites aguardando (${conv.data.length})</h3>${conv.data.map(c => `<div class="card" style="padding:10px" data-cv="${esc(c.codigo)}"><b>${esc(c.nome)}</b> <span class="tag g">${esc(c.papel)}</span><div class="rz">vence em ${dataBR(c.expira_em)}</div><div class="acts"><button class="sm" data-cva="ver">Reenviar</button><button class="sm warn" data-cva="del">Cancelar</button></div></div>`).join('')}` : ''}
-  <table id="eq" style="margin-top:12px"><tr><th>Nome</th><th>Acesso</th></tr>${(pes.data || []).filter(p => p.papel !== 'pendente').map(p => `<tr><td>${esc(p.nome || p.email)}<br><small style="color:var(--mute)">${esc(p.email)}</small></td><td><select data-id="${p.id}" ${p.id === ME.id ? 'disabled' : ''}>${['vendedor', 'admin', 'bloqueado'].map(x => `<option ${x === p.papel ? 'selected' : ''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table>
+  <button class="alt" id="verVend" style="width:100%;margin-top:8px">👁️ Ver o app como vendedor</button>
+  <div id="eq" style="margin-top:12px">${(pes.data || []).filter(p => p.papel !== 'pendente').map(p => { const bloq = p.papel === 'bloqueado', eu = p.id === ME.id;
+    const mods = p.papel === 'admin' ? ['Tudo (administrador)'] : (p.modulos || []).map(k => (MODULOS.find(m => m[0] === k) || [, k])[1]);
+    return `<div class="card" data-mb="${p.id}" style="${bloq ? 'opacity:.75;border-color:#6b2a22' : ''}"><div class="row"><b style="flex:1">${esc(p.nome || p.email)}</b><span class="tag ${bloq ? 'r' : p.papel === 'admin' ? 'g' : ''}" style="flex:none">${bloq ? '🔒 bloqueado' : esc(p.papel)}</span></div>
+      <div class="rz">${esc(p.email)}${p.whatsapp ? ' · ' + esc(fone(p.whatsapp)) : ''}</div>
+      ${bloq ? '<div class="rz" style="color:#ffb4a9">Sem acesso ao app. Os clientes dele continuam no CRM para você redistribuir.</div>' : `<div class="tags">${mods.map(m => `<span class="tag">${esc(m)}</span>`).join('')}</div>`}
+      ${eu ? '' : `<div class="acts">${bloq ? '<button class="sm" data-mba="reativar">🔓 Reativar acesso</button>' : '<button class="sm alt" data-mba="acessos">⚙️ Acessos</button><button class="sm warn" data-mba="bloquear">🔒 Bloquear acesso</button>'}</div>`}</div>`; }).join('')}</div>
   ${pend.length ? `<h3 style="margin:14px 0 6px">Cadastros sem convite aguardando liberação (${pend.length})</h3>` : ''}
   <div id="pend">${pend.map(p => `<div class="card" data-id="${p.id}"><h3>${esc(p.nome || p.email)}</h3><div class="rz">${esc(p.email)} · ${esc(fone(p.whatsapp))}</div><div class="acts"><button class="sm" data-p="vendedor">Liberar como vendedor</button><button class="sm warn" data-p="bloqueado">Recusar</button></div></div>`).join('')}</div>
+  <h2>Treinamento</h2>
+  <label>Nossa marca (aparece na 1ª aula para os vendedores)</label>
+  <textarea id="marcaTx" style="min-height:120px" placeholder="História da Horizontal, desde quando existe, valores, diferenciais, clientes de destaque…">${esc(CONFIG.marca_texto || '')}</textarea>
+  <button class="alt sm" id="marcaSv" style="width:100%;margin-top:8px">Salvar texto da marca</button>
+  ${(() => { const t = treino.data || []; const n = window.TREINO.AULAS.length; const por = {}; t.forEach(x => (por[x.perfil] = por[x.perfil] || []).push(x));
+    const vend = (pes.data || []).filter(p => p.papel === 'vendedor');
+    return vend.length ? `<div class="card" style="margin-top:10px">${vend.map(p => { const f = por[p.id] || []; const ac = f.reduce((a, x) => a + x.acertos, 0), tot = f.reduce((a, x) => a + x.total, 0);
+      return `<div class="ln"><i>🎓</i><span style="flex:1">${esc(p.nome || p.email)}</span><b style="color:var(--gold)">${f.length}/${n} aulas${tot ? ` · ${Math.round(ac / tot * 100)}% de acerto` : ''}</b></div>`; }).join('')}</div>` : ''; })()}
   <h2>Dados da empresa e Pix</h2>
   <p class="lead">Saem no orçamento em PDF e na mensagem do Pix da entrada.</p>
   <form id="cfg">
@@ -1098,7 +1184,16 @@ async function telaAdmin() {
     linhas.forEach(l => CONFIG[l.chave] = l.valor); toast('Dados da empresa salvos');
   };
   $('#pend').onclick = async ev => { const b = ev.target.closest('button[data-p]'); if (!b) return; await sb.from('hz_perfis').update({ papel: b.dataset.p }).eq('id', b.closest('.card').dataset.id); toast('Atualizado'); telaAdmin(); };
-  app.querySelectorAll('#eq select').forEach(s => s.onchange = async () => { const r = await sb.from('hz_perfis').update({ papel: s.value }).eq('id', s.dataset.id); toast(r.error ? tr(r.error.message) : 'Papel alterado'); });
+  $('#verVend').onclick = () => { sessionStorage.setItem('hz_vercomo', '1'); aplicarNav(); ir('buscar'); };
+  $('#eq').onclick = async ev => {
+    const b = ev.target.closest('[data-mba]'); if (!b) return;
+    const p = pes.data.find(x => x.id === b.closest('[data-mb]').dataset.mb);
+    if (b.dataset.mba === 'acessos') return dialogAcessos(p);
+    if (b.dataset.mba === 'bloquear' && !confirm(`Bloquear o acesso de ${p.nome || p.email}? Ele sai do app na hora e não vê mais nenhum dado. Você pode reativar depois.`)) return;
+    const r = await sb.from('hz_perfis').update({ papel: b.dataset.mba === 'bloquear' ? 'bloqueado' : 'vendedor' }).eq('id', p.id);
+    toast(r.error ? tr(r.error.message) : b.dataset.mba === 'bloquear' ? 'Acesso bloqueado' : 'Acesso reativado'); telaAdmin();
+  };
+  $('#marcaSv').onclick = () => salvarConfig('marca_texto', $('#marcaTx').value.trim());
 }
 
 /* ============ CONTA ============ */

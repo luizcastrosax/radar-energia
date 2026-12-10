@@ -20,8 +20,8 @@ Deno.serve(async (req) => {
     const eu = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } }, auth: { persistSession: false },
     });
-    const { data: ativo } = await eu.rpc("hz_is_ativo");
-    if (!ativo) return json({ ok: false, erro: "Acesso só para a equipe liberada." }, 403);
+    const { data: ativo } = await eu.rpc("hz_tem_modulo", { p_modulo: "secretaria" });
+    if (!ativo) return json({ ok: false, erro: "A Secretária não está liberada para o seu usuário." }, 403);
 
     const u = new URL(req.url);
     const compra = u.searchParams.get("compra");
