@@ -4,7 +4,7 @@
 //
 // O PNCP é lento e responde 429 a rajadas; a função tem 150 s de vida. Por isso trabalha em fatias:
 // cada chamada processa as próximas combinações estado × modalidade até ~100 s e guarda onde parou
-// (hz_estado). O agendamento chama a cada 6 min, às 07h e às 13h de Maceió, e a varredura se completa.
+// (hz_estado), inclusive a página. O agendamento chama a cada 6 min, às 07h e às 13h de Maceió.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const API = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta";
@@ -36,14 +36,14 @@ const iso = (s?: string) => (s ? (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + "-03:
 const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 // deno-lint-ignore no-explicit-any
-async function buscar(uf: string, mod: number, dataFinal: string, prazo: number): Promise<any[]> {
+async function buscar(uf: string, mod: number, dataFinal: string, prazo: number, inicio = 1): Promise<{ lidas: any[]; parou: number | null }> {
   // deno-lint-ignore no-explicit-any
   const todos: any[] = [];
-  for (let pagina = 1; pagina <= 10; pagina++) {
+  for (let pagina = inicio; pagina <= 40; pagina++) {
     const u = `${API}?dataFinal=${dataFinal}&codigoModalidadeContratacao=${mod}&uf=${uf}&pagina=${pagina}&tamanhoPagina=50`;
     let r: Response | null = null;
     for (let t = 0; t < 4; t++) {
-      if (Date.now() > prazo) throw new Error(`sem tempo em ${uf}/${mod}`);
+      if (Date.now() > prazo) return { lidas: todos, parou: pagina };   // continua desta página na próxima chamada
       try {
         r = await fetch(u, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(30000) });
         if (r.status === 204 || r.ok || (r.status >= 400 && r.status < 500 && r.status !== 429)) break;
@@ -58,7 +58,7 @@ async function buscar(uf: string, mod: number, dataFinal: string, prazo: number)
     if (!j.paginasRestantes || j.paginasRestantes <= 0) break;
     await pausa(500);
   }
-  return todos;
+  return { lidas: todos, parou: null };
 }
 
 // deno-lint-ignore no-explicit-any
@@ -113,20 +113,19 @@ Deno.serve(async () => {
   while (s.proxima < TAREFAS.length && Date.now() < prazo - 15_000) {
     const { uf, m } = TAREFAS[s.proxima];
     try {
-      const lidas = await buscar(uf, m, dataFinal, prazo);
+      const { lidas, parou } = await buscar(uf, m, dataFinal, prazo, s.pagina ?? 1);
       const linhas = filtrar(lidas, agora);
       if (linhas.length) {
         const { error } = await db.from("hz_licitacoes").upsert(linhas, { onConflict: "id" });
         if (error) throw error;
       }
       s.lidas += lidas.length; s.camisaria += linhas.length;
+      if (parou) { s.pagina = parou; break; }   // tempo acabou no meio: guarda a página e segue na próxima chamada
     } catch (e) {
-      const msg = String((e as Error).message ?? e);
-      if (msg.startsWith("sem tempo") && (s.adiada ?? 0) < 2) { s.adiada = (s.adiada ?? 0) + 1; break; } // tenta de novo na próxima chamada
-      s.erros.push(msg.slice(0, 120));
+      s.erros.push(String((e as Error).message ?? e).slice(0, 120));
     }
     feitas.push(`${uf}/${m}`);
-    s.proxima++; s.adiada = 0;
+    s.proxima++; s.pagina = 1;
     await pausa(400);
   }
   const fim = s.proxima >= TAREFAS.length;

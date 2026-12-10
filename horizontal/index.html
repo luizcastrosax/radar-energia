@@ -33,7 +33,7 @@ header{position:sticky;top:0;z-index:20;background:radial-gradient(120% 140% at 
 .brand{display:flex;align-items:center;gap:10px;max-width:760px;margin:auto}
 .logo{width:42px;height:42px;border-radius:12px;object-fit:cover;box-shadow:0 0 18px #2b5cff66}
 .brand b{letter-spacing:.08em;font-size:15px}.brand small{display:block;color:var(--mute);font-size:11px;letter-spacing:.18em}
-.brand .who{margin-left:auto;text-align:right;font-size:12px;color:var(--mute)}.brand .who b{display:block;color:var(--neon);font-size:12px;letter-spacing:0}
+.brand .who{margin-left:auto;text-align:right;font-size:12px;color:var(--mute);background:none;border:0;padding:4px 0;min-height:0;font-weight:500;cursor:pointer}.brand .who b{display:block;color:var(--neon);font-size:12px;letter-spacing:0}
 main{max-width:760px;margin:auto;padding:18px 16px 30px}
 h1{font-size:25px;margin:4px 0 4px;letter-spacing:-.01em;text-transform:uppercase}h2{font-size:19px;margin:18px 0 8px}h3{margin:0;font-size:17px}
 .lead{color:var(--mute);margin:0 0 14px;font-size:14px}
@@ -83,18 +83,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 </style>
 </head>
 <body>
-<header><div class="brand"><img class="logo" src="logo-96.png" alt="T-Shirt Horizontal"><div><b id="marca">RADAR HORIZONTAL</b><small id="sub">CAMISARIA · FARDAMENTO</small></div><div class="who" id="who"></div></div></header>
+<header><div class="brand"><img class="logo" src="logo-96.png" alt="T-Shirt Horizontal"><div><b id="marca">RADAR HORIZONTAL</b><small id="sub">CAMISARIA · FARDAMENTO</small></div><button class="who" id="who" type="button" aria-label="Minha conta"></button></div></header>
 <main id="app"><div class="spin">CARREGANDO…</div></main>
 <footer id="rodape"></footer>
 <nav class="bar" id="bar" hidden>
   <button data-r="buscar"><span>🔎</span>Buscar</button>
   <button data-r="licitacoes"><span>🏛️</span>Licitações<b class="badge" id="bLic" hidden></b></button>
+  <button data-r="secretaria"><span>🤖</span>Secretária</button>
   <button data-r="crm"><span>📋</span>CRM</button>
   <button data-r="orcamentos"><span>🧾</span>Orçamentos<b class="badge" id="bPed" hidden></b></button>
   <button data-r="custos"><span>🧮</span>Custos</button>
   <button data-r="guia"><span>📘</span>Guia</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
-  <button data-r="conta"><span>👤</span>Conta</button>
 </nav>
 <dialog id="dlg"></dialog>
 <script src="../supabase.js"></script>
@@ -102,6 +102,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <script src="jspdf.umd.min.js"></script>
 <script src="guia.js"></script>
 <script src="custos.js"></script>
+<script src="jszip.min.js"></script>
+<script src="secretaria.js"></script>
 <script>
 'use strict';
 /* ============ base ============ */
@@ -160,6 +162,7 @@ async function iniciar() {
   if (params.has('ref') || params.has('orcamento')) return telaPedidoPublico(params.get('ref'));
   if (params.has('sair')) return telaOptout();
   if (params.has('grade')) return telaGradePublica(params.get('grade'));
+  if (params.has('convite')) { try { localStorage.setItem('hz_convite', params.get('convite')); } catch (_) {} const { data: ss } = await sb.auth.getSession(); if (!ss.session) return telaConvite(params.get('convite')); }
   const { data } = await sb.auth.getSession();
   if (!data.session) return telaLogin();
   await carregarPerfil();
@@ -167,10 +170,13 @@ async function iniciar() {
 sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') telaNovaSenha(); });
 
 async function carregarPerfil() {
-  const r = await sb.rpc('hz_entrar');
+  let conv = null; try { conv = localStorage.getItem('hz_convite'); } catch (_) {}
+  const r = await sb.rpc('hz_entrar', conv ? { p_convite: conv } : {});
+  if (conv && r.data) { try { localStorage.removeItem('hz_convite'); } catch (_) {} if (r.data.papel !== 'pendente') sessionStorage.setItem('hz_boasvindas', '1'); }
   ME = r.data;
   if (!ME) { app.innerHTML = `<div class="empty">Não foi possível abrir seu perfil${r.error ? ': ' + esc(r.error.message) : ''}.</div><button class="alt" onclick="sair()">Sair</button>`; return; }
-  $('#who').innerHTML = `Olá, ${esc(ME.nome.split(' ')[0] || 'vendedor')}<b>${ME.papel.toUpperCase()}</b>`;
+  $('#who').innerHTML = `Olá, ${esc(ME.nome.split(' ')[0] || 'vendedor')} ⚙️<b>${ME.papel.toUpperCase()}</b>`;
+  $('#who').onclick = () => ir('conta');
   if (ME.papel === 'pendente' || ME.papel === 'bloqueado') return telaPendente();
   await carregarSegmentos();
   const cf = await sb.from('hz_config').select('chave,valor'); (cf.data || []).forEach(c => CONFIG[c.chave] = c.valor);
@@ -191,7 +197,7 @@ function rota() {
   const r = (location.hash.slice(1) || 'buscar').split('/')[0];
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
   window.scrollTo(0, 0);
-  ({buscar: telaBuscar, custos: telaCustos, guia: telaGuia, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({buscar: telaBuscar, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
 
@@ -252,10 +258,12 @@ function telaBuscar() {
 }
 function telaEstados() {
   const hot = Object.keys(SEGS).filter(quente);
-  app.innerHTML = `<h1>Quem compra camisa?</h1><p class="lead">Igrejas, escolas, secretarias, corridas, eventos e empresas que usam fardamento.</p>
+  const bv = sessionStorage.getItem('hz_boasvindas'); sessionStorage.removeItem('hz_boasvindas');
+  app.innerHTML = `${bv ? `<div class="note gold">🎉 Bem-vindo(a) à equipe! Seu acesso já está liberado.</div>${cardInstalar()}` : ''}<h1>Quem compra camisa?</h1><p class="lead">Igrejas, escolas, secretarias, corridas, eventos e empresas que usam fardamento.</p>
   <div class="grid">${Object.entries(UFS).map(([s, n]) => `<button class="uf" data-uf="${s}"><small>${s}</small><b>${n}</b><span id="q${s}">…</span></button>`).join('')}</div>
   ${hot.length ? `<div class="note gold">🔥 <b>Época quente em ${MESES[MES - 1]}:</b> ${hot.map(s => (ICONE[s] || '') + ' ' + esc(s)).join(' · ')}. Esses segmentos costumam decidir a compra agora.</div>` : ''}
   <div class="note">Fonte: dados abertos do CNPJ da Receita Federal${BASE ? ' (base ' + BASE + ')' : ''}. O potencial de peças por ano é uma <b>estimativa</b> por segmento e porte, para priorizar contatos.</div>`;
+  ligarInstalar();
   app.querySelectorAll('.uf').forEach(b => b.onclick = () => { st.uf = b.dataset.uf; st.municipio = ''; st.segmento = ''; st.faixa = 0; st.itens = []; st._pronto = false; telaFiltros(); });
   if (!BASE) sb.from('hz_empresas').select('base_ref').limit(1).then(r => { if (r.data?.[0]?.base_ref) BASE = r.data[0].base_ref; });
   for (const s of Object.keys(UFS)) sb.from('hz_empresas').select('cnpj', { count: 'estimated', head: true }).eq('uf', s).eq('excluida', false)
@@ -374,8 +382,10 @@ async function telaLicitacoes() {
   if (licFiltro.uf) q = q.eq('uf', licFiltro.uf);
   const [r, ult] = await Promise.all([q, sb.from('hz_licitacoes').select('visto_em').order('visto_em', { ascending: false }).limit(1)]);
   const lics = r.data || [];
+  const dos = lics.length ? (await sb.from('hz_dossies').select('id,licitacao_id').in('licitacao_id', lics.map(l => l.id)).order('created_at', { ascending: false })).data || [] : [];
+  lics.forEach(l => l._dossie = dos.find(d => d.licitacao_id === l.id)?.id);
   app.innerHTML = `<h1>Licitações abertas</h1><p class="lead">Compras públicas de AL e PE com proposta em aberto no PNCP que citam camisa, fardamento, uniforme, abadá ou vestuário.${ult.data?.[0] ? ' Última varredura: ' + new Date(ult.data[0].visto_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>
-  <div class="acts" style="margin:0 0 10px"><a class="btn" href="https://claude.ai/artifact/LY5ZoevTXpyHg5wy6WpNVN" target="_blank" rel="noopener">🤖 Secretária: analisar edital</a><a class="btn" href="#guia">📘 Passo a passo</a></div>
+  <div class="acts" style="margin:0 0 10px"><a class="btn" href="#secretaria">🤖 Secretária</a><a class="btn" href="#guia">📘 Passo a passo</a></div>
   <div class="tabs">${[['abertas','Abertas'],['participando','Em análise / participando'],['encerradas','Encerradas e descartadas']].map(([s, n]) => `<button class="sm ${s === licFiltro.st ? '' : 'alt'}" data-st="${s}">${n}</button>`).join('')}</div>
   <div class="chips" style="margin-bottom:12px">${[['', 'AL + PE'], ['AL', 'Alagoas'], ['PE', 'Pernambuco']].map(([u, n]) => `<button class="chip ${u === licFiltro.uf ? 'on' : ''}" data-uf="${u}">${n}</button>`).join('')}</div>
   <div id="lista">${lics.map(cardLic).join('') || `<div class="empty">${licFiltro.st === 'abertas' ? 'Nenhuma licitação de camisaria aberta agora. O radar varre o PNCP duas vezes por dia e avisa aqui.' : 'Nada aqui.'}</div>`}</div>
@@ -386,6 +396,7 @@ async function telaLicitacoes() {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const l = lics.find(x => x.id === b.closest('.card').dataset.id);
     if (b.dataset.a === 'st') editarLic(l);
+    if (b.dataset.a === 'sec') { SEC_ABRIR = { lic: l, dossie: l._dossie || null }; ir('secretaria'); }
     if (b.dataset.a === 'crm') {
       b.disabled = true;
       try {
@@ -406,7 +417,8 @@ function cardLic(l) {
     <div class="ln"><i>📅</i><span class="prazo ${c}">${p}</span></div>
     ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 160))}</span></div>` : ''}
     <div class="acts">${l.link_pncp ? `<a class="btn" href="${esc(l.link_pncp)}" target="_blank" rel="noopener">📄 Edital no PNCP</a>` : ''}${l.link_origem ? `<a class="btn" href="${esc(l.link_origem)}" target="_blank" rel="noopener">↗ Sistema de compras</a>` : ''}</div>
-    <div class="acts"><button class="sm alt" data-a="st">Status e anotações</button><button class="sm" data-a="crm">→ Levar ao CRM</button></div></div>`;
+    <div class="acts"><button class="sm" data-a="sec">🤖 ${l._dossie ? 'Ver dossiê da Secretária' : 'Secretária: analisar edital'}</button></div>
+    <div class="acts"><button class="sm alt" data-a="st">Status e anotações</button><button class="sm alt" data-a="crm">→ Levar ao CRM</button></div></div>`;
 }
 function editarLic(l) {
   const d = $('#dlg');
@@ -508,6 +520,7 @@ function editorOrcamento(l) {
   d.showModal();
   const ler = () => [...d.querySelectorAll('#oit .card')].map(c => ({ descricao: c.querySelector('.od').value.trim(), quantidade: Number(c.querySelector('.oq').value.replace(/\D/g, '')) || null, valor_unit: dinheiro(c.querySelector('.ov').value) }));
   const somar = () => {
+    if (!d.querySelector('#opc')) { d.oninput = null; return; }
     const it = ler();
     d.querySelectorAll('#oit .card').forEach((c, k) => { const t = Number(it[k].quantidade || 0) * Number(it[k].valor_unit || 0); c.querySelector('.ot').textContent = t ? '= ' + reais(t) : ''; });
     $('#opc').textContent = num(pecas(it)); $('#otot').textContent = reais(totalItens(it));
@@ -792,7 +805,7 @@ async function telaGuia() {
   const G = window.GUIA;
   app.innerHTML = `<div class="guia"><h1>Guia de licitações</h1>
     <p class="lead">Do cadastro da empresa ao dinheiro na conta, passo a passo. Toque em cada etapa para abrir. Atualizado em ${G.atualizado}.</p>
-    <a class="btn" href="https://claude.ai/artifact/LY5ZoevTXpyHg5wy6WpNVN" target="_blank" rel="noopener" style="width:100%;margin-bottom:10px">🤖 Secretária de licitações: envie o edital em PDF e receba o dossiê</a>
+    <a class="btn" href="#secretaria" style="width:100%;margin-bottom:10px">🤖 Secretária de licitações: ela lê o edital e monta o dossiê</a>
     <div class="passos">${G.secoes.map(x => `<a href="#guia/${x.id}" data-ir="${x.id}">${x.icone} ${esc(x.titulo.replace(/^\d+\.\s*/, '').split(':')[0].split('(')[0].trim())}</a>`).join('')}</div>
     ${G.secoes.map((x, k) => `<details id="g_${x.id}" ${k === 0 ? 'open' : ''}><summary>${x.icone} ${esc(x.titulo)}</summary>${x.html}</details>`).join('')}
     <div class="note">⚠️ Este guia resume a regra geral (Lei 14.133/2021, LC 123/2006 e normas da Receita) para orientar a equipe. Não substitui o edital, o contador nem o advogado. Valores e prazos mudam: confira sempre a norma do ano.</div></div>`;
@@ -850,6 +863,83 @@ function telaCustos() {
   app.innerHTML = '<div id="custos"></div>';
   window.CUSTOS.tela($('#custos'), { config: CONFIG, admin: ME.papel === 'admin', salvarConfig });
 }
+
+
+/* ============ SECRETÁRIA (secretaria.js) ============ */
+let SEC_ABRIR = {};
+function telaSecretaria() {
+  app.innerHTML = '<div id="sec"></div>';
+  const o = SEC_ABRIR; SEC_ABRIR = {};
+  window.SECRETARIA.tela($('#sec'), { sb, ME, toast, ir, funcUrl: CFG.supabaseUrl + '/functions/v1', anon: CFG.supabaseAnonKey }, o);
+}
+
+/* ============ CONVITE DE FUNCIONÁRIO E INSTALAÇÃO DO APP ============ */
+const linkConvite = c => location.origin + location.pathname + '?convite=' + c;
+const PASSOS_INSTALAR = `📲 Como instalar no celular:\n• iPhone: abra o link no Safari → toque em Compartilhar (quadrado com seta) → "Adicionar à Tela de Início".\n• Android: abra no Chrome → toque nos 3 pontinhos → "Instalar app" (ou "Adicionar à tela inicial").`;
+function msgConvite(c) {
+  return `Olá, ${c.nome.split(' ')[0]}! Você foi convidado(a) para a equipe da T-Shirt Horizontal. 👕\n\n1️⃣ Abra o link e crie sua conta (e-mail e senha):\n${linkConvite(c.codigo)}\n\n2️⃣ Confirme o e-mail que vai chegar e entre no app.\n\n${PASSOS_INSTALAR}\n\nO link vale por 15 dias.`;
+}
+async function dialogConvite() {
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">Convidar funcionário</h2><p class="lead">Ele recebe um link pelo WhatsApp, cria a conta e já entra liberado, sem você precisar aprovar.</p>
+    <form id="fc"><label>Nome</label><input id="cn" required maxlength="80"><label>WhatsApp</label><input id="cz" inputmode="tel" placeholder="(82) 99999-9999">
+    <label>Acesso</label><select id="cp"><option value="vendedor">Vendedor (busca, CRM, orçamentos, licitações)</option><option value="admin">Administrador (tudo, inclusive equipe e dados da empresa)</option></select>
+    <div class="msg" id="msg"></div><div class="row" style="margin-top:14px"><button type="button" class="alt" id="cx">Cancelar</button><button>Gerar convite</button></div></form>`;
+  d.showModal(); $('#cx').onclick = () => d.close();
+  $('#fc').onsubmit = async e => {
+    e.preventDefault();
+    const r = await sb.from('hz_convites').insert({ nome: $('#cn').value.trim(), whatsapp: $('#cz').value.replace(/\D/g, '') || null, papel: $('#cp').value, criado_por: ME.id }).select().single();
+    if (r.error) return msg(tr(r.error.message), 'err');
+    mostrarConvite(r.data);
+  };
+}
+function mostrarConvite(c) {
+  const d = $('#dlg'); if (!d.open) d.showModal();
+  const t = msgConvite(c);
+  d.innerHTML = `<h2 style="margin-top:0">Convite de ${esc(c.nome)}</h2><div class="link">${esc(linkConvite(c.codigo))}</div>
+    <div class="acts" style="flex-direction:column">${c.whatsapp ? '<button id="cw">💬 Enviar pelo WhatsApp</button>' : ''}<button class="${c.whatsapp ? 'alt' : ''}" id="cs">📤 Compartilhar mensagem</button><button class="alt" id="cc">Copiar mensagem</button></div>
+    <details class="note" style="margin-top:12px"><summary style="cursor:pointer">Ver a mensagem</summary><pre style="white-space:pre-wrap;font:inherit;margin:8px 0 0">${esc(t)}</pre></details>
+    <button class="back" id="fc2" style="width:100%;margin-top:10px">Fechar</button>`;
+  if ($('#cw')) $('#cw').onclick = () => window.open(`https://wa.me/${wa(c.whatsapp)}?text=${encodeURIComponent(t)}`, '_blank');
+  $('#cs').onclick = () => navigator.share ? navigator.share({ title: 'Convite T-Shirt Horizontal', text: t }).catch(() => {}) : $('#cc').click();
+  $('#cc').onclick = async () => { try { await navigator.clipboard.writeText(t); toast('Mensagem copiada'); } catch { prompt('Copie:', t); } };
+  $('#fc2').onclick = () => { d.close(); if ((location.hash || '').startsWith('#admin')) telaAdmin(); };
+}
+async function telaConvite(codigo) {
+  $('#bar').hidden = true; modoCliente(); document.title = 'Convite · T-Shirt Horizontal';
+  const r = await sb.rpc('hz_convite_ver', { p_codigo: codigo });
+  const c = r.data;
+  if (!c || !c.valido) { app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Convite ${c ? 'já usado ou vencido' : 'não encontrado'}</h1><p class="lead">Peça um novo link ao administrador. Se você já criou a conta, é só <a href="./">entrar</a>.</p>`; return; }
+  app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div>
+    <h1>Bem-vindo(a), ${esc(c.nome.split(' ')[0])}!</h1><p class="lead">${esc(c.por || 'A gerência')} convidou você para a equipe da T-Shirt Horizontal. Crie sua conta para começar.</p>
+    <form id="f"><label>Nome completo</label><input id="nome" required value="${esc(c.nome)}"><label>WhatsApp</label><input id="zap" inputmode="tel" required placeholder="(82) 99999-9999">
+    <label>E-mail</label><input id="em" type="email" required autocomplete="email"><label>Crie uma senha</label><input id="pw" type="password" minlength="6" required autocomplete="new-password">
+    <div class="msg" id="msg"></div><button style="width:100%;margin-top:14px">Criar minha conta</button></form>
+    <p style="text-align:center;margin-top:14px"><a href="./">Já tenho conta · Entrar</a></p>
+    <div class="note">${esc(PASSOS_INSTALAR).replace(/\n/g, '<br>')}</div>`;
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true; msg('');
+    try {
+      const d = ck(await sb.auth.signUp({ email: $('#em').value.trim(), password: $('#pw').value, options: { data: { app: 'horizontal', convite: codigo, nome: $('#nome').value.trim(), whatsapp: $('#zap').value.replace(/\D/g, '') }, emailRedirectTo: location.origin + location.pathname + '?convite=' + codigo } }));
+      if (!d.session) { app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Quase lá! 📧</h1><p class="lead">Enviamos um e-mail para <b>${esc($('#em')?.value || '')}</b>. Abra e toque no link de confirmação. Depois, entre no app com seu e-mail e senha.</p><div class="note">${esc(PASSOS_INSTALAR).replace(/\n/g, '<br>')}</div><a class="btn" href="./" style="width:100%">Ir para o login</a>`; return; }
+      history.replaceState(null, '', location.pathname); await carregarPerfil();
+    } catch (er) { msg(er.message, 'err'); b.disabled = false; }
+  };
+}
+// Instalar como app (Android/Chrome mostra o botão; iPhone recebe o passo a passo)
+let pedidoInstalar = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; });
+const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function cardInstalar() {
+  if (instalado()) return '';
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `<div class="card" id="instCard"><h3>📲 Instale o app no celular</h3>
+    ${pedidoInstalar ? '<button id="instBtn" style="width:100%;margin-top:8px">Instalar agora</button>' : ios
+      ? '<p class="lead" style="font-size:14px;margin:6px 0 0">No <b>Safari</b>: toque em <b>Compartilhar</b> (quadrado com a seta para cima) → <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.</p>'
+      : '<p class="lead" style="font-size:14px;margin:6px 0 0">No <b>Chrome</b>: toque nos <b>3 pontinhos</b> (canto de cima) → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p>'}</div>`;
+}
+function ligarInstalar() { const b = $('#instBtn'); if (b) b.onclick = async () => { pedidoInstalar.prompt(); await pedidoInstalar.userChoice.catch(() => {}); pedidoInstalar = null; $('#instCard')?.remove(); }; }
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // Páginas que o cliente vê: só a marca, sem o nome interno do radar
 function modoCliente() { $('#marca').textContent = 'T-SHIRT HORIZONTAL'; $('#sub').textContent = 'CAMISAS · FARDAMENTO'; document.title = 'T-Shirt Horizontal · Orçamento de camisas'; }
@@ -957,12 +1047,20 @@ function telaOptout() {
 async function telaAdmin() {
   if (ME.papel !== 'admin') return ir('buscar');
   app.innerHTML = '<h1>Administração</h1><div class="spin">CARREGANDO…</div>';
-  const [res, pes, imp, opt] = await Promise.all([sb.rpc('hz_resumo_admin'), sb.from('hz_perfis').select('*').order('created_at', { ascending: false }), sb.from('hz_importacoes').select('*').order('id', { ascending: false }).limit(8), sb.from('optout').select('*').order('id', { ascending: false }).limit(50)]);
+  const [res, pes, imp, opt, conv, uso] = await Promise.all([sb.rpc('hz_resumo_admin'), sb.from('hz_perfis').select('*').order('created_at', { ascending: false }), sb.from('hz_importacoes').select('*').order('id', { ascending: false }).limit(8), sb.from('optout').select('*').order('id', { ascending: false }).limit(50),
+    sb.from('hz_convites').select('*').is('usado_por', null).gt('expira_em', new Date().toISOString()).order('created_at', { ascending: false }),
+    sb.from('hz_ia_uso').select('tokens_entrada,tokens_saida').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString())]);
+  const usoIA = (uso.data || []).reduce((a, u) => ({ n: a.n + 1, i: a.i + (u.tokens_entrada || 0), o: a.o + (u.tokens_saida || 0) }), { n: 0, i: 0, o: 0 });
   const s = res.data || {};
   const pend = (pes.data || []).filter(p => p.papel === 'pendente');
   app.innerHTML = `<h1>Administração</h1><p class="lead">Base da Receita: <b>${s.base || 'ainda não importada'}</b></p>
   <div class="stat"><div><b>${num(s.al)}</b><span>clientes em AL</span></div><div><b>${num(s.pe)}</b><span>clientes em PE</span></div><div><b>${num(s.licitacoes)}</b><span>licitações abertas</span></div><div><b>${num(s.pedidos)}</b><span>pedidos de orçamento</span></div><div><b>${num(s.leads)}</b><span>contatos no CRM</span></div><div><b>${num(s.fechados)}</b><span>fechados</span></div></div>
-  ${pend.length ? `<h2>Aguardando liberação (${pend.length})</h2>` : ''}
+  <h2>Equipe</h2>
+  <button id="convidar" style="width:100%">➕ Convidar funcionário</button>
+  <p class="lead" style="font-size:13px;margin-top:6px">Ele recebe o link no WhatsApp com o passo a passo para instalar o app no celular e já entra liberado.</p>
+  ${(conv.data || []).length ? `<h3 style="margin:12px 0 6px">Convites aguardando (${conv.data.length})</h3>${conv.data.map(c => `<div class="card" style="padding:10px" data-cv="${esc(c.codigo)}"><b>${esc(c.nome)}</b> <span class="tag g">${esc(c.papel)}</span><div class="rz">vence em ${dataBR(c.expira_em)}</div><div class="acts"><button class="sm" data-cva="ver">Reenviar</button><button class="sm warn" data-cva="del">Cancelar</button></div></div>`).join('')}` : ''}
+  <table id="eq" style="margin-top:12px"><tr><th>Nome</th><th>Acesso</th></tr>${(pes.data || []).filter(p => p.papel !== 'pendente').map(p => `<tr><td>${esc(p.nome || p.email)}<br><small style="color:var(--mute)">${esc(p.email)}</small></td><td><select data-id="${p.id}" ${p.id === ME.id ? 'disabled' : ''}>${['vendedor', 'admin', 'bloqueado'].map(x => `<option ${x === p.papel ? 'selected' : ''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table>
+  ${pend.length ? `<h3 style="margin:14px 0 6px">Cadastros sem convite aguardando liberação (${pend.length})</h3>` : ''}
   <div id="pend">${pend.map(p => `<div class="card" data-id="${p.id}"><h3>${esc(p.nome || p.email)}</h3><div class="rz">${esc(p.email)} · ${esc(fone(p.whatsapp))}</div><div class="acts"><button class="sm" data-p="vendedor">Liberar como vendedor</button><button class="sm warn" data-p="bloqueado">Recusar</button></div></div>`).join('')}</div>
   <h2>Dados da empresa e Pix</h2>
   <p class="lead">Saem no orçamento em PDF e na mensagem do Pix da entrada.</p>
@@ -975,14 +1073,23 @@ async function telaAdmin() {
     <label>Condições padrão do orçamento</label><textarea name="condicoes">${esc(CONFIG.condicoes)}</textarea>
     <button style="width:100%;margin-top:12px">Salvar dados da empresa</button>
   </form>
-  <h2>Equipe</h2>
-  <table id="eq"><tr><th>Nome</th><th>Papel</th></tr>${(pes.data || []).filter(p => p.papel !== 'pendente').map(p => `<tr><td>${esc(p.nome || p.email)}<br><small style="color:var(--mute)">${esc(p.email)}</small></td><td><select data-id="${p.id}" ${p.id === ME.id ? 'disabled' : ''}>${['vendedor', 'admin', 'bloqueado'].map(x => `<option ${x === p.papel ? 'selected' : ''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table>
+  <h2>Secretária (IA)</h2>
+  <p class="lead">Últimos 30 dias: <b>${usoIA.n}</b> leituras de edital · ${num(usoIA.i)} tokens lidos e ${num(usoIA.o)} escritos. O custo aparece no console da Anthropic.</p>
+  <div class="acts" style="margin-bottom:6px"><button class="sm alt" id="trocaChave">Trocar a chave da IA</button></div>
   <h2>Atualizações</h2>
   ${(imp.data || []).map(i => `<div class="ln"><i>${i.status === 'concluida' ? '✅' : i.status === 'rodando' ? '⏳' : '⚠️'}</i><span>${i.fonte === 'pncp' ? 'Licitações PNCP' : 'Receita'} ${esc(i.base_ref)} · ${i.fonte === 'pncp' ? num(i.total) + ' compras lidas, ' + num(i.importados) + ' de camisaria' : num(i.total) + ' clientes'} · ${new Date(i.iniciado_em).toLocaleString('pt-BR')}${i.removidos ? ' · ' + i.removidos + ' removidos' : ''}${i.detalhe ? '<br><small style="color:var(--mute)">' + esc(i.detalhe.slice(0, 200)) + '</small>' : ''}</span></div>`).join('') || '<p class="lead">Nenhuma ainda.</p>'}
   <div class="note">A base da Receita atualiza sozinha todo dia 23. As licitações do PNCP são varridas todo dia às 07h e às 13h.</div>
   <h2>Pedidos de exclusão</h2>
   ${(opt.data || []).map(o => `<div class="ln"><i>🚫</i><span>${esc([o.cnpj && fmtCnpj(o.cnpj), o.telefone && fone(o.telefone), o.email].filter(Boolean).join(' · '))} — ${dataBR(o.created_at)}${o.motivo ? ' · ' + esc(o.motivo) : ''}</span></div>`).join('') || '<p class="lead">Nenhum.</p>'}
   <div class="note">Link público de exclusão (vale também para o Radar Energia): <span class="link" style="display:block;margin-top:6px">${esc(location.origin + location.pathname + '?sair')}</span></div>`;
+  $('#convidar').onclick = dialogConvite;
+  app.querySelectorAll('[data-cv]').forEach(card => card.onclick = async ev => {
+    const a = ev.target.closest('[data-cva]')?.dataset.cva; if (!a) return;
+    const c = conv.data.find(x => x.codigo === card.dataset.cv);
+    if (a === 'ver') mostrarConvite(c);
+    if (a === 'del' && confirm('Cancelar o convite de ' + c.nome + '?')) { await sb.from('hz_convites').delete().eq('codigo', c.codigo); telaAdmin(); }
+  });
+  $('#trocaChave').onclick = async () => { const k = prompt('Cole a nova chave da IA (sk-ant-…). Deixe vazio para desligar a Secretária.'); if (k === null) return; const r = await sb.rpc('hz_salvar_chave_ia', { p_chave: k }); toast(r.error ? r.error.message : (r.data ? 'Chave salva' : 'Secretária desligada')); };
   $('#cfg').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target);
     const linhas = [...f.entries()].map(([chave, valor]) => ({ chave, valor: String(valor).trim(), atualizado_em: new Date().toISOString() }));
@@ -996,13 +1103,14 @@ async function telaAdmin() {
 
 /* ============ CONTA ============ */
 function telaConta() {
-  app.innerHTML = `<h1>Minha conta</h1>
+  app.innerHTML = `<h1>Minha conta</h1>${cardInstalar()}
   <label>Nome</label><input id="nm" value="${esc(ME.nome)}">
   <label>WhatsApp</label><input id="zp" inputmode="tel" value="${esc(fone(ME.whatsapp))}">
   <label>Mensagem do botão "Oferecer pelo WhatsApp"</label><textarea id="mg" style="min-height:150px">${esc(localStorage.getItem('hz_msg') || MSG_PADRAO)}</textarea>
   <p class="lead" style="font-size:12px;margin-top:6px">Use {meu_nome}, {empresa} e {publico} (ex.: "igrejas e ministérios"): o app troca sozinho.</p>
   <div class="row" style="margin-top:8px"><button class="alt" id="rp">Restaurar padrão</button><button id="sv">Salvar</button></div>
   <button class="warn" style="width:100%;margin-top:22px" onclick="sair()">Sair</button>`;
+  ligarInstalar();
   $('#rp').onclick = () => { $('#mg').value = MSG_PADRAO; };
   $('#sv').onclick = async () => {
     localStorage.setItem('hz_msg', $('#mg').value.trim() || MSG_PADRAO);

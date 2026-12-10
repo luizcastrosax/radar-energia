@@ -19,6 +19,12 @@ CONFIG = [{"chave": "telefone", "valor": "(82) 99625-4745"}, {"chave": "email", 
           {"chave": "condicoes", "valor": "Será dado início à fabricação após o envio das artes com os tamanhos.\nNão nos responsabilizamos por eventuais erros na arte após a aprovação do cliente."},
           {"chave": "pix_chave", "valor": "12345678000190"}, {"chave": "pix_nome", "valor": "Horizontal Confeccoes"}, {"chave": "pix_cidade", "valor": "MACEIO"}]
 TOKEN = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+CONVITES, DOSSIES, IA_CHAMADAS = [], [], []
+DOSSIE = {"orgao": "MUNICIPIO DE ARAPIRACA", "numero": "PE 16/2026", "modalidade": "Pregão eletrônico", "registro_precos": True, "objeto": "Fardamento escolar", "valor_total_estimado": 845000.5, "plataforma": "Compras.gov.br",
+          "datas": [{"evento": "Abertura da sessão", "data": "2026-12-12", "hora": "09:00", "pagina": "edital.pdf · pág. 1"}], "itens": [{"item": "1", "descricao": "Camisa malha PV", "especificacao": "gola careca, azul", "quantidade": 1200, "unidade": "un", "valor_unit_estimado": 25.5, "pagina": "pág. 2"}],
+          "habilitacao": {"juridica": ["Contrato social"], "fiscal_trabalhista": ["CND federal", "CRF FGTS"], "economico_financeira": ["Balanço 2025"], "tecnica": ["Atestado de 50% do quantitativo"], "declaracoes": []},
+          "amostra": {"exige": True, "prazo": "3 dias úteis", "como": "1 peça por item"}, "entrega": {"prazo": "30 dias"}, "pagamento": {"prazo": "30 dias"}, "riscos": [{"nivel": "alto", "ponto": "Amostra em 3 dias", "por_que": "prazo curto"}],
+          "perguntas": ["Qual a gramatura mínima?"], "tarefas": [{"tarefa": "Separar amostra", "quando": "até 15/12"}], "veredito": {"participar": "sim", "motivo": "Itens de vestuário compatíveis"}, "resumo_whatsapp": "Licitação boa"}
 PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
 
 
@@ -49,6 +55,8 @@ def supabase(route, req):
                             "hz_cnpjs_em_atendimento": [{"cnpj": l["cnpj"], "meu": True} for l in LEADS if l.get("cnpj")],
                             "hz_nome_vendedor": "Luiz",
                             "hz_proximo_orcamento": "HZ-2026-0001",
+                            "hz_ia_configurada": True,
+                            "hz_convite_ver": {"nome": "Maria Souza", "por": "Luiz", "valido": True},
                             "hz_grade_abrir": {"cliente": "Corrida Solidária do Farol", "vendedor": "Luiz", "grade": None, "itens": (LEADS[-1].get("itens") if LEADS else None) or []},
                             "hz_grade_salvar": (GRADE.append(json.loads(req.post_data)) or True) if fn == "hz_grade_salvar" else None,
                             "hz_resumo_admin": {"empresas": 3, "al": 3, "pe": 0, "excluidas": 0, "leads": len(LEADS), "fechados": 0, "pedidos": len(PEDS), "licitacoes": 1, "base": "2026-11"}}.get(fn))
@@ -80,6 +88,25 @@ def supabase(route, req):
         if m == "PATCH": [x.update(json.loads(req.post_data)) for x in PEDS]; return resp(route, None, 204)
         if m == "HEAD": return resp(route, None, 200, {"Content-Range": f"*/{len(PEDS)}"})
         return resp(route, PEDS)
+    if p.startswith("/functions/v1/pncp-arquivos"):
+        if "compra" in q: return resp(route, {"ok": True, "arquivos": [{"titulo": "Edital_PE_016", "tipo": "Edital", "url": "https://pncp.gov.br/pncp-api/v1/x/arquivos/1", "data": "2026-12-01T10:00:00"}]})
+        return route.fulfill(status=200, headers={"Content-Type": "application/pdf", "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "x-nome", "x-nome": "Edital_PE_016.pdf"}, body=open("/tmp/edital_teste.pdf", "rb").read())
+    if p.startswith("/functions/v1/secretaria-hz"):
+        IA_CHAMADAS.append(json.loads(req.post_data)); return resp(route, {"ok": True, "dados": DOSSIE})
+    if tab == "hz_dossies":
+        if m == "POST":
+            r = {**json.loads(req.post_data), "id": len(DOSSIES) + 1, "feitas": {}, "created_at": "2026-12-10T12:00:00Z"}; DOSSIES.append(r)
+            return resp(route, r if obj else [r], 201)
+        if m == "PATCH": [d.update(json.loads(req.post_data)) for d in DOSSIES]; return resp(route, None, 204)
+        if obj: return resp(route, DOSSIES[-1] if DOSSIES else None)
+        return resp(route, DOSSIES)
+    if tab == "hz_convites":
+        if m == "POST":
+            r = {**json.loads(req.post_data), "codigo": "abc123def456", "expira_em": "2026-12-25T00:00:00Z", "usado_por": None}; CONVITES.append(r)
+            return resp(route, r if obj else [r], 201)
+        if m == "DELETE": CONVITES.clear(); return resp(route, None, 204)
+        return resp(route, CONVITES)
+    if tab == "hz_ia_uso": return resp(route, [])
     if tab == "hz_config":
         return resp(route, CONFIG if m == "GET" else None, 200 if m == "GET" else 201)
     if tab in ("hz_importacoes", "optout"):
@@ -105,7 +132,7 @@ def main():
         ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase)
         pg = ctx.new_page()
-        pg.on("pageerror", lambda e: erros.append(str(e)))
+        pg.on("pageerror", lambda e: erros.append(str(e) + " @ " + (e.stack or "")[:300]))
         pg.on("console", lambda m: m.type == "error" and erros.append(m.text))
         pg.on("popup", lambda p: p.close())
         # 1. login
@@ -207,10 +234,31 @@ def main():
         pg.click("#kaddav"); pg.locator("[data-av='3'][data-c='0']").fill("Zíper"); pg.locator("[data-av='3'][data-c='1']").fill("1,50"); pg.wait_for_timeout(200)
         pg.screenshot(path=f"{SHOTS}/16_custos.png", full_page=True)
         print("CUSTOS:", pg.inner_text("#kres").replace("\n", " | "))
-        # 9. admin, conta, exclusão
+        # 9. secretária a partir da licitação
+        pg.click("nav.bar button[data-r=licitacoes]"); pg.wait_for_selector("button[data-a=sec]")
+        pg.click("button[data-a=sec]"); pg.wait_for_selector("text=Edital_PE_016")
+        pg.click("#sx_usar"); pg.wait_for_selector("#sx_lista >> text=Edital_PE_016.pdf")
+        pg.click("#sx_ir"); pg.wait_for_selector("text=VALE PARTICIPAR", timeout=30000)
+        assert IA_CHAMADAS and "[Edital_PE_016.pdf · pág. 1]" in IA_CHAMADAS[0]["texto"] and "camisa de malha PV" in IA_CHAMADAS[0]["texto"], IA_CHAMADAS[:1]
+        assert DOSSIES and DOSSIES[0]["licitacao_id"] == LIC[0]["id"], DOSSIES
+        pg.locator("#sx_d input[type=checkbox]").first.check(); pg.wait_for_timeout(300)
+        pg.screenshot(path=f"{SHOTS}/17_secretaria.png", full_page=True)
+        # 10. convite de funcionário
+        pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("#convidar")
+        pg.click("#convidar"); pg.fill("#cn", "Maria Souza"); pg.fill("#cz", "(82) 98888-1111"); pg.click("#fc button:has-text('Gerar convite')")
+        pg.wait_for_selector("text=convite=abc123def456"); assert CONVITES[0]["papel"] == "vendedor" and CONVITES[0]["criado_por"] == UID
+        pg.screenshot(path=f"{SHOTS}/18_convite.png"); pg.click("#fc2")
+        cv = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        cv.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase)
+        cp = cv.new_page(); cp.on("pageerror", lambda e: erros.append(str(e)))
+        cp.goto(base + "?convite=abc123def456"); cp.wait_for_selector("text=Bem-vindo(a), Maria")
+        assert cp.input_value("#nome") == "Maria Souza"
+        cp.screenshot(path=f"{SHOTS}/19_convite_publico.png", full_page=True); cv.close()
+        pg.click("#who"); pg.wait_for_selector("text=Minha conta")
+        # 11. admin, conta, exclusão
         pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("text=Aguardando liberação")
         pg.wait_for_selector("text=Dados da empresa e Pix"); pg.screenshot(path=f"{SHOTS}/09_admin.png", full_page=True)
-        pg.click("nav.bar button[data-r=conta]"); pg.wait_for_selector("text=Minha conta")
+        pg.click("#who"); pg.wait_for_selector("text=Minha conta")
         pub.goto(base + "?sair"); pub.fill("#cn", "12.345.678/0001-90"); pub.click("button:has-text('Pedir exclusão')"); pub.wait_for_selector("text=Pronto")
         b.close()
     erros = [e for e in erros if "favicon" not in e]
