@@ -57,8 +57,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .note.gold{border-color:#6b5a1a;color:#fbe7a6;background:#1a1606}
 .stat{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{display:block;font-size:22px;color:var(--neon)}.stat span{font-size:12px;color:var(--mute)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}.tabs button{white-space:nowrap}
-nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#040a35f2;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
-nav.bar button{flex:1;max-width:130px;background:none;color:var(--mute);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-height:52px;position:relative}
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#040a35f2;border-top:1px solid var(--line);display:flex;justify-content:safe center;overflow-x:auto;scrollbar-width:none;padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+nav.bar button{flex:1 0 58px;max-width:120px;background:none;color:var(--mute);font-size:10.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-height:52px;position:relative}
 nav.bar button span{font-size:20px;line-height:1}nav.bar button.on{color:var(--neon)}
 nav.bar button b.badge{position:absolute;top:2px;right:calc(50% - 22px);background:var(--coral);color:#fff;border-radius:999px;font-size:10px;padding:1px 5px;line-height:1.3}
 .spin{display:grid;place-items:center;padding:34px 10px;color:var(--neon);font-weight:800;letter-spacing:.06em;text-align:center}
@@ -76,6 +76,8 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 20px;color:#6f7fb8;font-size
 .urg{border-color:#6b2a22}.prazo{font-weight:800}.prazo.u{color:var(--coral)}.prazo.m{color:var(--gold)}
 .obj{font-size:14px;color:#d2e3ef;margin:6px 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.gl dt{font-weight:800;color:var(--gold);margin-top:10px}.gl dd{margin:2px 0 0;color:#d2e3ef}
+.guia h4{margin:14px 0 6px;color:var(--gold)}.guia li{margin:5px 0}.guia details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}.guia summary{cursor:pointer;font-weight:800;font-size:16px;list-style:none}.guia summary::-webkit-details-marker{display:none}.guia details[open] summary{color:var(--gold);margin-bottom:8px}.passos{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:6px 0 14px;scrollbar-width:none}.passos a{flex:none;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;color:var(--ink);text-decoration:none}
 .switch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}.switch input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--gold)}
 .hero{text-align:center;margin:4px 0 10px}.hero img{width:min(220px,58vw);border-radius:24px;box-shadow:0 10px 40px #1f4fd655}
 </style>
@@ -89,6 +91,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <button data-r="licitacoes"><span>🏛️</span>Licitações<b class="badge" id="bLic" hidden></b></button>
   <button data-r="crm"><span>📋</span>CRM</button>
   <button data-r="orcamentos"><span>🧾</span>Orçamentos<b class="badge" id="bPed" hidden></b></button>
+  <button data-r="custos"><span>🧮</span>Custos</button>
+  <button data-r="guia"><span>📘</span>Guia</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
   <button data-r="conta"><span>👤</span>Conta</button>
 </nav>
@@ -96,6 +100,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <script src="../supabase.js"></script>
 <script src="../config.js"></script>
 <script src="jspdf.umd.min.js"></script>
+<script src="guia.js"></script>
+<script src="custos.js"></script>
 <script>
 'use strict';
 /* ============ base ============ */
@@ -185,7 +191,7 @@ function rota() {
   const r = (location.hash.slice(1) || 'buscar').split('/')[0];
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
   window.scrollTo(0, 0);
-  ({buscar: telaBuscar, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({buscar: telaBuscar, custos: telaCustos, guia: telaGuia, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
 
@@ -369,6 +375,7 @@ async function telaLicitacoes() {
   const [r, ult] = await Promise.all([q, sb.from('hz_licitacoes').select('visto_em').order('visto_em', { ascending: false }).limit(1)]);
   const lics = r.data || [];
   app.innerHTML = `<h1>Licitações abertas</h1><p class="lead">Compras públicas de AL e PE com proposta em aberto no PNCP que citam camisa, fardamento, uniforme, abadá ou vestuário.${ult.data?.[0] ? ' Última varredura: ' + new Date(ult.data[0].visto_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>
+  <div class="acts" style="margin:0 0 10px"><a class="btn" href="https://claude.ai/artifact/LY5ZoevTXpyHg5wy6WpNVN" target="_blank" rel="noopener">🤖 Secretária: analisar edital</a><a class="btn" href="#guia">📘 Passo a passo</a></div>
   <div class="tabs">${[['abertas','Abertas'],['participando','Em análise / participando'],['encerradas','Encerradas e descartadas']].map(([s, n]) => `<button class="sm ${s === licFiltro.st ? '' : 'alt'}" data-st="${s}">${n}</button>`).join('')}</div>
   <div class="chips" style="margin-bottom:12px">${[['', 'AL + PE'], ['AL', 'Alagoas'], ['PE', 'Pernambuco']].map(([u, n]) => `<button class="chip ${u === licFiltro.uf ? 'on' : ''}" data-uf="${u}">${n}</button>`).join('')}</div>
   <div id="lista">${lics.map(cardLic).join('') || `<div class="empty">${licFiltro.st === 'abertas' ? 'Nenhuma licitação de camisaria aberta agora. O radar varre o PNCP duas vezes por dia e avisa aqui.' : 'Nada aqui.'}</div>`}</div>
@@ -777,6 +784,71 @@ async function dialogMedidas(l) {
     if (navigator.canShare({ files: arqs })) navigator.share({ files: arqs, title: 'Tabelas de medidas' }).catch(() => {}); else msg('Este aparelho não envia arquivos; use os links.', 'err');
   };
   $('#fc').onclick = () => d.close();
+}
+
+
+/* ============ GUIA DE LICITAÇÕES (conteúdo em guia.js) ============ */
+async function telaGuia() {
+  const G = window.GUIA;
+  app.innerHTML = `<div class="guia"><h1>Guia de licitações</h1>
+    <p class="lead">Do cadastro da empresa ao dinheiro na conta, passo a passo. Toque em cada etapa para abrir. Atualizado em ${G.atualizado}.</p>
+    <a class="btn" href="https://claude.ai/artifact/LY5ZoevTXpyHg5wy6WpNVN" target="_blank" rel="noopener" style="width:100%;margin-bottom:10px">🤖 Secretária de licitações: envie o edital em PDF e receba o dossiê</a>
+    <div class="passos">${G.secoes.map(x => `<a href="#guia/${x.id}" data-ir="${x.id}">${x.icone} ${esc(x.titulo.replace(/^\d+\.\s*/, '').split(':')[0].split('(')[0].trim())}</a>`).join('')}</div>
+    ${G.secoes.map((x, k) => `<details id="g_${x.id}" ${k === 0 ? 'open' : ''}><summary>${x.icone} ${esc(x.titulo)}</summary>${x.html}</details>`).join('')}
+    <div class="note">⚠️ Este guia resume a regra geral (Lei 14.133/2021, LC 123/2006 e normas da Receita) para orientar a equipe. Não substitui o edital, o contador nem o advogado. Valores e prazos mudam: confira sempre a norma do ano.</div></div>`;
+  app.querySelectorAll('[data-ir]').forEach(a => a.onclick = e => { e.preventDefault(); const d = $('#g_' + a.dataset.ir); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  const alvo = location.hash.split('/')[1]; if (alvo && $('#g_' + alvo)) { $('#g_' + alvo).open = true; setTimeout(() => $('#g_' + alvo).scrollIntoView({ block: 'start' }), 50); }
+  calculadora(); pastaDocumentos();
+}
+function calculadora() {
+  const v = id => Number(String($(id)?.value || '').replace(/\./g, '').replace(',', '.')) || 0;
+  const conta = () => {
+    const base = v('#c_custo') + v('#c_frete');
+    const fin = Math.pow(1 + v('#c_juros') / 100, v('#c_dias') / 30) - 1;
+    const carga = v('#c_imp') / 100 + v('#c_desp') / 100 + fin;
+    const min = carga < 1 ? base / (1 - carga) : NaN;
+    const alvo = carga + v('#c_marg') / 100 < 1 ? base / (1 - carga - v('#c_marg') / 100) : NaN;
+    $('#c_min').textContent = isFinite(min) ? reais(min) : '—'; $('#c_alvo').textContent = isFinite(alvo) ? reais(alvo) : '—';
+    $('#c_exp').innerHTML = `Como foi calculado: custo + frete = <b>${reais(base)}</b>. Impostos, despesas e o custo de esperar ${v('#c_dias')} dias pelo pagamento (${(fin * 100).toFixed(1).replace('.', ',')}%) são cobrados sobre o <i>preço</i>, por isso dividimos: preço = custo ÷ (1 − percentuais). Assim os percentuais saem do preço final, e não do custo.`;
+  };
+  $('#calc').oninput = conta; conta();
+}
+async function pastaDocumentos() {
+  const box = $('#docsBox'); if (!box) return;
+  let estado = {}; try { estado = JSON.parse(CONFIG.docs_licitacao || '{}'); } catch (_) {}
+  const pode = ME.papel === 'admin', hoje = new Date().toISOString().slice(0, 10);
+  const em15 = new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10);
+  const desenhar = () => {
+    const ok = window.GUIA.docs.filter(([k]) => estado[k]?.ok && (!estado[k]?.vence || estado[k].vence >= hoje)).length;
+    box.innerHTML = `<h4>📂 Pasta de documentos da Horizontal · ${ok}/${window.GUIA.docs.length} em dia</h4>
+      ${pode ? '' : '<p class="lead" style="font-size:12px">Só o administrador marca os documentos.</p>'}
+      ${window.GUIA.docs.map(([k, nome, onde, dica]) => { const e = estado[k] || {}; const venc = e.vence && e.vence < hoje, perto = e.vence && !venc && e.vence <= em15;
+        return `<div class="card" style="padding:10px;margin-bottom:6px;${venc ? 'border-color:#6b2a22' : perto ? 'border-color:#6b5a1a' : ''}">
+          <label class="check" style="margin:0"><input type="checkbox" data-k="${k}" ${e.ok ? 'checked' : ''} ${pode ? '' : 'disabled'}><span><b>${esc(nome)}</b>${onde ? ` · <span style="color:var(--mute)">${esc(onde)}</span>` : ''}${dica ? `<br><small style="color:var(--mute)">${esc(dica)}</small>` : ''}</span></label>
+          <div class="row" style="margin-top:6px"><span style="font-size:12px;color:${venc ? '#ffb4a9' : perto ? 'var(--gold)' : 'var(--mute)'};flex:1">${venc ? '⛔ Vencido em ' + dataBR(e.vence) : perto ? '⏰ Vence em ' + dataBR(e.vence) : e.vence ? 'Válido até ' + dataBR(e.vence) : 'Validade'}</span><input type="date" data-v="${k}" value="${e.vence || ''}" ${pode ? '' : 'disabled'} style="flex:none;width:150px;min-height:36px;padding:6px 8px"></div></div>`; }).join('')}`;
+  };
+  desenhar();
+  if (!pode) return;
+  box.onchange = async e => {
+    const k = e.target.dataset.k || e.target.dataset.v; if (!k) return;
+    estado[k] = estado[k] || {};
+    if (e.target.dataset.k) estado[k].ok = e.target.checked; else estado[k].vence = e.target.value || null;
+    CONFIG.docs_licitacao = JSON.stringify(estado);
+    const r = await sb.from('hz_config').upsert({ chave: 'docs_licitacao', valor: CONFIG.docs_licitacao, atualizado_em: new Date().toISOString() }, { onConflict: 'chave' });
+    if (r.error) toast(tr(r.error.message)); desenhar();
+  };
+}
+
+
+/* ============ CUSTOS (calculadora têxtil em custos.js) ============ */
+async function salvarConfig(chave, valor) {
+  const r = await sb.from('hz_config').upsert({ chave, valor, atualizado_em: new Date().toISOString() }, { onConflict: 'chave' });
+  if (r.error) { toast(tr(r.error.message)); return false; }
+  CONFIG[chave] = valor; toast('Salvo'); return true;
+}
+function telaCustos() {
+  app.innerHTML = '<div id="custos"></div>';
+  window.CUSTOS.tela($('#custos'), { config: CONFIG, admin: ME.papel === 'admin', salvarConfig });
 }
 
 // Páginas que o cliente vê: só a marca, sem o nome interno do radar

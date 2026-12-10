@@ -50,3 +50,9 @@ Segundo radar no mesmo repositório e no mesmo projeto Supabase (o plano gratuit
 
 ## Banco
 `supabase/horizontal.sql` (pode rodar de novo). Teste no celular: `python tests/mobile_hz.py`.
+
+## Venda e produção (dez/2026)
+- **Orçamento em PDF** no modelo da Horizontal (CRM → Enviar orçamento), **grade de tamanhos** por link público (`?grade=`), **Pix da entrada** com copia e cola e **tabelas de medidas** (`horizontal/medidas/`, geradas por `tools/medidas_hz.py` a partir de `data/medidas_hz.json`). Banco: `supabase/horizontal_orcamento.sql`.
+- **Guia** (`horizontal/guia.js`): licitação do cadastro ao pagamento, fisco e jurídico, calculadora de preço mínimo e pasta de documentos com vencimentos.
+- **Custos** (`horizontal/custos.js`): calculadora têxtil (tecido com perda, ribana, aviamentos, personalização, corte, costura, embalagem, frete, impostos e margem); modelos salvos em `hz_config.custos_modelos`.
+- **Secretária de licitações**: página no claude.ai que lê o edital em PDF e monta o dossiê (link nas abas Licitações e Guia).

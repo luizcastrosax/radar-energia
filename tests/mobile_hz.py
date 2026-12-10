@@ -194,7 +194,20 @@ def main():
         gp.screenshot(path=f"{SHOTS}/14_grade_publica.png", full_page=True)
         gp.click("button:has-text('Enviar grade')"); gp.wait_for_selector("text=Grade recebida")
         g = GRADE[0]["p_grade"]; assert g[0]["tamanhos"] == {"M": 300, "G": 500} and g[1]["tamanhos"] == {"M": 50}, g
-        # 8. admin, conta, exclusão
+        # 8. guia e custos
+        pg.click("nav.bar button[data-r=guia]"); pg.wait_for_selector("text=Guia de licitações")
+        pg.click("summary:has-text('Formar o preço')"); pg.wait_for_selector("#c_min"); pg.wait_for_timeout(200)
+        assert pg.inner_text("#c_min").startswith("R$"), pg.inner_text("#c_min")
+        pg.click("summary:has-text('Preparar a empresa')"); pg.wait_for_selector("text=Pasta de documentos")
+        pg.locator("#docsBox input[data-k=fgts]").check(); pg.wait_for_timeout(300)
+        pg.screenshot(path=f"{SHOTS}/15_guia.png", full_page=False)
+        pg.click("nav.bar button[data-r=custos]"); pg.wait_for_selector("text=Custos de fabricação")
+        pg.fill("#k_qtd", "200"); pg.wait_for_timeout(200)
+        res = pg.inner_text("#kres"); assert "200 peças" in res, res
+        pg.click("#kaddav"); pg.locator("[data-av='3'][data-c='0']").fill("Zíper"); pg.locator("[data-av='3'][data-c='1']").fill("1,50"); pg.wait_for_timeout(200)
+        pg.screenshot(path=f"{SHOTS}/16_custos.png", full_page=True)
+        print("CUSTOS:", pg.inner_text("#kres").replace("\n", " | "))
+        # 9. admin, conta, exclusão
         pg.click("nav.bar button[data-r=admin]"); pg.wait_for_selector("text=Aguardando liberação")
         pg.wait_for_selector("text=Dados da empresa e Pix"); pg.screenshot(path=f"{SHOTS}/09_admin.png", full_page=True)
         pg.click("nav.bar button[data-r=conta]"); pg.wait_for_selector("text=Minha conta")
