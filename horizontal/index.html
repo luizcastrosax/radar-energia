@@ -1144,7 +1144,9 @@ function ligarPresets() {
 }
 async function dialogAcessos(p) {
   const d = $('#dlg');
-  d.innerHTML = `<h2 style="margin-top:0">Acessos de ${esc(p.nome || p.email)}</h2>
+  d.innerHTML = `<h2 style="margin-top:0">${esc(p.nome || p.email)}</h2>
+    <label>Nome completo <span style="font-weight:500">· vai em toda mensagem que ele enviar</span></label><input id="anm" maxlength="80" value="${esc(p.nome || '')}" placeholder="Ex.: Sérgio Otávio">
+    <label>WhatsApp</label><input id="azp" inputmode="tel" value="${esc(fone(p.whatsapp || ''))}">
     <label>Papel</label><select id="ap"><option value="vendedor" ${p.papel === 'vendedor' ? 'selected' : ''}>Vendedor</option><option value="admin" ${p.papel === 'admin' ? 'selected' : ''}>Administrador (vê tudo)</option></select>
     <label>O que ele vê no app (vendedor)</label>
     <div class="acts" style="margin:4px 0"><button type="button" class="sm alt" data-preset="vendedor">Só vendas</button><button type="button" class="sm alt" data-preset="licitante">Vendas + licitações</button></div>
@@ -1152,9 +1154,11 @@ async function dialogAcessos(p) {
     <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Salvar</button></div>`;
   d.showModal(); ligarPresets(); $('#cx').onclick = () => d.close();
   $('#sv').onclick = async () => {
-    const r = await sb.from('hz_perfis').update({ papel: $('#ap').value, modulos: lerModulos() }).eq('id', p.id);
+    const nome = $('#anm').value.trim().replace(/\s+/g, ' ');
+    if (nome.length < 2) return toast('Informe o nome do funcionário');
+    const r = await sb.from('hz_perfis').update({ nome, whatsapp: $('#azp').value.replace(/\D/g, '') || null, papel: $('#ap').value, modulos: lerModulos() }).eq('id', p.id);
     if (r.error) return toast(tr(r.error.message));
-    d.close(); toast('Acessos salvos'); telaAdmin();
+    d.close(); toast('Salvo'); telaAdmin();
   };
 }
 
@@ -1368,7 +1372,7 @@ async function telaAdmin() {
     return `<div class="card" data-mb="${p.id}" style="${bloq ? 'opacity:.75;border-color:#6b2a22' : ''}"><div class="row"><b style="flex:1">${esc(p.nome || p.email)}</b><span class="tag ${bloq ? 'r' : p.papel === 'admin' ? 'g' : ''}" style="flex:none">${bloq ? '🔒 bloqueado' : esc(p.papel)}</span></div>
       <div class="rz">${esc(p.email)}${p.whatsapp ? ' · ' + esc(fone(p.whatsapp)) : ''}</div>
       ${bloq ? '<div class="rz" style="color:#ffb4a9">Sem acesso ao app. Os clientes dele continuam no CRM para você redistribuir.</div>' : `<div class="tags">${mods.map(m => `<span class="tag">${esc(m)}</span>`).join('')}</div>`}
-      ${eu ? '' : `<div class="acts">${bloq ? '<button class="sm" data-mba="reativar">🔓 Reativar acesso</button>' : '<button class="sm alt" data-mba="acessos">⚙️ Acessos</button><button class="sm warn" data-mba="bloquear">🔒 Bloquear acesso</button>'}</div>`}</div>`; }).join('')}</div>
+      ${eu ? '' : `<div class="acts">${bloq ? '<button class="sm" data-mba="reativar">🔓 Reativar acesso</button>' : '<button class="sm alt" data-mba="acessos">✏️ Nome e acessos</button><button class="sm warn" data-mba="bloquear">🔒 Bloquear acesso</button>'}</div>`}</div>`; }).join('')}</div>
   ${pend.length ? `<h3 style="margin:14px 0 6px">Cadastros sem convite aguardando liberação (${pend.length})</h3>` : ''}
   <div id="pend">${pend.map(p => `<div class="card" data-id="${p.id}"><h3>${esc(p.nome || p.email)}</h3><div class="rz">${esc(p.email)} · ${esc(fone(p.whatsapp))}</div><div class="acts"><button class="sm" data-p="vendedor">Liberar como vendedor</button><button class="sm warn" data-p="bloqueado">Recusar</button></div></div>`).join('')}</div>
   <h2>Treinamento</h2>

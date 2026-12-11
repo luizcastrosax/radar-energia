@@ -498,8 +498,9 @@ def main():
         aba(pg, "admin"); pg.wait_for_selector("text=Carlos Vendedor")
         card = pg.locator("[data-mb='" + VID + "']")
         t = card.first.text_content(); assert "🎓 Treino" in t and "Custos" not in t, t
-        card.locator("button[data-mba=acessos]").click(); pg.click("[data-preset=licitante]"); pg.click("#sv"); pg.wait_for_timeout(300)
+        card.locator("button[data-mba=acessos]").click(); pg.fill("#anm", "Carlos  Vendedor Silva"); pg.click("[data-preset=licitante]"); pg.click("#sv"); pg.wait_for_timeout(300)
         assert "licitacoes" in VEND["modulos"] and "custos" not in VEND["modulos"], VEND
+        assert PERFIS_UPD[-1][1]["nome"] == "Carlos Vendedor Silva", PERFIS_UPD[-1]
         pg.wait_for_selector("[data-mb='" + VID + "'] button[data-mba=bloquear]")
         pg.once("dialog", lambda d: d.accept())
         pg.locator("[data-mb='" + VID + "'] button[data-mba=bloquear]").click(); pg.wait_for_timeout(300)
