@@ -308,3 +308,35 @@ grant execute on function public.nome_licenciado(uuid) to anon, authenticated;
 create table if not exists public.config_privada (chave text primary key, valor text not null);
 alter table public.config_privada enable row level security;
 revoke all on public.config_privada from anon, authenticated;
+
+-- ============ TIPO DE CONTATO (abas WhatsApp / Ligação / E-mail) ============
+-- Celular normalizado para WhatsApp: 55 + DDD + 9 dígitos. Números antigos de 8 dígitos começando com 6-9 ganham o 9.
+create or replace function public.celular_br(t text) returns text
+language sql immutable parallel safe set search_path = public as $$
+  select case
+    when n ~ '^[1-9][1-9]9[0-9]{8}$' then '55' || n
+    when n ~ '^[1-9][1-9][6-9][0-9]{7}$' then '55' || substr(n,1,2) || '9' || substr(n,3)
+    else null end
+  from (select case when d ~ '^55[0-9]{10,11}$' then substr(d,3) else d end n
+        from (select regexp_replace(coalesce(t,''), '\D', '', 'g') d) a) b;
+$$;
+alter table public.empresas add column if not exists whatsapp text
+  generated always as (coalesce(public.celular_br(telefone1), public.celular_br(telefone2))) stored;
+alter table public.empresas add column if not exists tipo_contato smallint
+  generated always as (case
+    when coalesce(public.celular_br(telefone1), public.celular_br(telefone2)) is not null then 1
+    when coalesce(telefone1,'') <> '' or coalesce(telefone2,'') <> '' then 2
+    else 3 end) stored;
+create index if not exists empresas_contato on public.empresas (uf, tipo_contato, faixa) where not excluida;
+create or replace function public.contagem_contato(p_uf text, p_municipio text default null, p_segmento text default null, p_faixa int default null)
+returns table(tipo_contato smallint, total bigint)
+language sql stable security invoker set search_path = public as $$
+  select tipo_contato, count(*) from empresas
+  where uf = p_uf and not excluida
+    and (p_municipio is null or municipio = p_municipio)
+    and (p_segmento is null or segmento = p_segmento)
+    and (p_faixa is null or faixa = p_faixa)
+  group by 1;
+$$;
+revoke execute on function public.contagem_contato(text,text,text,int) from public, anon;
+grant execute on function public.contagem_contato(text,text,text,int) to authenticated;

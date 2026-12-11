@@ -92,7 +92,8 @@ const ATIVOS = ['AL', 'PE'];
 const SEG = ['Supermercados','Padarias','Restaurantes e bares','Academias','Hospitais e clínicas','Escolas e faculdades','Hotéis e motéis','Postos de combustível','Indústria de alimentos e bebidas','Usinas de açúcar e álcool','Atacado e armazéns','Condomínios','Igrejas'];
 const FX = [[0,'Qualquer valor'],[3,'R$ 1.000 a R$ 2.500'],[4,'R$ 2.500 a R$ 5.000'],[5,'R$ 5.000 a R$ 10.000'],[6,'Acima de R$ 10.000']];
 let ME = null, salvos = 0;
-const f = { uf: '', mun: '', seg: '', fx: 0, pag: 0, total: 0, itens: [], meus: new Set(), outros: new Set() };
+const f = { uf: '', mun: '', seg: '', fx: 0, ct: 1, cont: {}, pag: 0, total: 0, itens: [], meus: new Set(), outros: new Set() };
+const ABAS = [[1, '💬 WhatsApp'], [2, '📞 Ligação'], [3, '✉️ E-mail']];
 
 async function iniciar() {
   const { data } = await sb.auth.getSession();
@@ -152,10 +153,18 @@ async function filtros() {
   (r.data || []).forEach(m => { const o = new Option(`${m.municipio} (${m.total})`, m.municipio); o.selected = m.municipio === f.mun; $('#mun')?.appendChild(o); });
 }
 
+async function contar() {
+  f.cont = {};
+  const r = await sb.rpc('contagem_contato', { p_uf: f.uf, p_municipio: f.mun || null, p_segmento: f.seg || null, p_faixa: f.fx || null });
+  (r.data || []).forEach(x => f.cont[x.tipo_contato] = x.total);
+  const el = $('#abas'); if (el) { el.outerHTML = abas(); ligar(); }
+}
+function abas() { return `<div class="pill" id="abas" style="margin-bottom:12px">${ABAS.map(([i, n]) => `<button data-t="${i}" class="${i === f.ct ? 'on' : ''}">${n}${f.cont[i] != null ? ' (' + Number(f.cont[i]).toLocaleString('pt-BR') + ')' : ''}</button>`).join('')}</div>`; }
+function ligar() { app.querySelectorAll('#abas button').forEach(b => b.onclick = () => { if (+b.dataset.t !== f.ct) { f.ct = +b.dataset.t; buscar('aba'); } }); }
 async function buscar(novo) {
-  if (novo) { f.pag = 0; f.itens = []; f.meus.clear(); f.outros.clear(); app.innerHTML = ola() + '<div class="spin">PROCURANDO EMPRESAS…</div>'; }
-  let q = sb.from('empresas').select('cnpj,razao_social,nome_fantasia,segmento,porte,municipio,bairro,logradouro,numero,telefone1,telefone2,email,consumo_estimado', novo ? { count: 'exact' } : {}).eq('uf', f.uf);
-  if (f.mun) q = q.eq('municipio', f.mun); if (f.seg) q = q.eq('segmento', f.seg); if (f.fx) q = q.eq('faixa', f.fx);
+  if (novo === 'aba') { novo = true; f.pag = 0; f.itens = []; } else if (novo) { f.ct = 1; contar(); f.pag = 0; f.itens = []; f.meus.clear(); f.outros.clear(); app.innerHTML = ola() + '<div class="spin">PROCURANDO EMPRESAS…</div>'; }
+  let q = sb.from('empresas').select('cnpj,razao_social,nome_fantasia,segmento,porte,municipio,bairro,logradouro,numero,telefone1,telefone2,whatsapp,email,consumo_estimado', novo ? { count: 'exact' } : {}).eq('uf', f.uf);
+  if (f.mun) q = q.eq('municipio', f.mun); if (f.seg) q = q.eq('segmento', f.seg); if (f.fx) q = q.eq('faixa', f.fx); q = q.eq('tipo_contato', f.ct);
   const r = await q.order('consumo_estimado', { ascending: false }).order('cnpj').range(f.pag * 25, f.pag * 25 + 24);
   if (r.error) { app.innerHTML = ola() + `<p class="err">${esc(tr(r.error.message))}</p><button class="cta" onclick="filtros()">VOLTAR</button>`; return; }
   if (novo) f.total = r.count || 0;
@@ -166,22 +175,22 @@ async function buscar(novo) {
 }
 
 function lista() {
-  app.innerHTML = ola() + `<button class="voltar" id="vt">← Filtros</button><h1>Resultados</h1>
-  <div class="nota">${f.total.toLocaleString('pt-BR')} empresas. O telefone é o da Receita (às vezes é do contador). O valor da conta é uma estimativa.</div>
-  ${f.itens.map((e, i) => { const t = e.telefone1 || e.telefone2, nome = e.nome_fantasia || e.razao_social, outro = f.outros.has(e.cnpj), meu = f.meus.has(e.cnpj);
+  app.innerHTML = ola() + `<button class="voltar" id="vt">← Filtros</button><h1>Resultados</h1>${abas()}
+  <div class="nota">${f.ct === 1 ? 'Celulares: quase sempre têm WhatsApp. Comece por aqui.' : f.ct === 2 ? 'Só telefone fixo: contato por ligação.' : 'Sem telefone: e-mail ou visita no endereço.'} O número às vezes é do contador. O valor da conta é estimativa.</div>
+  ${f.itens.map((e, i) => { const t = e.whatsapp || e.telefone1 || e.telefone2, nome = e.nome_fantasia || e.razao_social, outro = f.outros.has(e.cnpj), meu = f.meus.has(e.cnpj);
     return `<div class="card"><h3>${esc(nome)}</h3>${e.nome_fantasia ? `<div class="rz">${esc(e.razao_social)}</div>` : ''}
     <span class="tag">${esc(e.segmento)}</span><span class="tag">${esc(e.porte)}</span>${outro ? '<span class="tag" style="color:#ffb4a9;background:#3a1512">Em atendimento</span>' : ''}
     <div class="l">📍 ${esc([e.logradouro && e.logradouro + (e.numero ? ', ' + e.numero : ''), e.bairro, e.municipio].filter(Boolean).join(' · '))}</div>
-    ${t ? `<div class="l">📞 ${fone(t)}</div>` : ''}
+    ${t ? `<div class="l">${e.whatsapp ? '💬' : '📞'} ${fone(t)}</div>` : ''}${!t && e.email ? `<div class="l">✉️ ${esc(e.email)}</div>` : ''}
     <div class="l v">≈ ${brl(e.consumo_estimado)}/mês<em>estimativa</em></div>
-    <div class="bts">${t && !outro ? `<a class="zap" href="https://wa.me/${wa(t)}?text=${encodeURIComponent(`Olá, tudo bem? Aqui é ${(ME.nome || '').split(' ')[0]}. Trabalho com redução na conta de energia para empresas como a ${nome}, sem obra e sem investimento. Posso te mostrar quanto daria de economia com base na sua última fatura?`)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-    ${t ? `<a href="tel:+${wa(t)}">Ligar</a>` : ''}<button data-i="${i}" ${meu || outro ? 'disabled' : ''}>${meu ? '✓ Salvo' : 'Salvar'}</button></div></div>`; }).join('') || '<p class="l">Nenhuma empresa com esses filtros.</p>'}
+    <div class="bts">${e.whatsapp && !outro ? `<a class="zap" href="https://wa.me/${wa(t)}?text=${encodeURIComponent(`Olá, tudo bem? Aqui é ${(ME.nome || '').split(' ')[0]}. Trabalho com redução na conta de energia para empresas como a ${nome}, sem obra e sem investimento. Posso te mostrar quanto daria de economia com base na sua última fatura?`)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+    ${t ? `<a ${!e.whatsapp ? 'class="zap"' : ''} href="tel:+${wa(t)}">Ligar</a>` : ''}${!t && e.email ? `<a class="zap" href="mailto:${esc(e.email)}">E-mail</a>` : ''}${!t ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([e.logradouro, e.numero, e.bairro, e.municipio, f.uf].filter(Boolean).join(', '))}" target="_blank" rel="noopener">Mapa</a>` : ''}<button data-i="${i}" ${meu || outro ? 'disabled' : ''}>${meu ? '✓ Salvo' : 'Salvar'}</button></div></div>`; }).join('') || '<p class="l">Nenhuma empresa com esses filtros.</p>'}
   ${f.itens.length < f.total ? '<button class="cta" id="mais">CARREGAR MAIS</button>' : ''}`;
-  $('#vt').onclick = filtros;
+  $('#vt').onclick = filtros; ligar();
   if ($('#mais')) $('#mais').onclick = () => { const y = scrollY; f.pag++; buscar(false).then(() => scrollTo(0, y)); };
   app.querySelectorAll('button[data-i]').forEach(b => b.onclick = async () => {
     const e = f.itens[+b.dataset.i]; b.disabled = true;
-    const r = await sb.from('leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: f.uf, consumo_estimado: e.consumo_estimado });
+    const r = await sb.from('leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.whatsapp || e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: f.uf, consumo_estimado: e.consumo_estimado });
     if (r.error) { alert(tr(r.error.message)); b.disabled = false; return; }
     f.meus.add(e.cnpj); salvos++; b.textContent = '✓ Salvo'; app.querySelector('.ola b').textContent = 'LEADS: ' + salvos;
   });

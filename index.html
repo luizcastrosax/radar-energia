@@ -106,7 +106,8 @@ const CONSENT = 'Autorizo o uso dos meus dados e da fatura enviada para análise
 
 let ME = null;        // perfil
 let BASE = null;      // mês da base
-const st = { uf: null, municipio: '', segmento: '', faixa: 0, pagina: 0, total: 0, itens: [], donos: {} };
+const st = { uf: null, municipio: '', segmento: '', faixa: 0, contato: 1, contagem: {}, pagina: 0, total: 0, itens: [], donos: {} };
+const ABAS = [[1, '💬', 'WhatsApp'], [2, '📞', 'Ligação'], [3, '✉️', 'E-mail / endereço']];
 
 /* ============ rotas ============ */
 const params = new URLSearchParams(location.search);
@@ -219,12 +220,13 @@ async function telaFiltros() {
 }
 const POR_PAG = 30;
 async function buscar(novo) {
-  if (novo) { st.pagina = 0; st.itens = []; st.donos = {}; app.innerHTML = `<div class="spin">PROCURANDO EMPRESAS…<br><small style="color:var(--mute);font-weight:500">Analisando a base de ${UFS[st.uf]}</small></div>`; }
-  let q = sb.from('empresas').select('cnpj,razao_social,nome_fantasia,segmento,porte,municipio,bairro,logradouro,numero,complemento,cep,telefone1,telefone2,email,consumo_estimado,faixa,data_inicio,matriz', novo ? { count: 'exact' } : {})
+  if (novo === 'aba') { novo = true; st.pagina = 0; st.itens = []; st.donos = {}; } else if (novo) { st.contato = 1; st.pagina = 0; st.itens = []; st.donos = {}; contarAbas(); app.innerHTML = `<div class="spin">PROCURANDO EMPRESAS…<br><small style="color:var(--mute);font-weight:500">Analisando a base de ${UFS[st.uf]}</small></div>`; }
+  let q = sb.from('empresas').select('cnpj,razao_social,nome_fantasia,segmento,porte,municipio,bairro,logradouro,numero,complemento,cep,telefone1,telefone2,whatsapp,tipo_contato,email,consumo_estimado,faixa,data_inicio,matriz', novo ? { count: 'exact' } : {})
     .eq('uf', st.uf).eq('excluida', false);
   if (st.municipio) q = q.eq('municipio', st.municipio);
   if (st.segmento) q = q.eq('segmento', st.segmento);
   if (st.faixa) q = q.eq('faixa', st.faixa);
+  q = q.eq('tipo_contato', st.contato);
   q = q.order('consumo_estimado', { ascending: false }).order('cnpj').range(st.pagina * POR_PAG, st.pagina * POR_PAG + POR_PAG - 1);
   try {
     const r = await q; if (r.error) throw r.error;
@@ -235,6 +237,20 @@ async function buscar(novo) {
     st._pronto = true; renderResultados();
   } catch (e) { app.innerHTML = `<div class="empty">Erro na busca: ${esc(tr(e.message))}</div><button class="alt" onclick="telaFiltros()">Voltar</button>`; }
 }
+async function contarAbas() {
+  st.contagem = {};
+  const r = await sb.rpc('contagem_contato', { p_uf: st.uf, p_municipio: st.municipio || null, p_segmento: st.segmento || null, p_faixa: st.faixa || null });
+  (r.data || []).forEach(x => st.contagem[x.tipo_contato] = x.total);
+  const el = $('#abas'); if (el) el.outerHTML = abasHTML();
+  ligarAbas();
+}
+function abasHTML() {
+  return `<div class="tabs" id="abas">${ABAS.map(([i, ic, n]) => `<button class="sm ${i === st.contato ? '' : 'alt'}" data-t="${i}">${ic} ${n}${st.contagem[i] != null ? ' (' + Number(st.contagem[i]).toLocaleString('pt-BR') + ')' : ''}</button>`).join('')}</div>`;
+}
+function ligarAbas() {
+  document.querySelectorAll('#abas button').forEach(b => b.onclick = () => { if (+b.dataset.t === st.contato) return; st.contato = +b.dataset.t; buscar('aba'); });
+}
+function mapa(e) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([e.logradouro, e.numero, e.bairro, e.municipio, st.uf].filter(Boolean).join(', ')); }
 function cardEmpresa(e) {
   const nome = e.nome_fantasia || e.razao_social || fmtCnpj(e.cnpj);
   const end = [e.logradouro && (e.logradouro + (e.numero ? ', ' + e.numero : '')), e.complemento, e.bairro, e.municipio + '/' + st.uf].filter(Boolean).join(' · ');
@@ -245,11 +261,15 @@ function cardEmpresa(e) {
     <div class="tags"><span class="tag">${esc(e.segmento)}</span><span class="tag g">${esc(e.porte)}</span>${e.matriz ? '' : '<span class="tag g">Filial</span>'}${dono === 'meu' ? '<span class="tag">No seu CRM</span>' : dono === 'outro' ? '<span class="tag r">Em atendimento</span>' : ''}</div>
     <div class="ln"><i>🏢</i><span>CNPJ ${fmtCnpj(e.cnpj)}</span></div>
     <div class="ln"><i>📍</i><span>${esc(end)}</span></div>
-    ${tels.map(t => `<div class="ln"><i>📞</i><a href="tel:+${wa(t)}">${fone(t)}</a></div>`).join('')}
+    ${e.whatsapp ? `<div class="ln"><i>💬</i><span>${fone(e.whatsapp)} <em style="font-style:normal;color:var(--mute);font-size:12px">celular</em></span></div>` : ''}
+    ${tels.filter(t => !e.whatsapp || wa(t) !== e.whatsapp).map(t => `<div class="ln"><i>📞</i><a href="tel:+${wa(t)}">${fone(t)}</a></div>`).join('')}
     ${e.email ? `<div class="ln"><i>✉️</i><a href="mailto:${esc(e.email)}">${esc(e.email)}</a></div>` : ''}
     <div class="ln"><i>⚡</i><span class="val">≈ ${brl(e.consumo_estimado)}/mês<em>estimativa</em></span></div>
     <div class="acts">
-      ${tels.length ? `<button class="sm" data-a="zap" ${dono === 'outro' ? 'disabled' : ''}>💬 Enviar proposta</button>` : ''}
+      ${e.whatsapp ? `<button class="sm" data-a="zap" ${dono === 'outro' ? 'disabled' : ''}>💬 Enviar proposta</button>` : ''}
+      ${!e.whatsapp && tels.length ? `<button class="sm" data-a="tel" ${dono === 'outro' ? 'disabled' : ''}>📞 Ligar</button>` : ''}
+      ${!tels.length && e.email ? `<button class="sm" data-a="mail" ${dono === 'outro' ? 'disabled' : ''}>✉️ E-mail</button>` : ''}
+      ${!tels.length ? `<button class="sm alt" data-a="map">📍 Mapa</button>` : ''}
       <button class="sm alt" data-a="crm" ${dono ? 'disabled' : ''}>${dono === 'meu' ? '✓ No CRM' : '+ Salvar no CRM'}</button>
     </div></div>`;
 }
@@ -257,10 +277,11 @@ function renderResultados() {
   const filtro = [st.municipio || 'Todas as cidades', st.segmento || 'Todos os segmentos', st.faixa ? FAIXAS[st.faixa - 1][1] : 'Qualquer valor'].join(' · ');
   app.innerHTML = `<button class="back" id="vt">← Voltar aos filtros</button><h1>Resultados</h1>
   <p class="lead">${st.uf} · ${esc(filtro)} · <b>${st.total.toLocaleString('pt-BR')}</b> empresas</p>
-  <div class="note">📞 O telefone é o informado na Receita Federal e às vezes é o do contador. ⚡ O valor é uma estimativa; o valor real vem da fatura.</div>
+  ${abasHTML()}
+  <div class="note">${st.contato === 1 ? '💬 Celulares cadastrados na Receita: quase sempre têm WhatsApp. Comece por aqui.' : st.contato === 2 ? '📞 Só telefone fixo: contato por ligação.' : '✉️ Sem telefone: contato por e-mail ou visita no endereço.'} O número às vezes é o do contador. ⚡ O valor é uma estimativa.</div>
   <div id="lista">${st.itens.map(cardEmpresa).join('') || '<div class="empty">Nenhuma empresa com esses filtros.</div>'}</div>
   ${st.itens.length < st.total ? '<button class="alt" style="width:100%" id="mais">Carregar mais</button>' : ''}`;
-  $('#vt').onclick = telaFiltros;
+  $('#vt').onclick = telaFiltros; ligarAbas();
   if ($('#mais')) $('#mais').onclick = () => { st.pagina++; const y = scrollY; buscar(false).then(() => scrollTo(0, y)); };
   $('#lista').onclick = async ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
@@ -268,16 +289,21 @@ function renderResultados() {
     if (b.dataset.a === 'crm') { b.disabled = true; if (await salvarLead(e, 'novo')) { st.donos[e.cnpj] = 'meu'; renderResultados(); } else b.disabled = false; }
     if (b.dataset.a === 'zap') {
       const nome = e.nome_fantasia || e.razao_social;
-      abrirZap(e.telefone1 || e.telefone2, nome);
+      abrirZap(e.whatsapp, nome);
       if (!st.donos[e.cnpj]) { if (await salvarLead(e, 'contatado', true)) { st.donos[e.cnpj] = 'meu'; renderResultados(); } }
     }
+    if (b.dataset.a === 'tel' || b.dataset.a === 'mail') {
+      location.href = b.dataset.a === 'tel' ? 'tel:+' + wa(e.telefone1 || e.telefone2) : 'mailto:' + e.email + '?subject=' + encodeURIComponent('Redução na conta de energia') + '&body=' + encodeURIComponent(mensagem(e.nome_fantasia || e.razao_social));
+      if (!st.donos[e.cnpj]) { if (await salvarLead(e, 'contatado', true)) { st.donos[e.cnpj] = 'meu'; renderResultados(); } }
+    }
+    if (b.dataset.a === 'map') window.open(mapa(e), '_blank');
   };
 }
 function mensagem(empresa) { return (localStorage.getItem('radar_msg') || MSG_PADRAO).replaceAll('{meu_nome}', (ME?.nome || '').split(' ')[0]).replaceAll('{empresa}', empresa || 'sua empresa'); }
 function abrirZap(tel, empresa) { window.open(`https://wa.me/${wa(tel)}?text=${encodeURIComponent(mensagem(empresa))}`, '_blank'); }
 async function salvarLead(e, status, silencioso) {
   try {
-    ck(await sb.from('leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: st.uf, status, consumo_estimado: e.consumo_estimado }));
+    ck(await sb.from('leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.whatsapp || e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: st.uf, status, consumo_estimado: e.consumo_estimado }));
     if (!silencioso) toast('Salvo no seu CRM'); return true;
   } catch (er) { toast(er.message); return false; }
 }

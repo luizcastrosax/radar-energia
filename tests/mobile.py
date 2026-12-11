@@ -8,8 +8,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(RAIZ, "out", "shots"); os.makedirs(SHOTS, exist_ok=True)
 UID = "11111111-2222-3333-4444-555555555555"
 EMP = [
-    {"cnpj": "12345678000190", "razao_social": "PAO QUENTE LTDA", "nome_fantasia": "PADARIA PAO QUENTE", "segmento": "Padarias", "porte": "EPP", "municipio": "Maceio", "bairro": "Ponta Verde", "logradouro": "Rua Do Sol", "numero": "100", "complemento": "", "cep": "57035000", "telefone1": "558233334444", "telefone2": "", "email": "contato@pao.com", "consumo_estimado": 5000, "faixa": 5, "data_inicio": "2015-03-10", "matriz": True},
-    {"cnpj": "22345678000190", "razao_social": "SUPERMERCADO BOM PRECO LTDA", "nome_fantasia": "", "segmento": "Supermercados", "porte": "Demais", "municipio": "Maceio", "bairro": "Farol", "logradouro": "Av Fernandes Lima", "numero": "900", "complemento": "", "cep": "57050000", "telefone1": "558299998888", "telefone2": "558230301111", "email": "", "consumo_estimado": 30000, "faixa": 6, "data_inicio": "2001-01-01", "matriz": True},
+    {"cnpj": "12345678000190", "razao_social": "PAO QUENTE LTDA", "nome_fantasia": "PADARIA PAO QUENTE", "segmento": "Padarias", "porte": "EPP", "municipio": "Maceio", "bairro": "Ponta Verde", "logradouro": "Rua Do Sol", "numero": "100", "complemento": "", "cep": "57035000", "telefone1": "558233334444", "telefone2": "", "whatsapp": None, "tipo_contato": 2, "email": "contato@pao.com", "consumo_estimado": 5000, "faixa": 5, "data_inicio": "2015-03-10", "matriz": True},
+    {"cnpj": "22345678000190", "razao_social": "SUPERMERCADO BOM PRECO LTDA", "nome_fantasia": "", "segmento": "Supermercados", "porte": "Demais", "municipio": "Maceio", "bairro": "Farol", "logradouro": "Av Fernandes Lima", "numero": "900", "complemento": "", "cep": "57050000", "telefone1": "558299998888", "telefone2": "558230301111", "whatsapp": "5582999998888", "tipo_contato": 1, "email": "", "consumo_estimado": 30000, "faixa": 6, "data_inicio": "2001-01-01", "matriz": True},
 ]
 LEADS, CAPS, CHAMADAS = [], [], []
 PERFIL = {"id": UID, "nome": "Luiz Castro", "email": "luiz@x.com", "whatsapp": "82999990000", "papel": "admin", "created_at": "2026-12-01T00:00:00Z"}
@@ -39,6 +39,7 @@ def supabase(route, req):
         return resp(route, {"resumo_municipios": [{"municipio": "Maceio", "total": 2}, {"municipio": "Arapiraca", "total": 1}],
                             "cnpjs_em_atendimento": [{"cnpj": l["cnpj"], "meu": True} for l in LEADS],
                             "nome_licenciado": "Luiz",
+                            "contagem_contato": [{"tipo_contato": 1, "total": 1}, {"tipo_contato": 2, "total": 1}],
                             "resumo_admin": {"empresas": 2, "al": 2, "pe": 0, "excluidas": 0, "leads": len(LEADS), "fechados": 0, "captacoes": len(CAPS), "base": "2026-11"}}.get(fn))
     tab = p.split("/")[-1]
     if tab == "profiles":
@@ -49,6 +50,7 @@ def supabase(route, req):
     if tab == "empresas":
         dados = EMP
         if "segmento" in q: dados = [e for e in dados if "eq." + e["segmento"] == q["segmento"][0]]
+        if "tipo_contato" in q: dados = [e for e in dados if "eq." + str(e["tipo_contato"]) == q["tipo_contato"][0]]
         if m == "HEAD": return resp(route, None, 200, {"Content-Range": f"*/{len(EMP)}"})
         return resp(route, dados, 200, {"Content-Range": f"0-{max(0,len(dados)-1)}/{len(dados)}"})
     if tab == "leads":
@@ -99,13 +101,18 @@ def main():
         pg.click("text=Padarias"); pg.click("button.fx[data-f='0']")
         pg.screenshot(path=f"{SHOTS}/03_filtros.png", full_page=True)
         pg.click("#ok"); pg.wait_for_selector("text=Resultados")
-        assert pg.locator(".card").count() == 1, "filtro de segmento falhou"
-        pg.click("text=Voltar aos filtros"); pg.click("#segs .chip[data-s='']"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
-        assert pg.locator(".card").count() == 2
+        assert pg.locator(".card").count() == 0, "padaria é fixo: não pode estar na aba WhatsApp"
+        pg.click("#abas button[data-t='2']"); pg.wait_for_selector(".card button[data-a=tel]")
+        pg.click("text=Voltar aos filtros"); pg.click("#segs .chip[data-s='']"); pg.click("#ok"); pg.wait_for_selector(".card")
+        assert pg.locator(".card").count() == 1 and pg.locator("#abas").inner_text().count("(1)") == 2
+        pg.click("#abas button[data-t='2']"); pg.wait_for_selector(".card button[data-a=tel]")
+        pg.click("#abas button[data-t='1']"); pg.wait_for_selector(".card button[data-a=zap]")
         pg.screenshot(path=f"{SHOTS}/04_resultados.png")
+        pg.locator(".card").nth(0).locator("button[data-a=zap]").click(); pg.wait_for_timeout(500)
+        assert len(LEADS) == 1 and LEADS[0]["status"] == "contatado" and LEADS[0]["telefone"] == "5582999998888", LEADS
+        pg.click("#abas button[data-t='2']"); pg.wait_for_selector(".card button[data-a=crm]")
         pg.locator(".card").nth(0).locator("button[data-a=crm]").click(); pg.wait_for_selector("text=No seu CRM")
-        pg.locator(".card").nth(1).locator("button[data-a=zap]").click(); pg.wait_for_timeout(500)
-        assert len(LEADS) == 2 and LEADS[1]["status"] == "contatado", LEADS
+        assert len(LEADS) == 2
         # 3. CRM
         pg.click("nav.bar button[data-r=crm]"); pg.wait_for_selector("text=Meu CRM"); pg.wait_for_selector(".card")
         pg.screenshot(path=f"{SHOTS}/05_crm.png")
