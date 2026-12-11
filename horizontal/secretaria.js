@@ -200,14 +200,14 @@ window.SECRETARIA = (() => {
 
   // ---------- Guia das chaves de IA (Gemini, GPT, Claude) ----------
   const IAS = {
-    gemini: { nome: 'Gemini (Google)', tag: 'GRÁTIS', ini: 'AIza', ph: 'AIza…',
+    gemini: { nome: 'Gemini (Google)', tag: 'GRÁTIS', ini: 'AIza', ph: 'AIza… ou AQ.…',
       resumo: 'Tem cota gratuita por dia, sem cartão. Ótima para começar. No plano grátis o Google pode usar o conteúdo enviado para melhorar os produtos dele e revisores humanos podem ler: tudo bem para edital (documento público), mas não use para dados de clientes.',
       passos: [
         'No celular ou no computador, abra <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener"><b>aistudio.google.com</b></a> e entre com sua conta Google (o mesmo login do Gmail).',
         'Na primeira vez, o Google mostra os termos de uso: marque a caixa de aceite e toque em <b>Continuar</b>.',
         'Abra o menu (no celular, o botão ☰ no canto) e toque em <b>Get API key</b> (Obter chave de API).',
         'Toque em <b>Create API key</b> (Criar chave de API). Se ele perguntar o projeto, escolha o que já aparece ou toque em <b>Create project</b>.',
-        'A chave aparece na tela. Ela começa com <b>AIza</b>. Toque no ícone de copiar.',
+        'A chave aparece na tela. Ela começa com <b>AIza</b> ou <b>AQ.</b> Toque no ícone de copiar.',
         'Volte aqui, cole no campo abaixo e toque em <b>Salvar chave</b>. Não precisa cadastrar cartão.'],
       obs: 'Se aparecer "cota esgotada", é o limite gratuito do minuto ou do dia: espere e tente de novo. Se um dia quiser mais volume, ative o faturamento no próprio AI Studio (aí o Google deixa de usar seus dados).' },
     gpt: { nome: 'GPT (OpenAI)', tag: 'PAGO', ini: 'sk-', ph: 'sk-proj-…',
@@ -252,8 +252,8 @@ window.SECRETARIA = (() => {
       alvo.querySelector('#gk_salvar').onclick = async () => {
         const k = alvo.querySelector('#gk_key').value.trim();
         if (!k) return msg('Cole a chave primeiro.', 'err');
-        const prov = k.startsWith('AIza') ? 'gemini' : k.startsWith('sk-ant-') ? 'claude' : k.startsWith('sk-') ? 'gpt' : '';
-        if (!prov) return msg('Essa chave não parece de nenhuma das três IAs. Gemini começa com AIza, GPT com sk- e Claude com sk-ant-.', 'err');
+        const prov = k.startsWith('AIza') || k.startsWith('AQ.') ? 'gemini' : k.startsWith('sk-ant-') ? 'claude' : k.startsWith('sk-') ? 'gpt' : '';
+        if (!prov) return msg('Essa chave não parece de nenhuma das três IAs. Gemini começa com AIza ou AQ., GPT com sk- e Claude com sk-ant-.', 'err');
         const r = await sb.rpc('hz_salvar_chave_ia', { p_chave: k });
         if (r.error) return msg(r.error.message, 'err');
         onOk && onOk(prov);

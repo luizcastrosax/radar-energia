@@ -14,7 +14,7 @@ const PEDIDO = "Transcreva este áudio de um cliente de uma fábrica de camisas,
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 
 function provedor(k: string) {
-  if (k.startsWith("AIza")) return "gemini";
+  if (k.startsWith("AIza") || k.startsWith("AQ.")) return "gemini";
   if (k.startsWith("sk-ant-")) return "claude";
   if (k.startsWith("sk-")) return "gpt";
   return "";
@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   const adm = createClient(URL_, SERVICE, { auth: { persistSession: false } });
   let falhou: ((motivo: string) => unknown) | null = null;
   try {
-    const { data: cofre } = await adm.from("config_privada").select("chave,valor").in("chave", ["push_segredo", "ia_api_key", "anthropic_api_key"]);
+    const { data: cofre } = await adm.from("config_privada").select("chave,valor").in("chave", ["push_segredo", "ia_api_key", "ia_provedor", "anthropic_api_key"]);
     const cf: Record<string, string> = Object.fromEntries((cofre ?? []).map((c: { chave: string; valor: string }) => [c.chave, c.valor]));
     if (!cf.push_segredo || req.headers.get("x-hz-segredo") !== cf.push_segredo) return json({ ok: false }, 401);
     const { id } = await req.json();
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     falhou = (motivo) => grava({ transcricao_erro: "falha", transcricao_motivo: motivo.slice(0, 300) });
 
     const chave = cf.ia_api_key || cf.anthropic_api_key || "";
-    const prov = provedor(chave);
+    const prov = chave ? (cf.ia_provedor || provedor(chave)) : "";
     if (!prov) { await grava({ transcricao_erro: "sem_ia" }); return json({ ok: true, nada: "sem IA" }); }
     if (prov === "claude") { await grava({ transcricao_erro: "claude" }); return json({ ok: true, nada: "Claude não transcreve áudio" }); }
 

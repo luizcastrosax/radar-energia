@@ -1,0 +1,2 @@
+-- Chaves novas do Gemini começam com "AQ." (aplicado como horizontal_ia_chave_gemini_aq):
+-- hz_ia_provedor_da_chave reconhece '^AQ\.[0-9A-Za-z_\-.]{30,}$' como gemini; mensagem de erro do hz_salvar_chave_ia atualizada.
