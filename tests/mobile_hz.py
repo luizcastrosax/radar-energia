@@ -14,6 +14,7 @@ EMP = [
 ]
 LIC = [{"id": "12345678000190-1-000010/2026", "uf": "AL", "municipio": "Arapiraca", "orgao": "MUNICIPIO DE ARAPIRACA", "cnpj_orgao": "12345678000190", "unidade": "Secretaria de Educação", "objeto": "Registro de preços para aquisição de fardamento escolar (camisas de malha PV) para alunos da rede municipal", "modalidade": "Pregão - Eletrônico", "situacao": "Divulgada no PNCP", "valor_estimado": 845000.5, "abertura": "2026-12-01T08:00:00-03:00", "encerramento": "2026-12-12T09:00:00-03:00", "publicada": "2026-12-01T10:00:00-03:00", "link_origem": "https://www.gov.br/compras", "link_pncp": "https://pncp.gov.br/app/editais/12345678000190/2026/10", "termos": ["camisa", "fardamento"], "status": "nova", "notas": None, "visto_em": "2026-12-10T10:00:00Z"}]
 LEADS, PEDS, CHAMADAS, LIC_UPD, GRADE = [], [], [], [], []
+AUDIOS = []
 CONFIG = [{"chave": "telefone", "valor": "(82) 99625-4745"}, {"chave": "email", "valor": "lojashorizontal@outlook.com"}, {"chave": "instagram", "valor": "@horizontalmodapraia"},
           {"chave": "cidade", "valor": "Maceió/AL"}, {"chave": "validade_dias", "valor": "7"}, {"chave": "entrada_pct", "valor": "50"},
           {"chave": "condicoes", "valor": "Será dado início à fabricação após o envio das artes com os tamanhos.\nNão nos responsabilizamos por eventuais erros na arte após a aprovação do cliente."},
@@ -98,6 +99,12 @@ def supabase(route, req):
             MSGS.append({"id": len(MSGS) + 1, "lead_id": LEADS[-1]["id"], "autor": "cliente", "perfil": None, "tipo": "texto", "texto": "📋 Meu pedido de orçamento:\n" + "\n".join(f"• {i['quantidade']} × {i['produto']}" for i in its),
                          "dados": {}, "lida_vendedor": False, "lida_cliente": True, "criado_em": "2026-12-10T12:00:00Z"})
             return resp(route, TOKEN)
+        if fn == "hz_chat_enviar_audio":
+            a = json.loads(req.post_data); lead = next(l for l in reversed(LEADS) if l.get("token") == a["p_token"])
+            assert a["p_path"].startswith(a["p_token"] + "/"), a
+            MSGS.append({"id": len(MSGS) + 1, "lead_id": lead["id"], "autor": "cliente", "perfil": None, "tipo": "audio", "texto": f"🎤 Áudio (0:0{a['p_seg']})",
+                         "dados": {"path": a["p_path"], "seg": a["p_seg"]}, "lida_vendedor": False, "lida_cliente": True, "criado_em": "2026-12-10T18:10:00Z"})
+            return resp(route, True)
         if fn in ("hz_chat_abrir", "hz_chat_enviar", "hz_chat_aprovar_arte"):
             a = json.loads(req.post_data or "{}"); lead = next((l for l in reversed(LEADS) if l.get("token") == a.get("p_token")), None)
             if not lead: return resp(route, None)
@@ -216,6 +223,10 @@ def supabase(route, req):
     if p.startswith("/storage/v1/object/sign/hz-artes"):
         if m == "POST": return resp(route, {"signedURL": "/object/sign/" + p.split("/object/sign/")[1] + "?token=t"})
         return route.fulfill(status=200, headers={"Content-Type": "image/png", "Access-Control-Allow-Origin": "*"}, body=open(os.path.join(RAIZ, "horizontal", "icon-192.png"), "rb").read())
+    if p.startswith("/storage/v1/object/hz-audios"):
+        AUDIOS.append((p.split("/hz-audios/")[1], len(req.post_data_buffer or b""))); return resp(route, {"Key": p.split("/object/")[1], "Id": "2"})
+    if p.startswith("/storage/v1/object/public/hz-audios"):
+        return route.fulfill(status=200, headers={"Content-Type": "audio/webm", "Access-Control-Allow-Origin": "*"}, body=b"\x1aE\xdf\xa3" + b"\0" * 64)
     if p.startswith("/storage/v1/object/hz-artes"):
         return resp(route, {"Key": p.split("/object/")[1], "Id": "1"})
     if p.startswith("/functions/v1/hz-cadastro"):
@@ -239,8 +250,8 @@ def main():
     erros = []
     base = "http://127.0.0.1:8766/horizontal/index.html"
     with sync_playwright() as pw:
-        b = pw.chromium.launch()
-        ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        b = pw.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, permissions=["microphone"])
         ctx.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase); ctx.route(re.compile(r"https://wa\.me/.*"), zap)
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: erros.append(str(e) + " @ " + (e.stack or "")[:300]))
@@ -431,7 +442,7 @@ def main():
         assert pg.locator("#oit .osp").first.input_value() == "7" and pg.locator("#oit .oq").first.input_value() == "800"
         pg.locator("#oit .oq").first.fill("120"); pg.wait_for_selector("#oit >> text=55,00")
         pg.locator("#dlg").screenshot(path=f"{SHOTS}/32_orcamento_da_tabela.png"); pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
-        pg.fill("#cvt", "Bom dia, Marcos! Recebeu o orçamento?"); pg.click("#cvf button"); pg.wait_for_selector("#cvmsgs >> text=Recebeu o orçamento")
+        pg.fill("#cvt", "Bom dia, Marcos! Recebeu o orçamento?"); pg.click("#cvf button:not([type=button])"); pg.wait_for_selector("#cvmsgs >> text=Recebeu o orçamento")
         assert MSGS[-1]["autor"] == "vendedor" and MSGS[-1]["perfil"] == UID and MSGS[-1]["tipo"] == "texto", MSGS[-1]
         pg.click("#cvacts [data-c=arte]"); pg.fill("#arn", "Camisa da corrida frente"); pg.set_input_files("#arf", f)
         pg.once("dialog", lambda dl: dl.dismiss()); pg.click("#arok"); pg.wait_for_selector("#cvmsgs >> text=Aguardando aprovação")
@@ -439,18 +450,33 @@ def main():
         cl = ctx.new_page(); cl.on("pageerror", lambda e: erros.append(str(e)))
         cl.goto(f"{base}?chat={TOKEN}"); cl.wait_for_selector("text=Atendimento"); cl.wait_for_selector("text=Orçamento HZ-2026-0001")
         assert "52,00" not in cl.text_content("#cvmsgs"), "cliente viu o preço sugerido"
-        cl.fill("#cvt", "Recebi sim! Pode seguir."); cl.click("#cvf button"); cl.wait_for_selector("#cvmsgs >> text=Pode seguir")
+        cl.fill("#cvt", "Recebi sim! Pode seguir."); cl.click("#cvf button:not([type=button])"); cl.wait_for_selector("#cvmsgs >> text=Pode seguir")
         cl.once("dialog", lambda dl: dl.accept()); cl.click("[data-aprovar]"); cl.wait_for_selector("text=Aprovada em")
+        # áudio do cliente: grava, envia, aparece na conversa
+        cl.click("#cvf button[title='Gravar áudio']"); cl.wait_for_selector(".gravando:not([hidden]) >> text=Gravando"); cl.wait_for_timeout(1600)
+        cl.click(".gravando [data-g=ok]"); cl.wait_for_selector("#cvmsgs audio")
+        assert AUDIOS and AUDIOS[-1][0].startswith(TOKEN + "/") and AUDIOS[-1][1] > 1000, AUDIOS
+        MSGS[-1]["dados"]["transcricao"] = "Quero 800 camisas azul marinho com a logo no peito"
         cl.screenshot(path=f"{SHOTS}/28_chat_cliente.png", full_page=True)
-        assert [x for x in MSGS if x["autor"] == "cliente"][-1]["texto"].startswith("✅ Arte aprovada"), MSGS
+        assert [x for x in MSGS if x["autor"] == "cliente"][-2]["texto"].startswith("✅ Arte aprovada"), MSGS
         cl.close()
         aba(pg, "orcamentos"); aba(pg, "crm"); pg.wait_for_selector("text=Corrida Solidária do Farol")
-        assert pg.locator(".card", has_text="Corrida Solidária do Farol").locator("button[data-a=conv] .badge").inner_text() == "2"
-        assert pg.inner_text("#bCrm") == "2", pg.inner_text("#bCrm")
+        assert pg.locator(".card", has_text="Corrida Solidária do Farol").locator("button[data-a=conv] .badge").inner_text() == "3"
+        assert pg.inner_text("#bCrm") == "3", pg.inner_text("#bCrm")
         pg.locator(".card", has_text="Corrida Solidária do Farol").locator("button[data-a=conv]").click()
         pg.wait_for_selector("#cvmsgs >> text=Pode seguir"); pg.wait_for_selector("text=Enviar arte aprovada ao WhatsApp")
         pg.wait_for_timeout(300); assert not [x for x in MSGS if x["autor"] == "cliente" and not x["lida_vendedor"]], "não marcou como lida"
+        pg.wait_for_selector("#cvmsgs >> text=Quero 800 camisas azul marinho")   # áudio do cliente transcrito
         pg.screenshot(path=f"{SHOTS}/29_chat_vendedor.png", full_page=True)
+        # áudio da equipe e a conversa inteira em PDF
+        pg.click("#cvf button[title='Gravar áudio']"); pg.wait_for_timeout(1300); pg.click(".gravando [data-g=ok]")
+        pg.wait_for_function("() => document.querySelectorAll('#cvmsgs audio').length === 2")
+        ma = MSGS[-1]; assert ma["autor"] == "vendedor" and ma["tipo"] == "audio" and ma["dados"]["path"].startswith(TOKEN + "/"), ma
+        with pg.expect_download() as dl: pg.click("#cvacts [data-c=baixar]")
+        caminho = dl.value.path(); import subprocess
+        txt = subprocess.run(["pdftotext", "-layout", caminho, "-"], capture_output=True, text=True).stdout
+        assert "Registro do atendimento" in txt and "Quero 800 camisas" in txt and "APROVADA" in txt and "HZ-2026-0001" in txt, txt[:1500]
+        __import__("shutil").copy(caminho, f"{SHOTS}/conversa.pdf")
         # 7c. etapas do CRM: Fechou (entrega prevista) → Entregue (pós-venda em 7 dias) → Pós-venda feito
         aba(pg, "crm"); pg.click("#crmTabs [data-f=ativos]"); cf = lambda: pg.locator(".card", has_text="Corrida Solidária do Farol")
         cf().locator("button[data-a=fechou]").click(); pg.wait_for_selector("#dlg[open] >> text=Pedido fechado")

@@ -11,6 +11,61 @@ window.CONVERSA = (() => {
   const hora = iso => { const d = new Date(iso); const hoje = new Date().toDateString() === d.toDateString(); return hoje ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
   const quebra = t => esc(t).replace(/\n/g, '<br>');
   let timer = null;
+
+  // ---------- áudio: gravar, enviar, tocar (arquivo em hz-audios/<token>/<uuid>.<ext>) ----------
+  const urlAudio = path => sb.storage.from('hz-audios').getPublicUrl(path).data.publicUrl;
+  const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const formatoAudio = () => {
+    if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return null;
+    for (const [mime, ext] of [['audio/mp4', 'm4a'], ['audio/webm;codecs=opus', 'webm'], ['audio/webm', 'webm'], ['audio/ogg;codecs=opus', 'ogg']])
+      if (MediaRecorder.isTypeSupported?.(mime)) return { mime, ext };
+    return null;
+  };
+  const MAX_AUDIO = 180;
+  // Liga o botão 🎤 de um formulário de conversa. enviar(blob, seg, ext, tipo) faz o upload e grava a mensagem.
+  function gravador(form, enviar) {
+    const fmt = formatoAudio(); if (!fmt) return;
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'alt'; bt.title = 'Gravar áudio'; bt.textContent = '🎤';
+    form.insertBefore(bt, form.querySelector('button:not([type=button])'));
+    const painel = document.createElement('div'); painel.className = 'gravando'; painel.hidden = true;
+    painel.innerHTML = '<span class="rec">●</span><b class="tempo">0:00</b><span style="flex:1">Gravando… fale normalmente</span><button type="button" class="alt sm" data-g="x">✖ Cancelar</button><button type="button" class="sm" data-g="ok">➤ Enviar</button>';
+    form.after(painel);
+    let rec = null, partes = [], t0 = 0, relogio = null, cancelado = false;
+    const fim = () => { clearInterval(relogio); painel.hidden = true; form.hidden = false; rec?.stream?.getTracks().forEach(t => t.stop()); };
+    bt.onclick = async () => {
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch { return toast('Libere o microfone para gravar áudio (no aviso do navegador).'); }
+      partes = []; cancelado = false;
+      rec = new MediaRecorder(stream, { mimeType: fmt.mime, audioBitsPerSecond: 48000 });
+      rec.ondataavailable = e => e.data.size && partes.push(e.data);
+      rec.onstop = async () => {
+        const seg = Math.max(1, Math.round((Date.now() - t0) / 1000)); fim();
+        if (cancelado || !partes.length) return;
+        const blob = new Blob(partes, { type: fmt.mime.split(';')[0] });
+        if (seg < 1 || blob.size < 1200) return toast('Áudio muito curto');
+        bt.disabled = true; toast('Enviando áudio…');
+        try { await enviar(blob, seg, fmt.ext, fmt.mime.split(';')[0]); } catch (e) { toast('Não foi possível enviar o áudio: ' + (e.message || e)); }
+        bt.disabled = false;
+      };
+      rec.start(1000); t0 = Date.now(); form.hidden = true; painel.hidden = false;
+      painel.querySelector('.tempo').textContent = '0:00';
+      relogio = setInterval(() => { const s = (Date.now() - t0) / 1000; painel.querySelector('.tempo').textContent = mmss(s); if (s >= MAX_AUDIO) rec.stop(); }, 250);
+    };
+    painel.onclick = e => { const g = e.target.closest('[data-g]')?.dataset.g; if (!g || !rec) return; cancelado = g === 'x'; if (rec.state !== 'inactive') rec.stop(); };
+  }
+  async function subirAudio(token, blob, ext, tipo) {
+    const path = `${token}/${crypto.randomUUID()}.${ext}`;
+    ck(await sb.storage.from('hz-audios').upload(path, blob, { contentType: tipo }));
+    return path;
+  }
+  function transcricao(d, lado) {
+    if (d.transcricao) return `<div class="cvtx">📝 ${quebra(d.transcricao)}</div>`;
+    if (lado === 'cliente') return d.transcricao_erro ? '' : '<div class="cvtx" style="opacity:.7">📝 Transcrevendo…</div>';
+    const msg = { sem_ia: 'Sem transcrição: cadastre a chave da IA (Gemini é grátis) em Admin → Secretária.', claude: 'Sem transcrição: a IA cadastrada (Claude) não ouve áudio. Use uma chave do Gemini ou do GPT.',
+      arquivo: 'Sem transcrição: o arquivo do áudio não foi encontrado.', falha: 'Não deu para transcrever este áudio.' }[d.transcricao_erro];
+    return `<div class="cvtx" style="opacity:.7">📝 ${msg || 'Transcrevendo…'}</div>`;
+  }
   const parar = () => { if (timer) clearInterval(timer); timer = null; };
   window.addEventListener('hashchange', parar);
 
@@ -24,6 +79,7 @@ window.CONVERSA = (() => {
   // ---------- cartões especiais (orçamento, Pix, grade, arte) ----------
   function cartao(m, lado, token) {
     const d = m.dados || {};
+    if (m.tipo === 'audio') return `<div class="cvcard"><b>🎤 Áudio · ${mmss(d.seg || 0)}</b>${d.path ? `<audio controls preload="none" src="${esc(urlAudio(d.path))}" style="width:100%;margin-top:6px"></audio>` : ''}${transcricao(d, lado)}</div>`;
     if (m.tipo === 'orcamento') return `<div class="cvcard"><b>🧾 Orçamento ${esc(d.numero || '')}</b>
       ${(d.itens || []).map(i => `<div class="cvit"><span>${esc(linhaItem(i))}</span><span>${reais(i.valor_unit)} un.</span></div>`).join('')}
       <div class="cvit" style="font-weight:800"><span>Total</span><span>${reais(d.total)}</span></div>
@@ -67,7 +123,7 @@ window.CONVERSA = (() => {
       <div class="acts" id="cvacts" style="flex-wrap:wrap">
         <button class="sm alt" data-c="precos">💲 Tabela de preços</button><button class="sm" data-c="orc">🧾 Enviar orçamento</button><button class="sm alt" data-c="pix">💠 Pix</button>
         <button class="sm alt" data-c="grade">📏 Grade</button><button class="sm alt" data-c="arte">🎨 Arte</button>
-        <button class="sm alt" data-c="link">🔗 Link da conversa</button></div>
+        <button class="sm alt" data-c="link">🔗 Link da conversa</button><button class="sm alt" data-c="baixar">⬇️ Baixar conversa (PDF)</button></div>
       <div id="cvmsgs" class="chat"></div>
       <form id="cvf" class="chatbox"><textarea id="cvt" rows="2" maxlength="4000" placeholder="Escreva para o cliente…"></textarea><button>Enviar</button></form>
       <div id="cvnudge"></div>
@@ -100,6 +156,10 @@ window.CONVERSA = (() => {
       b.disabled = false;
     };
     $('#cvt').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#cvf').requestSubmit(); };
+    gravador($('#cvf'), async (blob, seg, ext, tipo) => {
+      const path = await subirAudio(l.token, blob, ext, tipo);
+      if (await postar(l, 'audio', `🎤 Áudio (${mmss(seg)})`, { path, seg })) { await buscar(); toast('Áudio enviado'); }
+    });
     $('#cvacts').onclick = e => {
       const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return;
       if (c === 'precos') window.PRECOS.dialogo(l, () => buscar());
@@ -108,11 +168,64 @@ window.CONVERSA = (() => {
       if (c === 'grade') dialogGrade(l);
       if (c === 'arte') dialogArte(l, () => buscar());
       if (c === 'link') dialogLink(l);
+      if (c === 'baixar') pdfConversa(l, msgs, nomes);
     };
     box.onclick = async e => {
       const cp = e.target.closest('[data-copiar]'); if (cp) return copiar(cp.dataset.copiar);
       const az = e.target.closest('[data-arte-zap]'); if (az) { const m = msgs.find(x => String(x.id) === az.dataset.arteZap); if (m) enviarArteZap(l, m); }
     };
+  }
+
+  // ---------- conversa inteira em PDF (registro do atendimento: datas, quem falou, áudios transcritos, aprovações) ----------
+  const semEmoji = t => String(t ?? '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B00}-\u{2BFF}]/gu, '').replace(/[ \t]+/g, ' ').trim();
+  const dataHora = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  async function pdfConversa(l, msgs, nomes) {
+    if (!msgs.length) return toast('A conversa ainda está vazia');
+    toast('Gerando o PDF…');
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const AZUL = [16, 42, 94], OURO = [196, 146, 40], CINZA = [96, 104, 128];
+    const esc1 = await imagem('escudo-dourado-sm.png').catch(() => null);
+    let y = 0, pag = 0;
+    const topo = () => {
+      pag++; if (pag > 1) doc.addPage();
+      if (esc1) { const w = 14, h = w * esc1.h / esc1.w; doc.addImage(esc1.url, 'PNG', 20, 10, w, h, 'esc', 'FAST'); }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...AZUL); doc.text('T-Shirt Horizontal', 38, 17);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...OURO); doc.text('Registro do atendimento', 38, 22);
+      doc.setTextColor(...CINZA); doc.text(`Página ${pag}`, 190, 17, { align: 'right' });
+      doc.setDrawColor(...OURO); doc.setLineWidth(0.4); doc.line(20, 27, 190, 27); y = 34;
+    };
+    topo();
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...AZUL); doc.text(doc.splitTextToSize(semEmoji(l.nome), 170), 20, y); y += 6;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...CINZA);
+    [[l.contato, l.telefone && fone(l.telefone)].filter(Boolean).join(' · '), `Atendido por: ${nomes[l.owner] || 'equipe'}`,
+     `Conversa de ${dataHora(msgs[0].criado_em)} a ${dataHora(msgs.at(-1).criado_em)} · ${msgs.length} mensagens · gerado em ${dataHora(new Date())}`]
+      .filter(Boolean).forEach(t => { doc.text(semEmoji(t), 20, y); y += 4.8; });
+    y += 3;
+    for (const m of msgs) {
+      const d = m.dados || {}, cliente = m.autor === 'cliente';
+      const quem = cliente ? (l.contato ? `Cliente (${l.contato})` : 'Cliente') : (nomes[m.perfil] || 'Equipe') + ' · T-Shirt Horizontal';
+      let corpo = m.texto || '';
+      if (m.tipo === 'audio') corpo = `[Áudio de ${mmss(d.seg || 0)}]` + (d.transcricao ? `\nTranscrição: ${d.transcricao}` : '\n(sem transcrição)');
+      if (m.tipo === 'orcamento') corpo = `[Orçamento ${d.numero || ''}]\n` + (d.itens || []).map(i => `- ${linhaItem(i)}: ${reais(i.valor_unit)} un.`).join('\n') + `\nTotal: ${reais(d.total)}` + (d.validade ? ` · válido por ${d.validade} dias` : '');
+      if (m.tipo === 'pix') corpo = `[Pix da entrada] ${reais(d.valor)}` + (d.chave ? ` · chave ${d.chave}` : '');
+      if (m.tipo === 'grade') corpo = '[Link da grade de tamanhos enviado]';
+      if (m.tipo === 'arte') corpo = `[Arte para aprovação: ${d.nome || 'arte'}]` + (d.aprovada ? `\nAPROVADA pelo cliente em ${dataHora(d.aprovada_em)}` : '\nAguardando aprovação') + '\n(a imagem da arte fica guardada no app)';
+      const linhas = doc.splitTextToSize(semEmoji(corpo) || '-', 160);
+      const alto = 6 + linhas.length * 4.6 + 4;
+      if (y + alto > 282) topo();
+      doc.setFillColor(...(cliente ? [255, 248, 230] : [238, 242, 252])); doc.roundedRect(20, y - 1, 170, alto - 1, 2, 2, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...(cliente ? OURO : AZUL)); doc.text(semEmoji(quem), 24, y + 3.5);
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(...CINZA); doc.text(dataHora(m.criado_em), 186, y + 3.5, { align: 'right' });
+      doc.setFontSize(10); doc.setTextColor(30, 30, 40); doc.text(linhas, 24, y + 8.5);
+      y += alto + 1.5;
+    }
+    if (y + 14 > 282) topo();
+    doc.setFontSize(8.5); doc.setTextColor(...CINZA);
+    doc.text(doc.splitTextToSize('Documento gerado pelo app de atendimento da T-Shirt Horizontal a partir das mensagens registradas nesta conversa, com data e hora de cada mensagem. Os áudios ficam guardados e o texto deles foi transcrito automaticamente.', 170), 20, y + 4);
+    const nome = `Conversa ${semEmoji(l.nome).replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 40).trim()} ${new Date().toISOString().slice(0, 10)}.pdf`;
+    const arq = new File([doc.output('blob')], nome, { type: 'application/pdf' });
+    if (navigator.canShare?.({ files: [arq] })) { try { await navigator.share({ files: [arq], title: nome }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(arq); a.download = nome; document.body.append(a); a.click(); a.remove();
   }
 
   function dialogLink(l) {
@@ -198,6 +311,10 @@ window.CONVERSA = (() => {
       catch (er) { msg(er.message, 'err'); }
       b.disabled = false;
     };
+    gravador($('#cvf'), async (blob, seg, ext, tipo) => {
+      const path = await subirAudio(token, blob, ext, tipo);
+      ck(await sb.rpc('hz_chat_enviar_audio', { p_token: token, p_path: path, p_seg: seg })); await recarregar(true); toast('Áudio enviado');
+    });
     box.onclick = async e => {
       const cp = e.target.closest('[data-copiar]'); if (cp) return copiar(cp.dataset.copiar);
       const ap = e.target.closest('[data-aprovar]');
