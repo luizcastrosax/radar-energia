@@ -150,7 +150,10 @@ def supabase(route, req):
         if "segmento" in q:
             v = q["segmento"][0]
             if v.startswith("eq."): dados = [e for e in dados if e["segmento"] == v[3:]]
-        if "contato" in q: dados = [e for e in dados if str(contato(e)) == q["contato"][0][3:]]
+        if "contato" in q:
+            v = q["contato"][0]; ok = v[4:-1].split(",") if v.startswith("in.") else [v[3:]]
+            dados = [e for e in dados if str(contato(e)) in ok]
+        if "municipio" in q: dados = [e for e in dados if e["municipio"] == q["municipio"][0][3:]]
         if m == "HEAD" and "contato" in q: return resp(route, None, 200, {"Content-Range": f"*/{len(dados)}"})
         if m == "HEAD": return resp(route, None, 200, {"Content-Range": f"*/{len(EMP)}"})
         return resp(route, dados, 200, {"Content-Range": f"0-{max(0,len(dados)-1)}/{len(dados)}"})
@@ -240,55 +243,65 @@ def main():
         pg.click("button.uf[data-uf=AL]"); pg.wait_for_selector("#mun option[value=Maceio]", state="attached")
         pg.wait_for_timeout(300)
         pg.screenshot(path=f"{SHOTS}/03_filtros.png", full_page=True)
-        pg.wait_for_selector("#ct_1:text('1')"); assert pg.text_content("#ct_2") == "2"
-        pg.click("#cts .chip[data-ct='1']"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
-        assert pg.locator(".card").count() == 1 and "CORRE MACEIO" in pg.inner_text(".card"), "filtro de WhatsApp falhou"
-        pg.click("text=Voltar aos filtros"); pg.click("#cts .chip[data-ct='0']")
-        pg.click("#segs .chip:has-text('Corridas')"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
-        assert pg.locator(".card").count() == 1, "filtro de segmento falhou"
-        OUTRO.append({"cnpj": "32345678000190", "meu": False, "vendedor": "Carlos"})
-        pg.click("text=Voltar aos filtros"); pg.click("#segs .chip[data-s='']"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
-        assert pg.locator(".card").count() == 3
-        assert "Em atendimento · Carlos" in pg.text_content(".card[data-c='32345678000190']")
+        VN, CORRE, ARAP = (e["cnpj"] for e in EMP[:3])
+        card = lambda c: pg.locator(f".card[data-c='{c}']")
+        def tab(n, espera=None):
+            pg.click(f"#abas [data-t='{n}']"); pg.wait_for_selector(f"#abas [data-t='{n}']:not(.alt)"); pg.wait_for_selector(espera or "#lista .card, #lista .empty")
+        # abas por tipo de contato: abre no WhatsApp (celular), depois Ligação (fixo), depois E-mail/endereço
+        pg.click("#ok"); pg.wait_for_selector("text=Resultados"); pg.wait_for_selector("#abas >> text=WhatsApp (1)")
+        assert "Ligação (2)" in pg.inner_text("#abas") and "E-mail (0)" in pg.inner_text("#abas"), pg.inner_text("#abas")
+        assert pg.locator(".card").count() == 1 and card(CORRE).count() == 1, "aba WhatsApp falhou"
+        tab(2); assert pg.locator(".card").count() == 2 and card(CORRE).count() == 0
+        tab(3); pg.wait_for_selector("text=Nenhum cliente nesta aba")
+        pg.click("text=Voltar aos filtros"); pg.click("#segs .chip:has-text('Corridas')"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
+        pg.wait_for_selector("#abas >> text=Ligação (0)"); assert pg.locator(".card").count() == 1, "filtro de segmento falhou"
+        OUTRO.append({"cnpj": ARAP, "meu": False, "vendedor": "Carlos"})
+        pg.click("text=Voltar aos filtros"); pg.click("#segs .chip[data-s='']"); pg.click("#ok"); pg.wait_for_selector("text=Resultados"); tab(2, f".card[data-c='{ARAP}']")
+        assert "Em atendimento · Carlos" in card(ARAP).text_content()
+        OUTRO.clear(); pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=Resultados"); pg.wait_for_selector("#abas >> text=WhatsApp (1)")
         pg.screenshot(path=f"{SHOTS}/04_resultados.png", full_page=True)
-        OUTRO.clear(); pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
-        pg.screenshot(path=f"{SHOTS}/04_resultados.png", full_page=True)
-        pg.locator(".card").nth(0).locator("button[data-a=crm]").click(); pg.wait_for_selector("text=No seu CRM")
         msgs = []
         ctx.on("page", lambda p: msgs.append(p.url))
-        pg.locator(".card").nth(1).locator("button[data-a=zap]").click(); pg.wait_for_timeout(600)
-        assert len(LEADS) == 2 and LEADS[1]["status"] == "contatado", LEADS
+        card(CORRE).locator("button[data-a=zap]").click(); pg.wait_for_timeout(600)
+        assert len(LEADS) == 1 and LEADS[0]["status"] == "contatado", LEADS
         from urllib.parse import unquote
-        z = unquote(ZAPS[-1]); tk = LEADS[1].get("token")
+        z = unquote(ZAPS[-1]); tk = LEADS[0].get("token")
         assert tk and f"?chat={tk}" in z, z                                   # link da conversa já na 1ª mensagem
         assert "Aqui é Luiz Castro, da T-Shirt Horizontal" in z and "Corre Maceio" in z and "CORRE" not in z, z
         assert "— Luiz" not in z, z                                            # nome já está no texto: sem assinatura repetida
+        tab(2); card(VN).locator("button[data-a=crm]").click(); pg.wait_for_selector(f".card[data-c='{VN}'] >> text=No seu CRM")
+        assert len(LEADS) == 2
         # 2b. registro de ligação: "não quis" fica marcado para a equipe e pede confirmação antes de insistir
-        c3 = pg.locator(".card").nth(2)
-        c3.locator("button[data-a=lig]").click(); pg.wait_for_selector("#dlg[open] >> text=Como foi a ligação?")
+        card(ARAP).locator("button[data-a=lig]").click(); pg.wait_for_selector("#dlg[open] >> text=Como foi a ligação?")
         pg.screenshot(path=f"{SHOTS}/04b_ligacao.png", full_page=True)
         pg.click("#dlg [data-r=sem_interesse]"); pg.fill("#lnota", "Falei com o secretário, compram por licitação"); pg.click("#sv")
         pg.wait_for_selector(".card.jadisse >> text=Não tem interesse")
-        assert LIGS[-1]["resultado"] == "sem_interesse" and LIGS[-1]["cnpj"] == EMP[2]["cnpj"] and LIGS[-1]["nota"], LIGS
+        assert LIGS[-1]["resultado"] == "sem_interesse" and LIGS[-1]["cnpj"] == ARAP and LIGS[-1]["nota"], LIGS
+        # telefone fixo (Arapiraca, 82 3522-0000): sem WhatsApp, só "Ligar"
+        assert card(ARAP).locator("button[data-a=zap]").count() == 0
+        assert "Ligar (fixo)" in card(ARAP).inner_text() and "fixo" in card(ARAP).inner_text()
         # ligar de novo depois (cliente que já está no CRM): fica registrado com a data
-        pg.locator(".card").nth(1).locator("button[data-a=lig]").click(); pg.click("#dlg [data-r=retornar][data-d='7']"); pg.click("#sv")
+        tab(1); card(CORRE).locator("button[data-a=lig]").click(); pg.click("#dlg [data-r=retornar][data-d='7']"); pg.click("#sv")
         pg.wait_for_selector("text=Ligar de novo a partir de")
         assert LIGS[-1]["resultado"] == "retornar" and LIGS[-1]["retornar_em"], LIGS
+        assert "celular" in card(CORRE).inner_text()
         # nova busca: o retorno continua aparecendo (vem do banco)
-        pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=Resultados"); pg.wait_for_selector(".card.jadisse")
-        assert "Falei com o secretário" in pg.locator(".card").nth(2).inner_text()
+        pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=Resultados"); tab(2, ".card.jadisse")
+        assert "Falei com o secretário" in card(ARAP).inner_text()
         pg.screenshot(path=f"{SHOTS}/04c_resultados_ligacoes.png", full_page=True)
-        # telefone fixo (Arapiraca, 82 3522-0000): sem WhatsApp, só "Ligar"; celular antigo de 8 dígitos ganha o 9
-        assert pg.locator(".card").nth(2).locator("button[data-a=zap]").count() == 0
-        assert "Ligar (fixo)" in pg.locator(".card").nth(2).inner_text() and "fixo" in pg.locator(".card").nth(2).inner_text()
-        assert "celular" in pg.locator(".card").nth(1).inner_text()
         # já combinou ligar de novo daqui a 7 dias: pede confirmação antes de oferecer de novo
-        antes = len(LEADS); avisos = []; pg.once("dialog", lambda d: (avisos.append(d.message), d.dismiss()))
-        pg.locator(".card").nth(1).locator("button[data-a=zap]").click(); pg.wait_for_timeout(400)
+        tab(1); antes = len(LEADS); avisos = []; pg.once("dialog", lambda d: (avisos.append(d.message), d.dismiss()))
+        card(CORRE).locator("button[data-a=zap]").click(); pg.wait_for_timeout(400)
         assert avisos and "ligar de novo" in avisos[0].lower() and len(LEADS) == antes, (avisos, "ofereceu sem confirmar")
+        # aba E-mail / endereço: sem telefone, botões de e-mail e mapa
+        EMP.append({**EMP[0], "cnpj": "62345678000190", "nome_fantasia": "PAROQUIA SAO JOSE", "telefone1": "", "telefone2": "", "email": "paroquia@x.org"})
+        pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("#abas >> text=E-mail (1)"); tab(3, "text=PAROQUIA SAO JOSE")
+        cp = card("62345678000190"); assert cp.locator("button[data-a=mail]").count() == 1 and cp.locator("button[data-a=map]").count() == 1 and cp.locator("button[data-a=lig]").count() == 0
+        pg.screenshot(path=f"{SHOTS}/04e_aba_email.png", full_page=True)
+        EMP.pop()
         # gostou: registra e já leva ao CRM com a anotação
         EMP.append({**EMP[0], "cnpj": "52345678000190", "nome_fantasia": "ASSEMBLEIA BOAS NOVAS", "razao_social": "IGREJA BOAS NOVAS"})
-        pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=ASSEMBLEIA BOAS NOVAS")
+        pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=Resultados"); tab(2, "text=ASSEMBLEIA BOAS NOVAS")
         nova = pg.locator(".card", has_text="ASSEMBLEIA BOAS NOVAS")
         nova.locator("button[data-a=lig]").click(); pg.click("#dlg [data-r=interessado]")
         assert pg.inner_text("#sv") == "Salvar e levar ao CRM"
