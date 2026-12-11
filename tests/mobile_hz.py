@@ -28,7 +28,19 @@ DOSSIE = {"orgao": "MUNICIPIO DE ARAPIRACA", "numero": "PE 16/2026", "modalidade
 VID = "99999999-8888-7777-6666-555555555555"
 VEND = {"id": VID, "nome": "Carlos Vendedor", "email": "carlos@x.com", "whatsapp": "82988887777", "papel": "vendedor", "modulos": ["buscar", "crm", "orcamentos", "treinamento"], "created_at": "2026-12-05T00:00:00Z"}
 TREINO, PERFIS_UPD = [], []
-MSGS = []; PUSH = []
+MSGS = []; PUSH = []; ZAPS = []
+OUTRO = []
+def contato(e):
+    def cel(t):
+        d = "".join(ch for ch in (t or "") if ch.isdigit())
+        if d.startswith("55") and len(d) >= 12: d = d[2:]
+        return (len(d) == 11 and d[2] == "9") or (len(d) == 10 and d[2] in "6789")
+    if cel(e.get("telefone1")) or cel(e.get("telefone2")): return 1
+    if e.get("telefone1") or e.get("telefone2"): return 2
+    return 3 if e.get("email") else 4
+
+def zap(route, req):
+    ZAPS.append(req.url); return route.fulfill(status=200, headers={"Content-Type": "text/html"}, body="<html><body>WhatsApp (teste)</body></html>")
 SUG = [{"id": 7, "nome": "Camiseta dry fit DTF", "atualizado_em": "2026-12-10T18:00:00Z", "tabela": [
     {"faixa": "1 a 9 (avulso)", "de": 1, "venda": 70.0}, {"faixa": "10 a 29", "de": 10, "venda": 64.0}, {"faixa": "100 a 299", "de": 100, "venda": 55.0}, {"faixa": "500 a 999", "de": 500, "venda": 52.0}, {"faixa": "1.000 ou mais", "de": 1000, "venda": 49.0}]}]
 LIGS = []   # registros de ligação (hz_ligacoes)
@@ -89,7 +101,7 @@ def supabase(route, req):
         return resp(route, {"hz_entrar": VEND if eh_vend else PERFIL,
                             "hz_resumo_municipios": [{"municipio": "Maceio", "total": 2}, {"municipio": "Arapiraca", "total": 1}],
                             "hz_resumo_segmentos": [{"segmento": e["segmento"], "total": 1} for e in EMP],
-                            "hz_cnpjs_em_atendimento": [{"cnpj": l["cnpj"], "meu": True} for l in LEADS if l.get("cnpj")],
+                            "hz_cnpjs_em_atendimento": [{"cnpj": l["cnpj"], "meu": True} for l in LEADS if l.get("cnpj")] + OUTRO,
                             "hz_nome_vendedor": "Luiz",
                             "hz_proximo_orcamento": "HZ-2026-0001",
                             "hz_ia_configurada": True,
@@ -138,6 +150,8 @@ def supabase(route, req):
         if "segmento" in q:
             v = q["segmento"][0]
             if v.startswith("eq."): dados = [e for e in dados if e["segmento"] == v[3:]]
+        if "contato" in q: dados = [e for e in dados if str(contato(e)) == q["contato"][0][3:]]
+        if m == "HEAD" and "contato" in q: return resp(route, None, 200, {"Content-Range": f"*/{len(dados)}"})
         if m == "HEAD": return resp(route, None, 200, {"Content-Range": f"*/{len(EMP)}"})
         return resp(route, dados, 200, {"Content-Range": f"0-{max(0,len(dados)-1)}/{len(dados)}"})
     if tab == "hz_licitacoes":
@@ -211,7 +225,7 @@ def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch()
         ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        ctx.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase)
+        ctx.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase); ctx.route(re.compile(r"https://wa\.me/.*"), zap)
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: erros.append(str(e) + " @ " + (e.stack or "")[:300]))
         pg.on("console", lambda m: m.type == "error" and erros.append(m.text))
@@ -226,10 +240,18 @@ def main():
         pg.click("button.uf[data-uf=AL]"); pg.wait_for_selector("#mun option[value=Maceio]", state="attached")
         pg.wait_for_timeout(300)
         pg.screenshot(path=f"{SHOTS}/03_filtros.png", full_page=True)
+        pg.wait_for_selector("#ct_1:text('1')"); assert pg.text_content("#ct_2") == "2"
+        pg.click("#cts .chip[data-ct='1']"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
+        assert pg.locator(".card").count() == 1 and "CORRE MACEIO" in pg.inner_text(".card"), "filtro de WhatsApp falhou"
+        pg.click("text=Voltar aos filtros"); pg.click("#cts .chip[data-ct='0']")
         pg.click("#segs .chip:has-text('Corridas')"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
         assert pg.locator(".card").count() == 1, "filtro de segmento falhou"
+        OUTRO.append({"cnpj": "32345678000190", "meu": False, "vendedor": "Carlos"})
         pg.click("text=Voltar aos filtros"); pg.click("#segs .chip[data-s='']"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
         assert pg.locator(".card").count() == 3
+        assert "Em atendimento · Carlos" in pg.text_content(".card[data-c='32345678000190']")
+        pg.screenshot(path=f"{SHOTS}/04_resultados.png", full_page=True)
+        OUTRO.clear(); pg.click("text=Voltar aos filtros"); pg.click("#ok"); pg.wait_for_selector("text=Resultados")
         pg.screenshot(path=f"{SHOTS}/04_resultados.png", full_page=True)
         pg.locator(".card").nth(0).locator("button[data-a=crm]").click(); pg.wait_for_selector("text=No seu CRM")
         msgs = []
@@ -355,6 +377,16 @@ def main():
         try: pg.wait_for_selector("#cvmsgs", timeout=8000)
         except Exception: print("DEBUG", pg.url, pg.inner_text("#app")[:600], erros); raise
         pg.wait_for_selector("#cvmsgs >> text=Orçamento HZ-2026-0001"); pg.wait_for_selector("#cvmsgs >> text=Pix da entrada")
+        pg.click("#cvacts [data-c=precos]"); pg.wait_for_selector("#dlg >> text=Camiseta dry fit DTF"); pg.check("#dlg [data-sel='7']")
+        n0 = len(ZAPS)
+        with pg.expect_popup() as pop: pg.click("#dpzap")
+        pop.value.wait_for_load_state(); pg.wait_for_function("1") ; [pg.wait_for_timeout(100) for _ in range(30) if len(ZAPS) == n0]; assert "wa.me/5582" in ZAPS[-1] and "Marcos" in __import__("urllib.parse").parse.unquote(ZAPS[-1]), ZAPS[-1]
+        pop.value.close(); pg.wait_for_timeout(300)
+        assert MSGS[-1]["texto"].startswith("💲 Tabela de preços enviada pelo WhatsApp: Camiseta dry fit DTF"), MSGS[-1]
+        pg.click("#dporc"); pg.wait_for_selector("#oit .card")
+        assert pg.locator("#oit .od").first.input_value() == "Camiseta dry fit DTF" and pg.locator("#oit .osp").first.input_value() == "7"
+        pg.locator("#oit .oq").first.fill("120"); pg.wait_for_selector("#oit >> text=55,00")
+        pg.locator("#dlg").screenshot(path=f"{SHOTS}/32_orcamento_da_tabela.png"); pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
         pg.fill("#cvt", "Bom dia, Marcos! Recebeu o orçamento?"); pg.click("#cvf button"); pg.wait_for_selector("#cvmsgs >> text=Recebeu o orçamento")
         assert MSGS[-1]["autor"] == "vendedor" and MSGS[-1]["perfil"] == UID and MSGS[-1]["tipo"] == "texto", MSGS[-1]
         pg.click("#cvacts [data-c=arte]"); pg.fill("#arn", "Camisa da corrida frente"); pg.set_input_files("#arf", f)
@@ -473,17 +505,28 @@ def main():
         VEND["modulos"] = ["buscar", "crm", "orcamentos", "treinamento"]
         pg.click("#verVend"); pg.wait_for_selector("#vercomo")
         vis = [x for x in pg.eval_on_selector_all("nav.bar button", "bs => bs.filter(b => !b.hidden).map(b => b.dataset.r)")]
-        assert vis == ["buscar", "crm", "orcamentos", "treinamento"], vis
+        assert vis == ["buscar", "crm", "orcamentos", "treinamento", "precos"], vis
         pg.screenshot(path=f"{SHOTS}/21_ver_como_vendedor.png")
         pg.click("#sairVer"); pg.wait_for_timeout(300)
         # app do vendedor de verdade
         vc = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        vc.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase)
+        vc.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase); vc.route(re.compile(r"https://wa\.me/.*"), zap)
         vp = vc.new_page(); vp.on("pageerror", lambda e: erros.append("VEND: " + str(e)))
         vp.goto(base); vp.evaluate("s => localStorage.setItem('radar-horizontal-auth', s)", sessao(VID))
         vp.goto(base + "?v=1#admin"); vp.wait_for_selector("text=Quem compra camisa?")
         vis = vp.eval_on_selector_all("nav.bar button", "bs => bs.filter(b => !b.hidden).map(b => b.dataset.r)")
-        assert vis == ["buscar", "crm", "orcamentos", "treinamento"], vis
+        assert vis == ["buscar", "crm", "orcamentos", "treinamento", "precos"], vis
+        # vendedor: aba Preços mostra só a tabela escolhida pela gerência (sem custo), envia por WhatsApp e PDF
+        aba(vp, "precos"); vp.wait_for_selector("#prlista >> text=Camiseta dry fit DTF")
+        assert "custo" not in vp.inner_text("#prlista").lower() and "52,00" in vp.text_content("#prlista")
+        vp.click("#przap"); vp.wait_for_selector("text=Marque pelo menos uma peça")
+        vp.check("[data-sel='7']"); vp.wait_for_selector("text=1 peça marcada")
+        with vp.expect_popup() as pop: vp.click("#przap")
+        pop.value.wait_for_load_state(); u = ZAPS[-1]; assert "wa.me/?text=" in u and "Camiseta%20dry%20fit%20DTF" in u and "R%24%C2%A052%2C00" in u, u
+        pop.value.close()
+        with vp.expect_download() as dl: vp.click("#prpdf")
+        caminho = dl.value.path(); __import__("shutil").copy(caminho, f"{SHOTS}/tabela_precos.pdf"); assert open(caminho, "rb").read(5) == b"%PDF-" and dl.value.suggested_filename.startswith("Tabela de precos"), dl.value.suggested_filename
+        vp.screenshot(path=f"{SHOTS}/31_precos_vendedor.png", full_page=True)
         aba(vp, "treinamento"); vp.wait_for_selector("text=Seu progresso")
         vp.click("[data-aula=estampa]"); vp.wait_for_selector("text=Estamparia")
         vp.check("input[name=q0][value='1']"); vp.check("input[name=q1][value='1']"); vp.check("input[name=q2][value='0']")

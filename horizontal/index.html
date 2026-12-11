@@ -105,6 +105,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <button data-r="crm"><span>📋</span>CRM<b class="badge" id="bCrm" hidden></b></button>
   <button data-r="orcamentos"><span>🧾</span>Orçamentos<b class="badge" id="bPed" hidden></b></button>
   <button data-r="treinamento"><span>🎓</span>Treino</button>
+  <button data-r="precos"><span>💲</span>Preços</button>
   <button data-r="custos"><span>🧮</span>Custos</button>
   <button data-r="guia"><span>📘</span>Guia</button>
   <button data-r="espiao" hidden><span>🕵️</span>Espião</button>
@@ -121,6 +122,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <script src="secretaria.js"></script>
 <script src="treino.js"></script>
 <script src="conversa.js"></script>
+<script src="precos.js"></script>
 <script src="espiao.js"></script>
 <script>
 'use strict';
@@ -189,6 +191,7 @@ const verComo = () => { try { return ME?.papel === 'admin' && sessionStorage.get
 function pode(r) {
   if (r === 'conta') return true;
   if (r === 'conversa') return pode('crm');
+  if (r === 'precos') return pode('orcamentos') || pode('crm');
   if (r === 'admin') return ME?.papel === 'admin' && !verComo();
   if (ME?.papel === 'admin' && !verComo()) return true;
   return (verComo() ? PRESETS.vendedor : (ME?.modulos || [])).includes(r);
@@ -271,11 +274,11 @@ function rota() {
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === rr || (b.dataset.r === 'mais' && navNoMais().includes(rr))));
   window.scrollTo(0, 0);
   if (r === 'conversa') return window.CONVERSA.tela(Number(location.hash.split('/')[1]));
-  ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => b.dataset.r === 'mais' ? menuMais() : ir(b.dataset.r));
 function menuMais() {
-  const NOMES = { secretaria: ['🤖', 'Secretária', 'IA que lê o edital'], treinamento: ['🎓', 'Treinamento', 'Marca, tecidos e estamparia'], custos: ['🧮', 'Custos', 'Calculadora têxtil'], guia: ['📘', 'Guia de licitações', 'Do fisco ao jurídico'], espiao: ['🕵️', 'Espião', 'Moldes do que viraliza e roteiros (Horizontal, iGreen, Evolução)'],
+  const NOMES = { secretaria: ['🤖', 'Secretária', 'IA que lê o edital'], treinamento: ['🎓', 'Treinamento', 'Marca, tecidos e estamparia'], custos: ['🧮', 'Custos', 'Calculadora têxtil'], precos: ['💲', 'Tabela de preços', 'Enviar preços ao cliente (WhatsApp ou PDF)'], guia: ['📘', 'Guia de licitações', 'Do fisco ao jurídico'], espiao: ['🕵️', 'Espião', 'Moldes do que viraliza e roteiros (Horizontal, iGreen, Evolução)'],
     admin: ['🛡️', 'Admin', 'Equipe, convidar funcionário, Pix, IA'], buscar: ['🔎', 'Buscar', ''], licitacoes: ['🏛️', 'Licitações', ''], crm: ['📋', 'CRM', ''], orcamentos: ['🧾', 'Orçamentos', ''] };
   const d = $('#dlg'); d.oninput = null;
   d.innerHTML = `<h2 style="margin-top:0">Mais</h2>${navNoMais().map(r => `<button class="alt" data-m="${r}" style="width:100%;text-align:left;margin-bottom:8px;display:flex;gap:12px;align-items:center"><span style="font-size:24px">${NOMES[r][0]}</span><span><b>${NOMES[r][1]}</b>${NOMES[r][2] ? `<br><small style="color:var(--mute);font-weight:500">${NOMES[r][2]}</small>` : ''}</span></button>`).join('')}
@@ -361,14 +364,22 @@ async function telaFiltros() {
   <label>Segmento <span style="font-weight:500">· 🔥 = época de compra agora</span></label>
   <div class="chips" id="segs"><button class="chip ${!st.segmento ? 'on' : ''}" data-s="">Todos</button>${ordem.map(s => `<button class="chip ${s === st.segmento ? 'on' : ''} ${quente(s) ? 'quente' : ''}" data-s="${esc(s)}">${quente(s) ? '🔥 ' : ''}${ICONE[s] || ''} ${esc(s)}<em id="n_${btoa(unescape(encodeURIComponent(s))).replace(/\W/g, '')}"></em></button>`).join('')}</div>
   <label class="switch"><input type="checkbox" id="sq" ${st.soQuentes ? 'checked' : ''}><span>Só segmentos em <b>época de compra</b> agora (${MESES[MES - 1]})</span></label>
+  <label>Contato no cadastro <span style="font-weight:500">· comece pelo WhatsApp</span></label>
+  <div class="chips" id="cts">${CONTATOS.map(([v, n]) => `<button class="chip ${v === (st.contato || 0) ? 'on' : ''}" data-ct="${v}">${n}<em id="ct_${v}"></em></button>`).join('')}</div>
   <label>Potencial estimado</label><div class="faixas" id="fxs">${[[0,'Qualquer volume'], ...FAIXAS].map(([i, n]) => `<button class="fx ${i === st.faixa ? 'on' : ''}" data-f="${i}"><small>PEÇAS/ANO</small>${n}</button>`).join('')}</div>
   <button style="width:100%;margin-top:16px" id="ok">🔎 Buscar clientes</button>`;
   $('#vt').onclick = () => { st.uf = null; telaEstados(); };
   app.querySelectorAll('#segs .chip').forEach(b => b.onclick = () => { st.segmento = b.dataset.s; app.querySelectorAll('#segs .chip').forEach(x => x.classList.toggle('on', x === b)); });
+  app.querySelectorAll('#cts .chip').forEach(b => b.onclick = () => { st.contato = +b.dataset.ct; app.querySelectorAll('#cts .chip').forEach(x => x.classList.toggle('on', x === b)); });
   app.querySelectorAll('#fxs .fx').forEach(b => b.onclick = () => { st.faixa = +b.dataset.f; app.querySelectorAll('#fxs .fx').forEach(x => x.classList.toggle('on', x === b)); });
   $('#ok').onclick = () => { st.municipio = $('#mun').value; st.soQuentes = $('#sq').checked; buscar(true); };
   const contar = async () => {
     const r = await sb.rpc('hz_resumo_segmentos', { p_uf: st.uf, p_municipio: $('#mun')?.value || null });
+    for (const [v] of CONTATOS.filter(c => c[0])) {
+      let qc = sb.from('hz_empresas').select('cnpj', { count: 'exact', head: true }).eq('uf', st.uf).eq('excluida', false).eq('contato', v);
+      if ($('#mun')?.value) qc = qc.eq('municipio', $('#mun').value);
+      qc.then(rc => { const el = $('#ct_' + v); if (el && rc.count != null) el.textContent = num(rc.count); });
+    }
     (r.data || []).forEach(x => { const el = document.getElementById('n_' + btoa(unescape(encodeURIComponent(x.segmento))).replace(/\W/g, '')); if (el) el.textContent = num(x.total); });
   };
   const r = await sb.rpc('hz_resumo_municipios', { p_uf: st.uf });
@@ -378,14 +389,16 @@ async function telaFiltros() {
   contar();
 }
 const POR_PAG = 30;
+const CONTATOS = [[0, 'Todos'], [1, '📲 Com WhatsApp'], [2, '📞 Só telefone fixo'], [3, '✉️ Só e-mail'], [4, '📍 Só endereço']];
 async function buscar(novo) {
-  if (novo) { st.pagina = 0; st.itens = []; st.donos = {}; st.ligs = {}; app.innerHTML = `<div class="spin">PROCURANDO CLIENTES…<br><small style="color:var(--mute);font-weight:500">Analisando a base de ${UFS[st.uf]}</small></div>`; }
+  if (novo) { st.pagina = 0; st.itens = []; st.donos = {}; st.vends = {}; st.ligs = {}; app.innerHTML = `<div class="spin">PROCURANDO CLIENTES…<br><small style="color:var(--mute);font-weight:500">Analisando a base de ${UFS[st.uf]}</small></div>`; }
   let q = sb.from('hz_empresas').select('cnpj,razao_social,nome_fantasia,segmento,porte,publico,municipio,bairro,logradouro,numero,complemento,telefone1,telefone2,email,potencial,faixa,matriz', novo ? { count: 'exact' } : {})
     .eq('uf', st.uf).eq('excluida', false);
   if (st.municipio) q = q.eq('municipio', st.municipio);
   if (st.segmento) q = q.eq('segmento', st.segmento);
   else if (st.soQuentes) q = q.in('segmento', Object.keys(SEGS).filter(quente));
   if (st.faixa) q = q.eq('faixa', st.faixa);
+  if (st.contato) q = q.eq('contato', st.contato);
   q = q.order('potencial', { ascending: false }).order('cnpj').range(st.pagina * POR_PAG, st.pagina * POR_PAG + POR_PAG - 1);
   try {
     const r = await q; if (r.error) throw r.error;
@@ -394,7 +407,7 @@ async function buscar(novo) {
     const cn = r.data.map(x => x.cnpj);
     if (cn.length) {
       const [d, lg] = await Promise.all([sb.rpc('hz_cnpjs_em_atendimento', { p_cnpjs: cn }), sb.rpc('hz_ligacoes_de', { p_cnpjs: cn })]);
-      (d.data || []).forEach(x => st.donos[x.cnpj] = x.meu ? 'meu' : 'outro');
+      (d.data || []).forEach(x => { st.donos[x.cnpj] = x.meu ? 'meu' : 'outro'; if (x.vendedor) st.vends[x.cnpj] = x.vendedor; });
       (lg.data || []).forEach(x => st.ligs[x.cnpj] = x);   // sem a tabela ainda, a busca segue normal
     }
     st._pronto = true; renderResultados();
@@ -411,7 +424,7 @@ function cardEmpresa(e) {
   return `<div class="card ${quente(e.segmento) ? 'hot' : ''} ${grupo === 'nao' ? 'jadisse' : ''}" data-c="${e.cnpj}">
     <div class="top"><div><h3>${esc(nome)}</h3>${e.nome_fantasia && e.razao_social ? `<div class="rz">${esc(e.razao_social)}</div>` : ''}</div></div>
     ${lg ? seloLigacao(lg) : ''}
-    <div class="tags"><span class="tag">${ICONE[e.segmento] || ''} ${esc(e.segmento)}</span>${quente(e.segmento) ? '<span class="tag g">🔥 Época de compra</span>' : ''}${e.publico ? '<span class="tag b">Compra por licitação</span>' : ''}${e.porte ? `<span class="tag g">${esc(e.porte)}</span>` : ''}${e.matriz === false ? '<span class="tag g">Filial</span>' : ''}${dono === 'meu' ? '<span class="tag">No seu CRM</span>' : dono === 'outro' ? '<span class="tag r">Em atendimento</span>' : ''}</div>
+    <div class="tags"><span class="tag">${ICONE[e.segmento] || ''} ${esc(e.segmento)}</span>${quente(e.segmento) ? '<span class="tag g">🔥 Época de compra</span>' : ''}${e.publico ? '<span class="tag b">Compra por licitação</span>' : ''}${e.porte ? `<span class="tag g">${esc(e.porte)}</span>` : ''}${e.matriz === false ? '<span class="tag g">Filial</span>' : ''}${dono === 'meu' ? '<span class="tag">No seu CRM</span>' : dono === 'outro' ? `<span class="tag r">Em atendimento${st.vends?.[e.cnpj] ? ' · ' + esc(st.vends[e.cnpj]) : ''}</span>` : ''}</div>
     <div class="ln"><i>🏢</i><span>CNPJ ${fmtCnpj(e.cnpj)}</span></div>
     <div class="ln"><i>📍</i><span>${esc(end)}</span></div>
     ${tels.map(t => `<div class="ln"><i>${celular(t) ? '📱' : '☎️'}</i><a href="tel:+${wa(t)}">${fone(t)}</a> <small style="color:var(--mute)">${celular(t) ? 'celular' : 'fixo'}</small></div>`).join('')}
@@ -634,7 +647,7 @@ async function telaCRM() {
     ${l.data_evento ? `<div class="ln"><i>🗓️</i><span>${l.licitacao_id ? 'Proposta até' : 'Entrega/evento em'} ${dataBR(l.data_evento)}</span></div>` : ''}
     ${l.proximo_contato ? `<div class="ln"><i>📅</i><span ${l.proximo_contato <= hoje ? 'style="color:var(--gold);font-weight:700"' : ''}>Retornar em ${dataBR(l.proximo_contato)}</span></div>` : ''}
     ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 140))}</span></div>` : ''}
-    <div class="acts"><button class="sm" data-a="conv">💬 Conversa${novas[l.id] ? ` <b class="badge" style="position:static;margin-left:4px">${novas[l.id]}</b>` : ''}</button><button class="sm" data-a="orc">🧾 Enviar orçamento</button>${l.telefone ? '<button class="sm alt" data-a="zap">📱 WhatsApp</button>' : ''}</div>
+    <div class="acts"><button class="sm" data-a="conv">💬 Conversa${novas[l.id] ? ` <b class="badge" style="position:static;margin-left:4px">${novas[l.id]}</b>` : ''}</button><button class="sm alt" data-a="precos">💲 Preços</button><button class="sm" data-a="orc">🧾 Enviar orçamento</button>${l.telefone ? '<button class="sm alt" data-a="zap">📱 WhatsApp</button>' : ''}</div>
     <div class="acts"><button class="sm alt" data-a="grade">📏 ${l.grade_em ? 'Ver grade' : 'Pedir grade'}</button><button class="sm alt" data-a="med">📐 Medidas</button><button class="sm alt" data-a="pix">💠 Pix da entrada</button></div>
     <div class="acts"><button class="sm alt" data-a="ed">Atualizar dados</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve clientes pela busca, leve licitações ou pedidos de orçamento para o CRM.</div>'}</div>`;
   app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { crmFiltro = b.dataset.f; telaCRM(); });
@@ -642,7 +655,7 @@ async function telaCRM() {
   $('#lista').onclick = ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const l = leads.find(x => x.id == b.closest('.card').dataset.id);
-    ({ conv: () => ir('conversa/' + l.id), zap: () => abrirZap(l.telefone, l.nome, l.segmento), orc: () => editorOrcamento(l), grade: () => dialogGrade(l), pix: () => dialogPix(l), med: () => dialogMedidas(l), ed: () => editarLead(l) })[b.dataset.a]();
+    ({ precos: () => window.PRECOS.dialogo(l), conv: () => ir('conversa/' + l.id), zap: () => abrirZap(l.telefone, l.nome, l.segmento), orc: () => editorOrcamento(l), grade: () => dialogGrade(l), pix: () => dialogPix(l), med: () => dialogMedidas(l), ed: () => editarLead(l) })[b.dataset.a]();
   };
 }
 function editarLead(l) {

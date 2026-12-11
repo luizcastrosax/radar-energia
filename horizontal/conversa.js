@@ -65,7 +65,7 @@ window.CONVERSA = (() => {
       <h1 style="margin:6px 0 2px">${esc(l.nome)}</h1>
       <p class="lead" style="margin:0 0 8px">${esc([l.contato, l.telefone && fone(l.telefone)].filter(Boolean).join(' · '))}${ME.papel === 'admin' ? ` · atendido por <b>${esc(primeiro(nomes[l.owner]))}</b>` : ''}</p>
       <div class="acts" id="cvacts" style="flex-wrap:wrap">
-        <button class="sm" data-c="orc">🧾 Enviar orçamento</button><button class="sm alt" data-c="pix">💠 Pix</button>
+        <button class="sm alt" data-c="precos">💲 Tabela de preços</button><button class="sm" data-c="orc">🧾 Enviar orçamento</button><button class="sm alt" data-c="pix">💠 Pix</button>
         <button class="sm alt" data-c="grade">📏 Grade</button><button class="sm alt" data-c="arte">🎨 Arte</button>
         <button class="sm alt" data-c="link">🔗 Link da conversa</button></div>
       <div id="cvmsgs" class="chat"></div>
@@ -102,6 +102,7 @@ window.CONVERSA = (() => {
     $('#cvt').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#cvf').requestSubmit(); };
     $('#cvacts').onclick = e => {
       const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return;
+      if (c === 'precos') window.PRECOS.dialogo(l, () => buscar());
       if (c === 'orc') editorOrcamento(l);
       if (c === 'pix') dialogPix(l);
       if (c === 'grade') dialogGrade(l);
