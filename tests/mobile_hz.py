@@ -385,11 +385,19 @@ def main():
         aba(pg, "custos"); pg.wait_for_selector("text=Custos de fabricação")
         pg.fill("#k_qtd", "200"); pg.wait_for_timeout(200)
         res = pg.inner_text("#kres"); assert "200 peças" in res, res
-        pg.click("#kaddav"); pg.locator("[data-av='3'][data-c='0']").fill("Zíper"); pg.locator("[data-av='3'][data-c='1']").fill("1,50"); pg.wait_for_timeout(200)
+        pg.click("#kaddav"); pg.locator("[data-av='0'][data-c='0']").fill("Zíper"); pg.locator("[data-av='0'][data-c='1']").fill("1,50"); pg.wait_for_timeout(200)
+        # custos reais da Horizontal: dry fit sublimado rende 4 por kg (R$ 57/kg = R$ 14,25), sublimação R$ 13 + Uber R$ 40 (< 500 peças)
+        det = pg.inner_text("#kdet"); assert "14,25" in det and "rende 4" in det and "sublimação daqui" in det, det
+        pg.fill("#k_qtd", "600"); pg.wait_for_timeout(200)
+        det = pg.inner_text("#kdet"); assert "sublimação de fora" in det and "5 fardo(s)" in det, det
+        pg.fill("#k_qtd", "200"); pg.wait_for_timeout(200)
+        assert "lucro líquido" in pg.inner_text("#ktab") and "Mercado" in pg.inner_text("#ktab")
         pg.screenshot(path=f"{SHOTS}/16_custos.png", full_page=True)
         print("CUSTOS:", pg.inner_text("#kres").replace("\n", " | "))
         # 8b. peças salvas: primeiro sem a tabela no banco (fica no celular), depois sobe para o banco
         pg.wait_for_selector("text=Minhas peças (0)"); pg.wait_for_selector("text=guardadas só neste celular")
+        # escolhe a tabela "R$ 10 líquido" para os vendedores antes de salvar
+        pg.click("#ktab [data-tv=dez]"); pg.wait_for_selector("#ktab [data-tv=dez]:not(.alt)")
         pg.fill("#knomepeca", "Camiseta DTF frente"); pg.click("#kcomonova"); pg.wait_for_selector("text=Minhas peças (1)")
         assert not PECAS
         SEM_TABELA[0] = False
@@ -397,8 +405,12 @@ def main():
         assert len(PECAS) == 1 and PECAS[0]["nome"] == "Camiseta DTF frente" and len(PECAS[0]["historico"]) == 1, PECAS
         assert pg.locator("text=guardadas só neste celular").count() == 0
         venda1 = PECAS[0]["venda"]; assert venda1 and venda1 > PECAS[0]["custo"], PECAS[0]
-        # tabela por faixa: 8 faixas, preço cai com a quantidade
-        precos = [float(x.replace(".", "").replace(",", ".")) for x in re.findall(r"R\$\s*([\d.]+,\d{2})", " ".join(pg.locator("#ktab td:nth-child(3)").all_text_contents()))]
+        # R$ 10 líquido: (custo + 10) ÷ (1 − 18%) na faixa de 100 peças; a tabela dos vendedores segue a escolha
+        assert PECAS[0]["dados"]["tabela_venda"] == "dez", PECAS[0]["dados"]
+        assert abs(venda1 - (PECAS[0]["custo"] + 10) / 0.82) < 0.02, (venda1, PECAS[0]["custo"])
+        t100 = next(x for x in PECAS[0]["tabela"] if x["de"] == 100); assert abs(t100["venda"] - venda1) < 0.01, PECAS[0]["tabela"]
+        # tabela por faixa: 8 faixas, preço (coluna Margem) cai com a quantidade
+        precos = [float(x.split("\n")[0].replace(".", "").replace(",", ".")) for x in pg.locator("#ktab tbody td:nth-child(4)").all_inner_texts()]
         assert len(precos) == 8 and all(a > b for a, b in zip(precos, precos[1:])), precos
         print("TABELA:", precos)
         # abrir e atualizar: tecido mais caro -> preço sobe, histórico guarda
@@ -409,8 +421,11 @@ def main():
         assert PECAS[0]["dados"]["tecido_preco"] == "60" or float(str(PECAS[0]["dados"]["tecido_preco"]).replace(",", ".")) == 60
         pg.click("summary:has-text('Histórico de preço')"); pg.wait_for_selector("text=tecido subiu para R$ 60")
         pg.locator("#ksalvarpeca").screenshot(path=f"{SHOTS}/24_peca_atualizar.png")
-        pg.click("[data-pc='1'] [data-pca=tabela]"); pg.wait_for_selector("#dlg >> text=1.000 ou mais")
+        pg.click("[data-pc='1'] [data-pca=tabela]"); pg.wait_for_selector("#dlg >> text=1.000+")
+        pg.click("#dlg [data-tv=mercado]"); pg.wait_for_selector("#dlg [data-tv=mercado]:not(.alt)")
+        assert PECAS[0]["dados"]["tabela_venda"] == "mercado" and PECAS[0]["historico"][-1]["motivo"].endswith("Mercado"), PECAS[0]["historico"][-1]
         pg.locator("#dlg").screenshot(path=f"{SHOTS}/25_tabela_precos.png"); pg.click("#tbfc")
+        assert "Vendedores veem: Mercado" in pg.inner_text("#kpecas")
         pg.locator("#kpecas").screenshot(path=f"{SHOTS}/26_minhas_pecas.png")
         # 9. secretária a partir da licitação
         aba(pg, "licitacoes"); pg.wait_for_selector("button[data-a=sec]")

@@ -6,15 +6,24 @@
    Cada peça tem tabela de preço sugerido por faixa de quantidade (1–9, 10–29, …, 1.000+). */
 'use strict';
 window.CUSTOS = (() => {
-  // Valores de EXEMPLO para começar. Troque pelos preços reais da fábrica e salve como modelo.
+  // Custos reais da T-Shirt Horizontal (Luiz, 10/12/2026). Malhas por kg; "rendimento" = peças por kg.
+  // Dry fit e cacharel: 4 peças/kg na sublimação total, 5 no corte (encaixe). PV, algodão, piquê e PP: 4 peças/kg.
+  // Mão de obra: corte R$ 1, costura R$ 3,50, limpeza R$ 0,50. Embalagem R$ 0,20. Polo: gola R$ 3,50 + punhos R$ 3.
+  const BASE_HZ = { tecido_un: 'kg', perda: 0, ribana_preco: 0, ribana_consumo: 0, corte: 1, costura: 3.5, acabamento: 0.5, aviamentos: [], peso_peca: 0.2 };
   const MODELOS_PADRAO = {
-    'Camiseta malha PV/algodão': { tecido_un: 'kg', tecido_preco: 38, consumo: 0.17, perda: 12, ribana_preco: 45, ribana_consumo: 0.012, corte: 0.6, costura: 3.5, acabamento: 0.8, aviamentos: [['Linha', 0.25], ['Etiqueta de composição', 0.15], ['Etiqueta de marca', 0.3]], peso_peca: 0.18 },
-    'Dry fit (esportiva)': { tecido_un: 'kg', tecido_preco: 42, consumo: 0.13, perda: 12, ribana_preco: 0, ribana_consumo: 0, corte: 0.6, costura: 3.8, acabamento: 0.8, aviamentos: [['Linha', 0.25], ['Etiqueta de composição', 0.15]], peso_peca: 0.14 },
-    'Camisa polo piquet': { tecido_un: 'kg', tecido_preco: 48, consumo: 0.23, perda: 14, ribana_preco: 0, ribana_consumo: 0, corte: 0.9, costura: 7.5, acabamento: 1.2, aviamentos: [['Gola e punho retilínea', 2.8], ['Botões (3)', 0.3], ['Entretela', 0.2], ['Linha', 0.35], ['Etiquetas', 0.45]], peso_peca: 0.25 },
-    'Manga longa UV': { tecido_un: 'kg', tecido_preco: 52, consumo: 0.2, perda: 12, ribana_preco: 45, ribana_consumo: 0.01, corte: 0.8, costura: 5, acabamento: 1, aviamentos: [['Linha', 0.3], ['Etiquetas', 0.45]], peso_peca: 0.21 },
-    'Camisa social (camisaria)': { tecido_un: 'm', tecido_preco: 24, consumo: 1.6, perda: 8, ribana_preco: 0, ribana_consumo: 0, corte: 1.5, costura: 14, acabamento: 2.5, aviamentos: [['Botões (9)', 0.9], ['Entretela de gola e punho', 1.2], ['Linha', 0.5], ['Etiquetas', 0.45]], peso_peca: 0.25 },
+    'Dry fit sublimado (sublimação total)': { ...BASE_HZ, tecido_preco: 57, rendimento: 4, consumo: 0.25, apl: [['Sublimação total', 1]] },
+    'Dry fit econômico sublimado': { ...BASE_HZ, tecido_preco: 53, rendimento: 4, consumo: 0.25, apl: [['Sublimação total', 1]] },
+    'Dry fit + DTF': { ...BASE_HZ, tecido_preco: 57, rendimento: 5, consumo: 0.2, apl: [['DTF', 1]] },
+    'Poliéster (PP) sublimado': { ...BASE_HZ, tecido_preco: 48, rendimento: 4, consumo: 0.25, apl: [['Sublimação total', 1]] },
+    'Cacharel + DTF': { ...BASE_HZ, tecido_preco: 26, rendimento: 5, consumo: 0.2, apl: [['DTF', 1]] },
+    'Cacharel premium + DTF': { ...BASE_HZ, tecido_preco: 35, rendimento: 5, consumo: 0.2, apl: [['DTF', 1]] },
+    'PV + DTF': { ...BASE_HZ, tecido_preco: 55, rendimento: 4, consumo: 0.25, apl: [['DTF', 1]] },
+    'Algodão + DTF': { ...BASE_HZ, tecido_preco: 60, rendimento: 4, consumo: 0.25, apl: [['DTF', 1]] },
+    'Polo piquê + DTF': { ...BASE_HZ, tecido_preco: 75, rendimento: 4, consumo: 0.25, aviamentos: [['Gola polo', 3.5], ['Punhos', 3]], apl: [['DTF', 1]] },
   };
-  const PERSONALIZACAO = { 'Sem estampa': [0, 0], 'DTF': [3.5, 0], 'Silk (por cor)': [1.2, 90], 'Sublimação total': [6, 0], 'Sublimação localizada': [2.5, 0], 'Bordado': [4.5, 60] };
+  // Serviços terceirizados com preço por volume (editáveis na seção 4)
+  const SERVICOS = { dtf_m_peq: 45, dtf_m_gde: 30, dtf_pecas_m: 5, dtf_gde_de: 100, subl_peq: 13, subl_gde: 8, subl_gde_de: 500, subl_fardo: 100, subl_fardo_pecas: 125, uber: 40 };
+  const PERSONALIZACAO = { 'Sem estampa': [0, 0], 'DTF': [0, 0], 'Silk (por cor)': [1.2, 90], 'Sublimação total': [0, 0], 'Sublimação localizada': [2.5, 0], 'Bordado': [4.5, 60] };
   // Faixas de quantidade usuais no mercado de uniformes e camisaria personalizada.
   // A margem cai conforme o volume (avulso paga mais; grandes pedidos, menos). Tudo editável por peça.
   const FAIXAS = [
@@ -42,26 +51,42 @@ window.CUSTOS = (() => {
 
   function estadoInicial(modelos) {
     const nome = Object.keys(modelos)[0], m = modelos[nome];
-    return { modelo: nome, qtd: 100, ...JSON.parse(JSON.stringify(m)), apl: [['DTF', 1]], setup_extra: 0,
-      emb_saco: 0.25, emb_tag: 0.2, caixa_preco: 6, caixa_pecas: 50,
-      frete_tecido_kg: 1.5, entrega_tipo: 'carro', km: 30, km_preco: 1.6, frete_caixa: 25, frete_fixo: 0,
+    return { modelo: nome, qtd: 100, apl: [['DTF', 1]], rendimento: 0, ...SERVICOS, ...JSON.parse(JSON.stringify(m)), setup_extra: 0,
+      emb_saco: 0.2, emb_tag: 0, caixa_preco: 0, caixa_pecas: 50,
+      frete_tecido_kg: 0, entrega_tipo: 'retirada', km: 30, km_preco: 1.6, frete_caixa: 25, frete_fixo: 0,
       fixos_pct: 10, imp_pct: 8, com_pct: 0, taxa_pct: 0, marg_pct: 22, margens: margensPadrao() };
+  }
+  const sv = (s, k) => (s[k] === undefined || s[k] === '' ? SERVICOS[k] : num(s[k]));
+  function custoApl(tipo, n, q, s) {
+    n = Math.max(0, num(n));
+    if (tipo === 'DTF') {
+      const gde = q >= sv(s, 'dtf_gde_de'), metro = gde ? sv(s, 'dtf_m_gde') : sv(s, 'dtf_m_peq');
+      return { unit: metro / Math.max(1, sv(s, 'dtf_pecas_m')) * n, setup: n ? sv(s, 'uber') : 0, nota: `DTF a ${rs(metro)}/m ÷ ${sv(s, 'dtf_pecas_m')} peças + Uber` };
+    }
+    if (tipo === 'Sublimação total') {
+      if (q >= sv(s, 'subl_gde_de')) { const fardos = Math.ceil(q / Math.max(1, sv(s, 'subl_fardo_pecas'))); return { unit: sv(s, 'subl_gde') * n, setup: n ? fardos * sv(s, 'subl_fardo') : 0, nota: `sublimação de fora a ${rs(sv(s, 'subl_gde'))} + ${fardos} fardo(s)` }; }
+      return { unit: sv(s, 'subl_peq') * n, setup: n ? sv(s, 'uber') : 0, nota: `sublimação daqui a ${rs(sv(s, 'subl_peq'))} + Uber` };
+    }
+    const [u, f] = PERSONALIZACAO[tipo] || [0, 0];
+    return { unit: u * n, setup: f * (tipo.startsWith('Silk') ? Math.max(1, n) : (n ? 1 : 0)), nota: '' };
   }
   function calcular(s) {
     const q = Math.max(1, Math.round(num(s.qtd)));
-    const consumoBruto = num(s.consumo) * (1 + num(s.perda) / 100);           // kg ou m por peça, com perda de corte
+    const rend = num(s.rendimento);   // peças por kg (ou por metro): se preenchido, já inclui a perda
+    const consumoBruto = rend > 0 ? 1 / rend : num(s.consumo) * (1 + num(s.perda) / 100);  // kg ou m por peça
     const tecidoTotal = consumoBruto * q;
     const ribanaTotal = num(s.ribana_consumo) * (1 + num(s.perda) / 100) * q;
     const pesoTecidoKg = (s.tecido_un === 'kg' ? tecidoTotal : tecidoTotal * 0.18) + ribanaTotal;  // tecido plano ≈ 180 g/m
     const caixas = Math.ceil(q / Math.max(1, num(s.caixa_pecas)));
-    const pers = (s.apl || []).reduce((a, [tipo, n]) => { const [unit] = PERSONALIZACAO[tipo] || [0, 0]; return a + unit * num(n); }, 0);
-    const setup = (s.apl || []).reduce((a, [tipo, n]) => a + (PERSONALIZACAO[tipo]?.[1] || 0) * (tipo.startsWith('Silk') ? Math.max(1, num(n)) : 1), 0) + num(s.setup_extra);
+    const apls = (s.apl || []).map(([tipo, n]) => custoApl(tipo, n, q, s));
+    const pers = apls.reduce((a, x) => a + x.unit, 0);
+    const setup = apls.reduce((a, x) => a + x.setup, 0) + num(s.setup_extra);
     const entrega = (s.entrega_tipo === 'carro' ? num(s.km) * 2 * num(s.km_preco) : s.entrega_tipo === 'transportadora' ? caixas * num(s.frete_caixa) : 0) + num(s.frete_fixo);
     const linhas = [
-      ['Tecido', num(s.tecido_preco) * consumoBruto, `${br(consumoBruto)} ${s.tecido_un}/peça com ${num(s.perda)}% de perda`],
+      ['Tecido', num(s.tecido_preco) * consumoBruto, rend > 0 ? `rende ${br(rend)} peças por ${s.tecido_un}` : `${br(consumoBruto)} ${s.tecido_un}/peça com ${num(s.perda)}% de perda`],
       ['Ribana / gola', num(s.ribana_preco) * num(s.ribana_consumo) * (1 + num(s.perda) / 100), ''],
       ['Aviamentos e complementos', (s.aviamentos || []).reduce((a, [, v]) => a + num(v), 0), (s.aviamentos || []).map(x => x[0]).filter(Boolean).join(', ')],
-      ['Personalização', pers + setup / q, setup ? `inclui ${rs(setup)} de tela/matriz/arte ÷ ${q} peças` : ''],
+      ['Personalização', pers + setup / q, [apls.map(x => x.nota).filter(Boolean).join('; '), setup ? `custos do pedido ${rs(setup)} ÷ ${q} peças` : ''].filter(Boolean).join(' · ')],
       ['Corte', num(s.corte), ''],
       ['Costura', num(s.costura), ''],
       ['Acabamento e revisão', num(s.acabamento), ''],
@@ -87,16 +112,52 @@ window.CUSTOS = (() => {
     const qq = Math.max(1, Math.round(num(q))), f = FAIXAS[faixaDe(qq)];
     return calcular({ ...d, ...(naFabrica ? (f.ate != null && f.ate < 10 ? AVULSO : NA_FABRICA) : {}), qtd: qq, marg_pct: num(m[faixaDe(qq)]) });
   }
+  // ---------- Opções de tabela de preço (o admin escolhe qual vai para os vendedores) ----------
+  const OPCOES = [['mercado', 'Mercado', 'AL/PE'], ['piso', 'Piso', 'R$5 líq.'], ['margem', 'Margem', 'por faixa'], ['dez', 'R$10', 'líquido'], ['premium', 'Premium', '+15%']];
+  const faixaCurta = f => f.ate ? (f.ate < 10 ? '1–9' : `${f.de.toLocaleString('pt-BR')}–${f.ate.toLocaleString('pt-BR')}`) : `${f.de.toLocaleString('pt-BR')}+`;
+  // Referência de mercado AL/PE por faixa (estimativa, pesquisa de 10/12/2026: Maceió, Recife, Santa Cruz do Capibaribe
+  // e tabelas de volume de DTF/sublimação). Pode ser trocada por peça (campo "mercado").
+  function mercadoRef(d) {
+    if (Array.isArray(d.mercado) && d.mercado.length === FAIXAS.length && d.mercado.some(v => num(v) > 0)) return d.mercado.map(v => num(v) || null);
+    const apl = d.apl || [], nDtf = apl.filter(([t]) => t === 'DTF').reduce((a, [, n]) => a + num(n), 0);
+    const subl = apl.some(([t]) => t === 'Sublimação total'), polo = (d.aviamentos || []).some(([n]) => /gola polo/i.test(n || ''));
+    const extra = Math.max(0, nDtf - 1) * 8;  // cada estampa a mais ≈ R$ 8 no mercado
+    let base;
+    if (polo) base = nDtf ? [69, 60, 55, 52, 48, 46, 44, 42] : [46.5, 41.5, 40, 39, 38, 37, 36, 35];
+    else if (subl) base = [35, 32, 30, 28, 26.5, 24, 21, 17.5];
+    else base = nDtf ? [47, 44, 40, 37, 34, 31, 26, 21.5] : [32, 28, 26, 24, 22, 20, 18, 16];
+    return base.map(v => v + extra);
+  }
+  function opcoesPreco(d) {
+    const pct = (num(d.fixos_pct) + num(d.imp_pct) + num(d.com_pct) + num(d.taxa_pct)) / 100, merc = mercadoRef(d);
+    return tabelaPrecos(d).map((l, i) => ({ ...l, curta: faixaCurta(FAIXAS[i]), pct,
+      piso: (l.custo + 5) / (1 - pct), margem: l.venda, dez: (l.custo + 10) / (1 - pct), premium: l.venda * 1.15, mercado: merc[i] }));
+  }
+  const lucroDe = (preco, l) => preco * (1 - l.pct) - l.custo;
+  const escolhida = d => OPCOES.some(([k]) => k === d.tabela_venda) ? d.tabela_venda : 'margem';
+  const precoEscolhido = (d, l) => { const v = l[escolhida(d)]; return isFinite(v) && v > 0 ? v : l.margem; };
+  const corLucro = x => x >= 10 ? '#3ecf7a' : x >= 5 ? 'var(--gold)' : '#ffb4a9';
+  // tabela comparativa com um botão em cima de cada coluna (escolher = mostra os botões)
+  function tabelaOpcoesHTML(d, escolher) {
+    const t = opcoesPreco(d), esc = escolhida(d);
+    return `<div style="overflow-x:auto"><table class="tbp" style="width:100%;font-size:11.5px;border-collapse:collapse;table-layout:fixed">
+      <colgroup><col style="width:19%">${OPCOES.map(() => '<col>').join('')}</colgroup><thead><tr><th style="text-align:left;vertical-align:bottom">Qtd.</th>${OPCOES.map(([k, n, sub]) => `<th style="text-align:right;padding:0 2px 6px;vertical-align:bottom">
+        ${escolher ? `<button type="button" class="sm ${k === esc ? '' : 'alt'}" data-tv="${k}" style="min-height:30px;padding:4px 2px;font-size:11px;width:100%;white-space:nowrap">${n}</button>` : `<b style="${k === esc ? 'color:var(--gold)' : ''}">${k === esc ? '✓ ' : ''}${n}</b>`}
+        <div style="font-size:10px;color:var(--mute);font-weight:500;margin-top:2px">${sub}</div></th>`).join('')}</tr></thead>
+      <tbody>${t.map(l => `<tr style="border-top:1px solid var(--line)"><td style="padding:6px 0">${l.curta}<br><small style="color:var(--mute);font-size:10px">custo ${br(l.custo)}</small></td>${OPCOES.map(([k]) => { const v = l[k]; if (!(isFinite(v) && v > 0)) return '<td style="text-align:right">—</td>'; const lc = lucroDe(v, l);
+        return `<td style="text-align:right;padding:6px 1px;${k === esc ? 'background:rgba(212,175,55,.10)' : ''}"><b>${br(v)}</b><br><small style="color:${corLucro(lc)};font-size:10.5px">${lc >= 0 ? '+' : ''}${br(lc)}</small></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="lead" style="font-size:12px;margin:8px 0 0">Em cada célula: <b>preço por peça</b> e, embaixo, o <b>lucro líquido por peça</b> (verde ≥ R$ 10 · amarelo R$ 5 a 10 · vermelho &lt; R$ 5), já descontados impostos e custos fixos (${Math.round(t[0].pct * 100)}%). Preço no menor número da faixa, na fábrica, frete à parte. O Mercado é referência estimada de AL/PE.${escolher ? ' <b>Toque no nome de uma coluna</b> para ela virar o preço sugerido dos vendedores.' : ''}</p>`;
+  }
   function tabelaHTML(d) {
     const t = tabelaPrecos(d);
-    return `<table class="tbp" style="width:100%;font-size:14px;border-collapse:collapse"><thead><tr><th style="text-align:left">Quantidade</th><th style="text-align:right">Custo/peça</th><th style="text-align:right">Preço/peça</th></tr></thead>
-      <tbody>${t.map(l => `<tr style="border-top:1px solid var(--line)"><td style="padding:7px 0">${e(l.faixa)} <small style="color:var(--mute)">· ${l.marg}%</small></td><td style="text-align:right;color:var(--mute)">${rs(l.custo)}</td><td style="text-align:right"><b>${isFinite(l.venda) ? rs(l.venda) : '—'}</b></td></tr>`).join('')}</tbody></table>
-      <p class="lead" style="font-size:12px;margin:8px 0 0">Preço calculado no menor número de cada faixa (o pior caso). Dentro da faixa, quanto maior o pedido, maior o lucro. O % é a margem da faixa. Preços na fábrica: <b>frete de entrega à parte</b>, conforme o pedido. Silk e bordado têm tela/matriz por pedido, por isso ficam caros em poucas peças.</p>`;
+    return `<table class="tbp" style="width:100%;font-size:14px;border-collapse:collapse"><thead><tr><th style="text-align:left">Quantidade</th><th style="text-align:right">Custo</th><th style="text-align:right">Preço</th><th style="text-align:right">Lucro</th></tr></thead>
+      <tbody>${t.map(l => { const lucro = isFinite(l.venda) ? l.venda * l.marg / 100 : NaN; return `<tr style="border-top:1px solid var(--line)"><td style="padding:7px 0">${e(l.faixa)} <small style="color:var(--mute)">· ${l.marg}%</small></td><td style="text-align:right;color:var(--mute)">${rs(l.custo)}</td><td style="text-align:right"><b>${isFinite(l.venda) ? rs(l.venda) : '—'}</b></td><td style="text-align:right;color:${lucro >= 10 ? '#3ecf7a' : lucro >= 5 ? 'var(--gold)' : '#ffb4a9'}">${isFinite(lucro) ? rs(lucro) : '—'}</td></tr>`; }).join('')}</tbody></table>
+      <p class="lead" style="font-size:12px;margin:8px 0 0">Preço calculado no menor número de cada faixa (o pior caso). Dentro da faixa, quanto maior o pedido, maior o lucro. O % é a margem da faixa. Lucro = líquido por peça, depois de impostos e custos fixos (verde: R$ 10 ou mais; amarelo: R$ 5 a R$ 10; vermelho: menos de R$ 5). Preços na fábrica: <b>frete de entrega à parte</b>, conforme o pedido. Silk e bordado têm tela/matriz por pedido, por isso ficam caros em poucas peças.</p>`;
   }
   // o que o vendedor pode ver (sem custos): faixa, menor quantidade e preço sugerido
-  const tabelaPublica = d => tabelaPrecos(d).map(l => ({ faixa: l.faixa, de: l.de, venda: isFinite(l.venda) ? Math.round(l.venda * 100) / 100 : null }));
+  const tabelaPublica = d => opcoesPreco(d).map(l => { const v = precoEscolhido(d, l); return { faixa: l.faixa, de: l.de, venda: isFinite(v) ? Math.round(v * 100) / 100 : null }; });
   function tabelaTexto(nome, d) {
-    return `*${nome}* · T-Shirt Horizontal\nPreço por peça conforme a quantidade:\n` + tabelaPrecos(d).map(l => `• ${l.faixa} peças: ${isFinite(l.venda) ? rs(l.venda) : 'sob consulta'}`).join('\n') + '\n_Frete de entrega à parte._';
+    return `*${nome}* · T-Shirt Horizontal\nPreço por peça conforme a quantidade:\n` + tabelaPublica(d).map(l => `• ${l.faixa} peças: ${l.venda ? rs(l.venda) : 'sob consulta'}`).join('\n') + '\n_Frete de entrega à parte._';
   }
 
   // ---------- Peças salvas: banco (hz_pecas) ou, se a tabela ainda não existir, o próprio celular ----------
@@ -142,7 +203,7 @@ window.CUSTOS = (() => {
     };
   }
   const CAMPOS_FICHA = ['modelo', 'tecido_un', 'tecido_preco', 'consumo', 'perda', 'ribana_preco', 'ribana_consumo', 'corte', 'costura', 'acabamento', 'aviamentos', 'peso_peca', 'apl', 'setup_extra',
-    'emb_saco', 'emb_tag', 'caixa_preco', 'caixa_pecas', 'frete_tecido_kg', 'entrega_tipo', 'km', 'km_preco', 'frete_caixa', 'frete_fixo', 'fixos_pct', 'imp_pct', 'com_pct', 'taxa_pct', 'margens'];
+    'emb_saco', 'emb_tag', 'caixa_preco', 'caixa_pecas', 'frete_tecido_kg', 'entrega_tipo', 'km', 'km_preco', 'frete_caixa', 'frete_fixo', 'fixos_pct', 'imp_pct', 'com_pct', 'taxa_pct', 'margens', 'rendimento', 'tabela_venda', 'mercado', ...Object.keys(SERVICOS)];
   const ficha = s => JSON.parse(JSON.stringify(Object.fromEntries(CAMPOS_FICHA.map(c => [c, s[c]]))));
   const dataBR = iso => iso ? new Date(iso).toLocaleDateString('pt-BR') : '';
 
@@ -167,8 +228,9 @@ window.CUSTOS = (() => {
     const listaPecasHTML = () => !pecasOk ? '<div class="spin" style="padding:10px">CARREGANDO…</div>'
       : `<h3 style="margin-top:0">📒 Minhas peças (${pecas.length})</h3>
         ${loja.local ? '<div class="note gold" style="font-size:12px">As peças estão sendo guardadas só neste celular por enquanto. Quando o banco for liberado, elas sobem sozinhas para a equipe.</div>' : ''}
-        ${pecas.length ? pecas.map(p => { const v1000 = calcularNaQtd(p.dados, 1000, true).venda; return `<div class="card" style="padding:10px;margin:8px 0;${s._peca && String(s._peca.id) === String(p.id) ? 'border-color:var(--gold)' : ''}" data-pc="${e(p.id)}">
-          <b>${e(p.nome)}</b><div class="rz" style="font-size:13px">Custo ${rs(p.custo)} · venda ${rs(p.venda)} <small>(${REF} pç, na fábrica)</small>${isFinite(v1000) ? ` · ${rs(v1000)} <small>(1.000 pç)</small>` : ''}</div>
+        ${pecas.length ? pecas.map(p => { const op = opcoesPreco(p.dados), o100 = op.find(l => l.de === 100), o1000 = op.find(l => l.de === 1000), v100 = precoEscolhido(p.dados, o100), v1000 = precoEscolhido(p.dados, o1000), nomeOp = (OPCOES.find(([k]) => k === escolhida(p.dados)) || [])[1]; return `<div class="card" style="padding:10px;margin:8px 0;${s._peca && String(s._peca.id) === String(p.id) ? 'border-color:var(--gold)' : ''}" data-pc="${e(p.id)}">
+          <b>${e(p.nome)}</b><div class="rz" style="font-size:13px">Custo ${rs(o100.custo)} · venda ${rs(v100)} <small>(${REF} pç)</small> · lucro <b style="color:${corLucro(lucroDe(v100, o100))}">${rs(lucroDe(v100, o100))}</b>/peça${isFinite(v1000) ? ` · ${rs(v1000)} <small>(1.000 pç)</small>` : ''}</div>
+          <div class="rz" style="font-size:12px">Vendedores veem: <b style="color:var(--gold)">${e(nomeOp)}</b></div>
           <div class="rz" style="font-size:12px;color:var(--mute)">Atualizada em ${dataBR(p.atualizado_em)}${(p.historico || []).length > 1 ? ` · ${p.historico.length} versões de preço` : ''}</div>
           <div class="acts"><button class="sm" data-pca="abrir">✏️ Abrir / atualizar</button><button class="sm alt" data-pca="tabela">💲 Tabela de preços</button>${ctx.admin ? '<button class="sm warn" data-pca="del">Excluir</button>' : ''}</div></div>`; }).join('')
         : '<p class="lead" style="font-size:13px">Nenhuma peça salva ainda. Monte o custo abaixo e toque em <b>Salvar peça</b> no final.</p>'}
@@ -190,8 +252,8 @@ window.CUSTOS = (() => {
       const p = comoNova ? null : atual();
       const nome = (comoNova ? raiz.querySelector('#knomepeca')?.value : p?.nome || '').trim();
       if (!nome) return m('Dê um nome para a peça.', 'err');
-      const dados = ficha(s), r = calcularNaQtd(dados, REF, true);
-      const reg = { em: new Date().toISOString(), custo: Math.round(r.custo * 100) / 100, venda: isFinite(r.venda) ? Math.round(r.venda * 100) / 100 : null, motivo: comoNova ? 'peça criada' : (raiz.querySelector('#kmotivo')?.value.trim() || 'atualização') };
+      const dados = ficha(s), o = opcoesPreco(dados).find(l => l.de === REF), vv = precoEscolhido(dados, o);
+      const reg = { em: new Date().toISOString(), custo: Math.round(o.custo * 100) / 100, venda: isFinite(vv) ? Math.round(vv * 100) / 100 : null, motivo: comoNova ? 'peça criada' : (raiz.querySelector('#kmotivo')?.value.trim() || 'atualização') };
       try {
         const id = await loja.salvar({ id: p?.id, nome, dados, custo: reg.custo, venda: reg.venda, historico: [...(p?.historico || []), reg].slice(-30) });
         s._peca = { id, nome }; salvarRascunho();
@@ -201,8 +263,17 @@ window.CUSTOS = (() => {
     };
     const dialogTabela = p => {
       const d = document.getElementById('dlg'); if (!d) return; d.oninput = null;
-      d.innerHTML = `<h2 style="margin-top:0">${e(p.nome)}</h2><p class="lead" style="font-size:13px">Tabela de preço sugerido por quantidade · atualizada em ${dataBR(p.atualizado_em)}</p>${tabelaHTML(p.dados)}
+      d.innerHTML = `<h2 style="margin-top:0">${e(p.nome)}</h2><p class="lead" style="font-size:13px">Compare as tabelas e toque na que vai para os vendedores · atualizada em ${dataBR(p.atualizado_em)}</p>${tabelaOpcoesHTML(p.dados, !!ctx.admin)}
+        <div class="msg" id="tbmsg"></div>
         <div class="row" style="margin-top:12px"><button class="alt" id="tbcp">📋 Copiar para WhatsApp</button><button class="back" id="tbfc" style="flex:none">Fechar</button></div>`;
+      d.querySelectorAll('[data-tv]').forEach(b => b.onclick = async () => {
+        const dados = { ...p.dados, tabela_venda: b.dataset.tv }, o = opcoesPreco(dados).find(l => l.de === REF), vv = Math.round(precoEscolhido(dados, o) * 100) / 100;
+        try {
+          await loja.salvar({ id: p.id, nome: p.nome, dados, custo: Math.round(o.custo * 100) / 100, venda: vv, historico: [...(p.historico || []), { em: new Date().toISOString(), custo: Math.round(o.custo * 100) / 100, venda: vv, motivo: 'tabela dos vendedores: ' + OPCOES.find(([k]) => k === b.dataset.tv)[1] }].slice(-30) });
+          ctx.toast && ctx.toast('Tabela dos vendedores: ' + OPCOES.find(([k]) => k === b.dataset.tv)[1]);
+          await carregarPecas(); const np = pecas.find(x => String(x.id) === String(p.id)); if (np) dialogTabela(np);
+        } catch (er) { d.querySelector('#tbmsg').textContent = er.message; d.querySelector('#tbmsg').className = 'msg err'; }
+      });
       d.querySelector('#tbcp').onclick = async () => { try { await navigator.clipboard.writeText(tabelaTexto(p.nome, p.dados)); ctx.toast && ctx.toast('Tabela copiada'); } catch (_) { prompt('Copie a tabela:', tabelaTexto(p.nome, p.dados)); } };
       d.querySelector('#tbfc').onclick = () => d.close(); d.showModal();
     };
@@ -219,7 +290,8 @@ window.CUSTOS = (() => {
       </div>
       <div class="card"><h3>2. Tecido e ribana</h3>
         <div class="row"><div><label>Unidade</label><select data-k="tecido_un"><option value="kg" ${s.tecido_un === 'kg' ? 'selected' : ''}>Malha por kg</option><option value="m" ${s.tecido_un === 'm' ? 'selected' : ''}>Tecido plano por metro</option></select></div>${campo('tecido_preco', 'Preço do tecido', s.tecido_preco, 'R$/' + s.tecido_un)}</div>
-        <div class="row">${campo('consumo', 'Consumo por peça', s.consumo, s.tecido_un, s.tecido_un === 'kg' ? 'peso do tecido na peça pronta, tamanho médio' : 'metros por peça no encaixe')}${campo('perda', 'Perda no corte', s.perda, '%', 'sobra do enfesto e encaixe')}</div>
+        <div class="row">${campo('rendimento', 'Rende', s.rendimento || '', 'peças por ' + s.tecido_un, 'se preencher, vale no lugar do consumo e da perda')}</div>
+        ${num(s.rendimento) > 0 ? '' : `<div class="row">${campo('consumo', 'Consumo por peça', s.consumo, s.tecido_un, s.tecido_un === 'kg' ? 'peso do tecido na peça pronta, tamanho médio' : 'metros por peça no encaixe')}${campo('perda', 'Perda no corte', s.perda, '%', 'sobra do enfesto e encaixe')}</div>`}
         <div class="row">${campo('ribana_preco', 'Ribana / gola', s.ribana_preco, 'R$/kg')}${campo('ribana_consumo', 'Consumo de ribana', s.ribana_consumo, 'kg/peça')}</div>
       </div>
       <div class="card"><h3>3. Aviamentos e complementos <span style="font-weight:500;font-size:13px">(por peça)</span></h3>
@@ -231,10 +303,18 @@ window.CUSTOS = (() => {
         <p class="lead" style="font-size:12px;margin:4px 0 8px">Número ao lado = aplicações por peça (frente, costas, manga). No silk, o número é de cores (cada cor tem uma tela).</p>
         <button class="alt sm" id="kaddapl" style="width:100%">+ Adicionar personalização</button>
         <div class="row" style="margin-top:8px">${campo('setup_extra', 'Arte / outros custos fixos do pedido', s.setup_extra, 'R$')}</div>
-        <details class="note" style="margin-top:10px"><summary style="cursor:pointer">Valores usados por aplicação (exemplo)</summary>${Object.entries(PERSONALIZACAO).filter(([k]) => k !== 'Sem estampa').map(([k, [u, f]]) => `<div class="ln"><i>•</i><span>${k}: ${rs(u)} por aplicação${f ? ` + ${rs(f)} de tela/matriz por pedido` : ''}</span></div>`).join('')}</details>
+        <details class="note" style="margin-top:10px"><summary style="cursor:pointer">Preços do DTF e da sublimação (terceirizados)</summary>
+          <p class="lead" style="font-size:12px;margin:6px 0">DTF</p>
+          <div class="row">${campo('dtf_m_peq', 'Metro (pouca quantidade)', sv(s, 'dtf_m_peq'), 'R$')}${campo('dtf_m_gde', 'Metro (quantidade grande)', sv(s, 'dtf_m_gde'), 'R$')}</div>
+          <div class="row">${campo('dtf_pecas_m', 'Peças por metro', sv(s, 'dtf_pecas_m'), '30 cm de largura')}${campo('dtf_gde_de', 'Quantidade grande a partir de', sv(s, 'dtf_gde_de'), 'peças')}</div>
+          <p class="lead" style="font-size:12px;margin:6px 0">Sublimação total</p>
+          <div class="row">${campo('subl_peq', 'Por peça (aqui)', sv(s, 'subl_peq'), 'R$')}${campo('subl_gde', 'Por peça (de fora)', sv(s, 'subl_gde'), 'R$')}${campo('subl_gde_de', 'De fora a partir de', sv(s, 'subl_gde_de'), 'peças')}</div>
+          <div class="row">${campo('subl_fardo', 'Frete por fardo', sv(s, 'subl_fardo'), 'R$')}${campo('subl_fardo_pecas', 'Peças por fardo', sv(s, 'subl_fardo_pecas'), '')}</div>
+          <div class="row">${campo('uber', 'Uber para levar/buscar aqui', sv(s, 'uber'), 'R$ por pedido')}</div>
+          <p class="lead" style="font-size:12px;margin:6px 0">Outros (exemplo): ${Object.entries(PERSONALIZACAO).filter(([k, [u]]) => u).map(([k, [u, f]]) => `${k} ${rs(u)}${f ? ` + ${rs(f)} por pedido` : ''}`).join(' · ')}</p></details>
       </div>
       <div class="card"><h3>5. Mão de obra <span style="font-weight:500;font-size:13px">(por peça)</span></h3>
-        <div class="row">${campo('corte', 'Corte', s.corte, 'R$')}${campo('costura', 'Costura / facção', s.costura, 'R$')}${campo('acabamento', 'Acabamento e revisão', s.acabamento, 'R$')}</div>
+        <div class="row">${campo('corte', 'Corte', s.corte, 'R$')}${campo('costura', 'Costura / facção', s.costura, 'R$')}${campo('acabamento', 'Limpeza / acabamento', s.acabamento, 'R$')}</div>
         <details class="note"><summary style="cursor:pointer">Calcular costura por minuto</summary>
           <div class="row"><div><label>Minutos por peça</label><input id="kmin" inputmode="decimal" placeholder="ex.: 12"></div><div><label>Custo do minuto (R$)</label><input id="kcmin" inputmode="decimal" placeholder="ex.: 0,30"></div></div>
           <p class="lead" style="font-size:12px;margin:6px 0">Custo do minuto = (salários + encargos da costura no mês) ÷ (minutos trabalhados no mês × eficiência).</p>
@@ -257,7 +337,7 @@ window.CUSTOS = (() => {
           ${FAIXAS.map((f, i) => `<div class="row" style="align-items:center;margin-bottom:4px"><span style="font-size:14px">${e(nomeFaixa(f))}</span><input data-fx="${i}" inputmode="decimal" value="${e(String(s.margens[i]).replace('.', ','))}" style="flex:.35;text-align:right"><span style="flex:none">%</span></div>`).join('')}
           <button class="back sm" id="kmargpad">Voltar às margens padrão</button></details>
       </div>
-      <div class="card"><h3>9. Tabela de preço sugerido por quantidade</h3><div id="ktab"></div>
+      <div class="card"><h3>9. Tabelas de preço por quantidade</h3><p class="lead" style="font-size:12px;margin:0 0 8px">Toque no nome da coluna para escolher a tabela dos vendedores. Depois salve/atualize a peça.</p><div id="ktab"></div>
         <button class="alt sm" id="kcopiartab" style="width:100%;margin-top:10px">📋 Copiar tabela para WhatsApp</button></div>
       <div class="card" id="kdet"></div>
       <div class="card" id="ksalvarpeca" style="border-color:var(--gold)">${salvarHTML()}</div><div class="msg" id="kpmsg"></div>
@@ -277,7 +357,7 @@ window.CUSTOS = (() => {
         ${r.ribanaTotal ? `<div class="ln"><i>🧶</i><span>Ribana: <b>${br(r.ribanaTotal)} kg</b></span></div>` : ''}
         <div class="ln"><i>📦</i><span>Caixas: <b>${r.caixas}</b> · sacos: <b>${r.q}</b></span></div>
         ${(s.aviamentos || []).filter(a => a[0]).map(([n, v]) => `<div class="ln"><i>🔘</i><span>${e(n)}: ${r.q} un. · ${rs(num(v) * r.q)}</span></div>`).join('')}`;
-      const tb = raiz.querySelector('#ktab'); if (tb) tb.innerHTML = tabelaHTML(s);
+      const tb = raiz.querySelector('#ktab'); if (tb) tb.innerHTML = tabelaOpcoesHTML(s, true);
       salvarRascunho();
     };
     desenhar();
@@ -311,6 +391,7 @@ window.CUSTOS = (() => {
       if (t.id === 'knova') { s = { ...estadoInicial(modelos), qtd: REF }; desenhar(); raiz.querySelector('#kres')?.scrollIntoView({ behavior: 'smooth' }); }
       if (t.id === 'katualizar') return gravarPeca(false);
       if (t.id === 'kcomonova') return gravarPeca(true);
+      const tv = t.closest('#ktab [data-tv]'); if (tv) { s.tabela_venda = tv.dataset.tv; salvarRascunho(); raiz.querySelector('#ktab').innerHTML = tabelaOpcoesHTML(s, true); return; }
       if (t.id === 'kmargpad') { s.margens = margensPadrao(); desenhar(); }
       if (t.id === 'kcopiartab') { const nome = atual()?.nome || s.modelo; try { await navigator.clipboard.writeText(tabelaTexto(nome, s)); ctx.toast && ctx.toast('Tabela copiada'); } catch (_) { prompt('Copie a tabela:', tabelaTexto(nome, s)); } }
       if (t.id === 'kreset') { const pc = s._peca; s = { ...estadoInicial(modelos), ...JSON.parse(JSON.stringify(modelos[s.modelo] || {})), modelo: s.modelo }; if (pc) s._peca = pc; desenhar(); }
@@ -324,5 +405,5 @@ window.CUSTOS = (() => {
       }
     };
   }
-  return { tela, calcular, tabelaPrecos, FAIXAS, MODELOS_PADRAO };
+  return { tela, calcular, tabelaPrecos, opcoesPreco, tabelaPublica, mercadoRef, FAIXAS, MODELOS_PADRAO };
 })();
