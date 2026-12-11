@@ -160,7 +160,11 @@ window.PRECOS = (() => {
     // depois que o cliente viu a tabela: abre o orçamento já com as peças marcadas (preço sugerido aparece em cada item)
     d.querySelector('#dporc').onclick = () => {
       const ps = marcadas(d, pecas); if (!ps.length) return msg('Marque as peças que o cliente vai pedir.', 'err');
-      d.close(); editorOrcamento({ ...l, itens: ps.map(p => ({ descricao: p.nome, quantidade: null, valor_unit: null, peca_id: p.id })) });
+      // mantém o que o cliente já pediu (com as quantidades) e acrescenta as peças marcadas que ainda não estão lá
+      const atuais = (l.itens || []).filter(i => i && (i.descricao || i.produto));
+      const tem = new Set(atuais.map(i => String(i.peca_id || '')).concat(atuais.map(i => (i.descricao || '').trim().toLowerCase())));
+      const novas = ps.filter(p => !tem.has(String(p.id)) && !tem.has(p.nome.trim().toLowerCase())).map(p => ({ descricao: p.nome, quantidade: null, valor_unit: null, peca_id: p.id }));
+      d.close(); editorOrcamento({ ...l, itens: [...atuais, ...novas] });
     };
     d.querySelector('#dpfc').onclick = () => d.close();
   }

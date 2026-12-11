@@ -790,6 +790,10 @@ async function editorOrcamento(l) {
   const d = $('#dlg');
   const SUG = await carregarSugeridos().catch(() => []);
   const itens = itensDoLead(l);
+  // o pedido original do cliente fica sempre à vista, para o orçamento não sair de outra peça
+  let pediu = null;
+  if (l.pedido_id) { const r = await sb.from('hz_pedidos').select('itens, detalhes, data_entrega').eq('id', l.pedido_id).maybeSingle(); pediu = r.data; }
+  const pediuHTML = pediu?.itens?.length ? `<div class="note" style="margin-top:0;border-color:var(--gold)"><b>📋 O cliente pediu:</b>${pediu.itens.map(i => `<div>• ${i.quantidade ?? '?'} × ${esc(i.produto || '')}${i.descricao ? ' — ' + esc(i.descricao) : ''}</div>`).join('')}${pediu.data_entrega ? `<div>Para: ${dataBR(pediu.data_entrega)}</div>` : ''}${pediu.detalhes ? `<div>Obs.: ${esc(pediu.detalhes)}</div>` : ''}</div>` : '';
   const sub = l.segmento && /Corridas|eventos|Organizadores/i.test(l.segmento) ? 'Fabricação de t-shirts para eventos'
     : l.segmento && /Escola|Faculdade|Órgão|Segurança|Saúde|Constru|Transporte|Supermerc|Restaur|Usina/i.test(l.segmento) ? 'Fabricação de fardamento' : 'Fabricação de camisas personalizadas';
   const linha = (i, k) => `<div class="card" data-k="${k}" style="padding:10px;margin-bottom:8px">
@@ -798,7 +802,7 @@ async function editorOrcamento(l) {
       <div class="row"><div><label>Quantidade</label><input class="oq" inputmode="numeric" value="${i.quantidade ?? ''}"></div><div><label>Valor unitário (R$)</label><input class="ov" inputmode="decimal" value="${i.valor_unit != null ? String(i.valor_unit).replace('.', ',') : ''}" placeholder="0,00"></div></div>
       <div class="osg" style="font-size:13px;margin-top:6px"></div>
       <div class="row" style="margin-top:6px"><span class="ot val" style="flex:1"></span><button type="button" class="back orm" style="color:#ffb4a9;flex:none">Remover</button></div></div>`;
-  d.innerHTML = `<h2 style="margin-top:0">Orçamento · ${esc(l.nome)}</h2>
+  d.innerHTML = `<h2 style="margin-top:0">Orçamento · ${esc(l.nome)}</h2>${pediuHTML}
     <label>Título do orçamento</label><input id="osub" value="${esc(sub)}">
     <div id="oit" style="margin-top:10px">${itens.map(linha).join('')}</div>
     <button class="alt sm" id="oadd" style="width:100%">+ Adicionar peça</button>
@@ -1338,11 +1342,15 @@ async function telaOrcamentos() {
     ${c.itens?.length ? c.itens.map(i => `<div class="ln"><i>👕</i><span><b style="color:var(--gold)">${i.quantidade ? num(i.quantidade) : '?'}</b> · ${esc(i.produto)}${i.descricao ? ' — ' + esc(i.descricao) : ''}</span></div>`).join('') : `<div class="ln"><i>👕</i><span class="val">${c.quantidade ? num(c.quantidade) + ' peças' : 'Quantidade a definir'}<em>${esc(c.produto || '')}</em></span></div>`}
     ${c.data_entrega ? `<div class="ln"><i>🗓️</i><span>Para ${dataBR(c.data_entrega)}</span></div>` : ''}
     ${c.detalhes ? `<div class="ln"><i>📝</i><span>${esc(c.detalhes.slice(0, 200))}</span></div>` : ''}
-    <div class="acts">${c.arte_path ? '<button class="sm alt" data-a="arte">🎨 Ver arte</button>' : ''}<button class="sm alt" data-a="zap">💬 WhatsApp</button>${c.status === 'nova' ? '<button class="sm" data-a="crm">→ Levar ao CRM</button>' : ''}</div></div>`).join('') || '<div class="empty">Nenhum ainda. Mande seu link para igrejas, escolas e organizadores de eventos.</div>';
+    <div class="acts">${c.arte_path ? '<button class="sm alt" data-a="arte">🎨 Ver arte</button>' : ''}<button class="sm alt" data-a="zap">💬 WhatsApp</button>${c.status === 'nova' ? '<button class="sm" data-a="crm">→ Levar ao CRM</button>' : '<button class="sm" data-a="conv">💬 Abrir conversa</button>'}</div></div>`).join('') || '<div class="empty">Nenhum ainda. Mande seu link para igrejas, escolas e organizadores de eventos.</div>';
   $('#lista').onclick = async ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const c = peds.find(x => x.id == b.closest('.card').dataset.id);
     if (b.dataset.a === 'zap') abrirWhats(c.whatsapp, `Olá${c.contato_nome ? ', ' + c.contato_nome.split(' ')[0] : ''}! Aqui é ${meuNome()}, da T-Shirt Horizontal. Recebi o pedido de orçamento de ${c.instituicao}${c.quantidade ? ' (' + c.quantidade + ' peças)' : ''}. Vamos fechar os detalhes?`);
+    if (b.dataset.a === 'conv') {
+      const r = await sb.from('hz_leads').select('id').eq('pedido_id', c.id).order('id').limit(1);
+      if (r.data?.[0]) ir('conversa/' + r.data[0].id); else toast('Este pedido está com outro vendedor');
+    }
     if (b.dataset.a === 'arte') { const s = await sb.storage.from('hz-artes').createSignedUrl(c.arte_path, 3600); if (s.data) window.open(s.data.signedUrl, '_blank'); else toast('Não foi possível abrir a arte'); }
     if (b.dataset.a === 'crm') {
       b.disabled = true;
@@ -1360,8 +1368,9 @@ async function telaPedidoPublico(ref) {
   let quem = '';
   if (ref && /^[0-9a-f-]{36}$/i.test(ref)) { const r = await sb.rpc('hz_nome_vendedor', { p_id: ref }); quem = r.data || ''; if (!quem) ref = null; } else ref = null;
   $('#who').innerHTML = quem ? `Consultor<b>${esc(quem)}</b>` : '';
+  let meuChat = null; try { meuChat = localStorage.getItem('hz_meu_chat'); } catch {}
   const hoje = new Date().toISOString().slice(0, 10);
-  app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Orçamento de camisas</h1><p class="lead">Camisas personalizadas e fardamento para igreja, escola, corrida, evento ou empresa, direto da fábrica. Preencha e receba o orçamento${quem ? ' com ' + esc(quem) : ''} pelo WhatsApp.</p>
+  app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div>${meuChat ? `<div class="card" style="border-color:var(--gold)"><h3 style="margin:0 0 6px">Você já tem um pedido em andamento</h3><p class="lead" style="margin:0 0 10px">Continue a conversa sobre ele por aqui. Só preencha de novo se for um pedido diferente.</p><a class="btn" href="?chat=${esc(meuChat)}" style="display:block;text-align:center">💬 Abrir minha conversa</a></div>` : ''}<h1>Orçamento de camisas</h1><p class="lead">Camisas personalizadas e fardamento para igreja, escola, corrida, evento ou empresa, direto da fábrica. Preencha e receba o orçamento${quem ? ' com ' + esc(quem) : ''} pelo WhatsApp.</p>
   <form id="f">
     <label>Para quem é?</label><div class="chips" id="tp">${TIPOS.map((t, i) => `<button type="button" class="chip ${i === 0 ? 'on' : ''}" data-t="${t}">${t}</button>`).join('')}</div>
     <label>Nome da igreja, escola, evento ou empresa</label><input id="nm" required maxlength="160">
@@ -1401,8 +1410,12 @@ async function telaPedidoPublico(ref) {
       }
       const itens = [...app.querySelectorAll('#its .it')].map(c => ({ produto: c.querySelector('.ip').value, quantidade: Number(c.querySelector('.iq').value.replace(/\D/g, '')) || null, descricao: c.querySelector('.id').value.trim() || null }));
       const qtTot = itens.reduce((a, i) => a + (i.quantidade || 0), 0);
-      ck(await sb.from('hz_pedidos').insert({ itens, ref, tipo, instituicao: $('#nm').value.trim(), contato_nome: $('#ct').value.trim() || null, whatsapp: $('#zp').value.replace(/\D/g, ''), email: $('#em').value.trim() || null, cidade: $('#cd').value.trim() || null, uf: $('#uf').value || null, produto: itens.length > 1 ? 'Vários itens' : itens[0].produto, quantidade: qtTot || null, data_entrega: $('#dt').value || null, detalhes: $('#dl').value.trim() || null, arte_path: path, consentimento: $('#ok').checked, consentimento_texto: CONSENT }));
-      app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Recebido! ✅</h1><p class="lead">${quem ? esc(quem) + ' vai' : 'Nossa equipe vai'} montar o orçamento e chamar você no WhatsApp.</p>`;
+      const r = await sb.rpc('hz_pedido_criar', { p: { itens, ref, tipo, instituicao: $('#nm').value.trim(), contato_nome: $('#ct').value.trim() || null, whatsapp: $('#zp').value.replace(/\D/g, ''), email: $('#em').value.trim() || null, cidade: $('#cd').value.trim() || null, uf: $('#uf').value || null, data_entrega: $('#dt').value || null, detalhes: $('#dl').value.trim() || null, arte_path: path, consentimento: $('#ok').checked, consentimento_texto: CONSENT } });
+      ck(r); const token = r.data;
+      // o pedido já virou a conversa com o vendedor: o cliente continua sempre por este mesmo link
+      try { localStorage.setItem('hz_meu_chat', token); } catch {}
+      app.innerHTML = `<div class="hero"><img src="logo.jpg" alt="T-Shirt Horizontal"></div><h1>Recebido! ✅</h1><p class="lead">${quem ? esc(quem) + ' já recebeu' : 'Nossa equipe já recebeu'} o seu pedido. Abrindo a sua conversa…</p>`;
+      setTimeout(() => location.replace(location.pathname + '?chat=' + token), 1200);
     } catch (er) { msg(er.message, 'err'); b.disabled = false; }
   };
 }

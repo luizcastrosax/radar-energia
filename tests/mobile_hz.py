@@ -87,6 +87,17 @@ def supabase(route, req):
             rows.append({"cnpj": "42345678000190", "razao_social": "ESCOLA PEQUENO PRINCIPE LTDA", "nome_fantasia": "COLEGIO PEQUENO PRINCIPE", "segmento": "Escolas e colégios", "porte": "ME", "municipio": "Maceio", "uf": "AL", "telefone1": "558232221111", "telefone2": "", "email": "", "potencial": 400,
                          "retornar_em": "2026-12-01", "nota": "Diretora pediu para ligar em dezembro", "created_at": "2026-11-20T12:00:00Z"})
             return resp(route, rows)
+        if fn == "hz_pedido_criar":   # o pedido do formulário vira cliente no CRM + 1ª mensagem da conversa
+            a = json.loads(req.post_data)["p"]; its = a["itens"]
+            seg = {"Igreja": "Igrejas e ministérios", "Escola": "Escolas e colégios", "Evento ou corrida": "Corridas e eventos esportivos"}.get(a["tipo"])
+            PEDS.append({**a, "id": len(PEDS) + 1, "status": "em_atendimento", "quantidade": sum(i["quantidade"] or 0 for i in its) or None, "produto": "Vários itens" if len(its) > 1 else its[0]["produto"], "created_at": "2026-12-10T00:00:00Z"})
+            LEADS.append({"id": len(LEADS) + 1, "owner": a["ref"], "pedido_id": PEDS[-1]["id"], "nome": a["instituicao"], "contato": a["contato_nome"], "telefone": a["whatsapp"], "segmento": seg, "status": "novo",
+                          "quantidade": PEDS[-1]["quantidade"], "produto": PEDS[-1]["produto"], "data_evento": a["data_entrega"], "notas": a["detalhes"], "token": TOKEN,
+                          "itens": [{"descricao": " — ".join(x for x in (i["produto"], i["descricao"]) if x), "quantidade": i["quantidade"], "valor_unit": None} for i in its],
+                          "created_at": "2026-12-10T00:00:00Z", "updated_at": "2026-12-10T00:00:00Z", "proximo_contato": None})
+            MSGS.append({"id": len(MSGS) + 1, "lead_id": LEADS[-1]["id"], "autor": "cliente", "perfil": None, "tipo": "texto", "texto": "📋 Meu pedido de orçamento:\n" + "\n".join(f"• {i['quantidade']} × {i['produto']}" for i in its),
+                         "dados": {}, "lida_vendedor": False, "lida_cliente": True, "criado_em": "2026-12-10T12:00:00Z"})
+            return resp(route, TOKEN)
         if fn in ("hz_chat_abrir", "hz_chat_enviar", "hz_chat_aprovar_arte"):
             a = json.loads(req.post_data or "{}"); lead = next((l for l in reversed(LEADS) if l.get("token") == a.get("p_token")), None)
             if not lead: return resp(route, None)
@@ -171,11 +182,13 @@ def supabase(route, req):
         if "id" in q and q["id"][0].startswith("eq."):
             i = int(q["id"][0][3:]); achado = [l for l in LEADS if l["id"] == i]
             return resp(route, (achado[0] if achado else None) if obj else achado)
+        if "pedido_id" in q: return resp(route, [l for l in LEADS if str(l.get("pedido_id")) == q["pedido_id"][0][3:]])
         return resp(route, LEADS)
     if tab == "hz_pedidos":
         if m == "POST": PEDS.append({**json.loads(req.post_data), "id": len(PEDS) + 1, "status": "nova", "created_at": "2026-12-10T00:00:00Z"}); return resp(route, None, 201)
         if m == "PATCH": [x.update(json.loads(req.post_data)) for x in PEDS]; return resp(route, None, 204)
         if m == "HEAD": return resp(route, None, 200, {"Content-Range": f"*/{len(PEDS)}"})
+        if "id" in q: x = [p for p in PEDS if str(p["id"]) == q["id"][0][3:]]; return resp(route, (x[0] if x else None) if obj else x)
         return resp(route, PEDS)
     if p.startswith("/functions/v1/pncp-arquivos"):
         if "compra" in q: return resp(route, {"ok": True, "arquivos": [{"titulo": "Edital_PE_016", "tipo": "Edital", "url": "https://pncp.gov.br/pncp-api/v1/x/arquivos/1", "data": "2026-12-01T10:00:00"}]})
@@ -343,10 +356,16 @@ def main():
         pub.click("button:has-text('Pedir orçamento')"); pub.wait_for_timeout(300)
         assert not PEDS, "enviou sem consentimento"
         pub.check("#ok"); pub.click("button:has-text('Pedir orçamento')"); pub.wait_for_selector("text=Recebido")
+        # o cliente cai direto na conversa (mesmo link para sempre), com o pedido como 1ª mensagem
+        pub.wait_for_url(f"**?chat={TOKEN}"); pub.wait_for_selector("text=Meu pedido de orçamento"); pub.wait_for_selector("text=800 × Dry fit")
+        pub.screenshot(path=f"{SHOTS}/07b_pedido_vira_conversa.png", full_page=True)
+        pub.goto(f"{base}?ref={UID}"); pub.wait_for_selector("text=Você já tem um pedido em andamento")
+        assert pub.get_attribute("a:has-text('Abrir minha conversa')", "href") == f"?chat={TOKEN}"
         assert PEDS and PEDS[0]["quantidade"] == 850 and len(PEDS[0]["itens"]) == 2 and PEDS[0]["itens"][1]["produto"] == "Boné" and PEDS[0]["tipo"] == "Evento ou corrida" and PEDS[0]["arte_path"].startswith(UID + "/"), PEDS
         aba(pg, "crm"); aba(pg, "orcamentos"); pg.wait_for_selector("text=Corrida Solidária do Farol")
         pg.screenshot(path=f"{SHOTS}/08_orcamentos.png", full_page=True)
-        pg.click("button[data-a=crm]"); pg.wait_for_timeout(400)
+        assert pg.locator("button[data-a=crm]").count() == 0   # já entrou no CRM sozinho
+        pg.click("button[data-a=conv]"); pg.wait_for_selector("#cvmsgs >> text=Meu pedido de orçamento")
         assert LEADS[-1]["pedido_id"] == 1 and LEADS[-1]["quantidade"] == 850 and len(LEADS[-1]["itens"]) == 2 and LEADS[-1]["segmento"] == "Corridas e eventos esportivos", LEADS[-1]
         # 6. orçamento em PDF a partir do pedido (2 peças)
         aba(pg, "crm"); pg.wait_for_selector("text=Corrida Solidária do Farol")
@@ -404,7 +423,12 @@ def main():
         pop.value.close(); pg.wait_for_timeout(300)
         assert MSGS[-1]["texto"].startswith("💲 Tabela de preços enviada pelo WhatsApp: Camiseta dry fit DTF"), MSGS[-1]
         pg.click("#dporc"); pg.wait_for_selector("#oit .card")
-        assert pg.locator("#oit .od").first.input_value() == "Camiseta dry fit DTF" and pg.locator("#oit .osp").first.input_value() == "7"
+        # o que o cliente pediu continua no orçamento (com as quantidades) e fica à vista; a peça da tabela entra no fim
+        pg.wait_for_selector("#dlg >> text=O cliente pediu"); pg.wait_for_selector("#dlg >> text=800 × Dry fit / esportiva")
+        n = pg.locator("#oit .od").count(); its_antes = [x for x in LEADS if x.get("pedido_id") == 1][0]["itens"]
+        # a peça marcada (id 7) já está no pedido: não duplica e nada do que o cliente pediu se perde
+        assert n == len(its_antes) and [pg.locator("#oit .od").nth(k).input_value() for k in range(n)] == [x["descricao"] for x in its_antes], (n, its_antes)
+        assert pg.locator("#oit .osp").first.input_value() == "7" and pg.locator("#oit .oq").first.input_value() == "800"
         pg.locator("#oit .oq").first.fill("120"); pg.wait_for_selector("#oit >> text=55,00")
         pg.locator("#dlg").screenshot(path=f"{SHOTS}/32_orcamento_da_tabela.png"); pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
         pg.fill("#cvt", "Bom dia, Marcos! Recebeu o orçamento?"); pg.click("#cvf button"); pg.wait_for_selector("#cvmsgs >> text=Recebeu o orçamento")
