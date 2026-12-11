@@ -95,7 +95,7 @@ window.CONVERSA = (() => {
       if (await postar(l, 'texto', t)) {
         $('#cvt').value = ''; await buscar();
         if (l.telefone) $('#cvnudge').innerHTML = `<button type="button" class="back sm" id="cvzap">📲 Avisar o cliente no WhatsApp que você respondeu</button>`;
-        if ($('#cvzap')) $('#cvzap').onclick = () => window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(`Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! Respondi sua mensagem no nosso atendimento: ${linkChat(l)}`)}`, '_blank');
+        if ($('#cvzap')) $('#cvzap').onclick = () => abrirWhats(l.telefone, `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! Respondi sua mensagem no nosso atendimento: ${linkChat(l)}`);
       }
       b.disabled = false;
     };
@@ -123,7 +123,7 @@ window.CONVERSA = (() => {
       <div class="acts" style="flex-direction:column">${l.telefone ? '<button id="lkz">💬 Enviar pelo WhatsApp</button>' : ''}<button class="alt" id="lkc">Copiar link</button></div>
       <button class="back" id="lkf" style="width:100%;margin-top:12px">Fechar</button>`;
     d.showModal();
-    if ($('#lkz')) $('#lkz').onclick = () => window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto)}`, '_blank');
+    if ($('#lkz')) $('#lkz').onclick = () => abrirWhats(l.telefone, texto);
     $('#lkc').onclick = () => copiar(link);
     $('#lkf').onclick = () => d.close();
   }
@@ -155,7 +155,7 @@ window.CONVERSA = (() => {
         if (!await postar(l, 'arte', `🎨 Arte para aprovação: ${nome}`, { nome, url: s.signedUrl, caminho })) throw new Error('não registrou na conversa');
         d.close(); toast('Arte enviada para aprovação'); depois && depois();
         if (l.telefone && confirm('Avisar o cliente no WhatsApp que a arte está esperando aprovação?'))
-          window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(`Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! A arte "${nome}" está pronta para você aprovar: ${linkChat(l)}`)}`, '_blank');
+          abrirWhats(l.telefone, `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! A arte "${nome}" está pronta para você aprovar: ${linkChat(l)}`);
       } catch (er) { msg(er.message, 'err'); $('#arok').disabled = false; }
     };
   }
@@ -169,7 +169,7 @@ window.CONVERSA = (() => {
       const arq = new File([blob], `Arte aprovada - ${nome}`.replace(/[^\w\s.-]/g, '').slice(0, 70) + '.' + ((blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')), { type: blob.type });
       if (navigator.canShare && navigator.canShare({ files: [arq] })) return navigator.share({ files: [arq], text: texto }).catch(() => {});
     } catch (_) { /* sem compartilhamento de arquivo: manda o texto com o link */ }
-    if (l.telefone) window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto + '\n' + (d.url || ''))}`, '_blank');
+    if (l.telefone) abrirWhats(l.telefone, texto + '\n' + (d.url || ''));
     else copiar(texto + '\n' + (d.url || ''));
   }
 

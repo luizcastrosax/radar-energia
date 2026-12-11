@@ -387,7 +387,7 @@ def main():
         res = pg.inner_text("#kres"); assert "200 peças" in res, res
         pg.click("#kaddav"); pg.locator("[data-av='0'][data-c='0']").fill("Zíper"); pg.locator("[data-av='0'][data-c='1']").fill("1,50"); pg.wait_for_timeout(200)
         # custos reais da Horizontal: dry fit sublimado rende 4 por kg (R$ 57/kg = R$ 14,25), sublimação R$ 13 + Uber R$ 40 (< 500 peças)
-        det = pg.inner_text("#kdet"); assert "14,25" in det and "rende 4" in det and "sublimação daqui" in det, det
+        det = pg.inner_text("#kdet"); assert "14,25" in det and "rende 4" in det and "sublimação daqui" in det and "DAS do MEI" in det, det
         pg.fill("#k_qtd", "600"); pg.wait_for_timeout(200)
         det = pg.inner_text("#kdet"); assert "sublimação de fora" in det and "5 fardo(s)" in det, det
         pg.fill("#k_qtd", "200"); pg.wait_for_timeout(200)
@@ -407,7 +407,8 @@ def main():
         venda1 = PECAS[0]["venda"]; assert venda1 and venda1 > PECAS[0]["custo"], PECAS[0]
         # R$ 10 líquido: (custo + 10) ÷ (1 − 18%) na faixa de 100 peças; a tabela dos vendedores segue a escolha
         assert PECAS[0]["dados"]["tabela_venda"] == "dez", PECAS[0]["dados"]
-        assert abs(venda1 - (PECAS[0]["custo"] + 10) / 0.82) < 0.02, (venda1, PECAS[0]["custo"])
+        # regime MEI (padrão): sem imposto sobre a venda, DAS no custo -> R$ 10 líquido = custo + 10
+        assert PECAS[0]["dados"]["regime"] == "mei" and abs(venda1 - (PECAS[0]["custo"] + 10)) < 0.02, (venda1, PECAS[0]["custo"])
         t100 = next(x for x in PECAS[0]["tabela"] if x["de"] == 100); assert abs(t100["venda"] - venda1) < 0.01, PECAS[0]["tabela"]
         # tabela por faixa: 8 faixas, preço (coluna Margem) cai com a quantidade
         precos = [float(x.split("\n")[0].replace(".", "").replace(",", ".")) for x in pg.locator("#ktab tbody td:nth-child(4)").all_inner_texts()]

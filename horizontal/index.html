@@ -520,7 +520,15 @@ function mensagem(empresa, segmento) {
   return (localStorage.getItem('hz_msg') || MSG_PADRAO).replaceAll('{meu_nome}', (ME?.nome || '').split(' ')[0])
     .replaceAll('{empresa}', empresa || 'sua instituição').replaceAll('{publico}', PUBLICO[segmento] || 'empresas e instituições');
 }
-function abrirZap(tel, empresa, segmento) { window.open(`https://wa.me/${wa(tel)}?text=${encodeURIComponent(mensagem(empresa, segmento))}`, '_blank'); }
+// Abre o WhatsApp de um jeito que funciona no app instalado (iPhone/Android): se o navegador bloquear a
+// janela nova (pop-up), abre o WhatsApp na própria tela. Sem número: o WhatsApp pergunta para quem enviar.
+function abrirWhats(tel, texto) {
+  const url = `https://wa.me/${tel ? wa(tel) : ''}?text=${encodeURIComponent(texto || '')}`;
+  let w = null; try { w = window.open(url, '_blank'); } catch (_) { w = null; }
+  if (!w) location.href = url;
+}
+window.abrirWhats = abrirWhats;
+function abrirZap(tel, empresa, segmento) { abrirWhats(tel, mensagem(empresa, segmento)); }
 async function salvarLead(e, status, silencioso, notas) {
   try {
     ck(await sb.from('hz_leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: e.uf || st.uf, status, potencial: e.potencial, notas: notas || null }));
@@ -844,7 +852,7 @@ function telaEnvioPDF(l, blob, o) {
     </div>
     <button class="back" id="fc" style="width:100%;margin-top:12px">Fechar</button>`;
   if ($('#sh')) $('#sh').onclick = () => navigator.share({ files: [arq], title: 'Orçamento ' + o.numero, text: texto }).catch(() => {});
-  if ($('#wz')) $('#wz').onclick = () => window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto)}`, '_blank');
+  if ($('#wz')) $('#wz').onclick = () => abrirWhats(l.telefone, texto);
   $('#fc').onclick = () => { d.close(); URL.revokeObjectURL(url); rota(); };
 }
 
@@ -872,7 +880,7 @@ function dialogGrade(l) {
   d.showModal();
   let gradePostada = false;
   const postarGrade = async () => { if (gradePostada) return; gradePostada = true; await window.CONVERSA.postar(l, 'grade', '📏 Link para preencher a grade de tamanhos', { url: link }); };
-  if ($('#gz')) $('#gz').onclick = async () => { window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto)}`, '_blank'); await postarGrade(); };
+  if ($('#gz')) $('#gz').onclick = async () => { abrirWhats(l.telefone, texto); await postarGrade(); };
   $('#gcv').onclick = async () => { await postarGrade(); toast('Grade colocada na conversa'); };
   $('#gc').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
   if ($('#gt')) $('#gt').onclick = async () => { try { await navigator.clipboard.writeText(resumo); toast('Grade copiada'); } catch { prompt('Copie:', resumo); } };
@@ -970,7 +978,7 @@ function dialogPix(l) {
   let postado = '';
   const registrar = async () => { const v = calc(); if (v) { await sb.from('hz_leads').update({ entrada: v, status: ['novo', 'contatado', 'orcamento'].includes(l.status) ? 'negociando' : l.status }).eq('id', l.id);
     const cc = $('#pc').textContent; if (postado !== cc) { postado = cc; await window.CONVERSA.postar(l, 'pix', `💠 Pix da entrada: ${reais(v)}`, { valor: v, copia: cc, chave: CONFIG.pix_chave, nome: CONFIG.pix_nome || '' }); } } };
-  if ($('#pz')) $('#pz').onclick = async () => { window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(texto())}`, '_blank'); await registrar(); };
+  if ($('#pz')) $('#pz').onclick = async () => { abrirWhats(l.telefone, texto()); await registrar(); };
   $('#pcp').onclick = async () => { try { await navigator.clipboard.writeText($('#pc').textContent); toast('Pix copiado'); } catch { prompt('Copie:', $('#pc').textContent); } await registrar(); };
   $('#pcv').onclick = async () => { if (!calc()) return toast('Informe o valor da entrada'); await registrar(); toast('Pix colocado na conversa'); };
   $('#fc').onclick = () => { d.close(); rota(); };
@@ -1000,7 +1008,7 @@ async function dialogMedidas(l) {
   if ($('#mz')) $('#mz').onclick = () => {
     const ms = escolhidos(); if (!ms.length) return msg('Marque pelo menos uma tabela.', 'err');
     const t = `Olá${l.contato ? ', ' + l.contato.split(' ')[0] : ''}! Seguem as tabelas de medidas da T-Shirt Horizontal para ajudar na escolha dos tamanhos:\n\n` + ms.map(m => `📐 ${m.nome}: ${urlMedida(m)}`).join('\n');
-    window.open(`https://wa.me/${wa(l.telefone)}?text=${encodeURIComponent(t)}`, '_blank');
+    abrirWhats(l.telefone, t);
   };
   if ($('#mf')) $('#mf').onclick = async () => {
     const ms = escolhidos(); if (!ms.length) return msg('Marque pelo menos uma tabela.', 'err');
@@ -1153,7 +1161,7 @@ function mostrarConvite(c) {
     <div class="acts" style="flex-direction:column">${c.whatsapp ? '<button id="cw">💬 Enviar pelo WhatsApp</button>' : ''}<button class="${c.whatsapp ? 'alt' : ''}" id="cs">📤 Compartilhar mensagem</button><button class="alt" id="cc">Copiar mensagem</button></div>
     <details class="note" style="margin-top:12px"><summary style="cursor:pointer">Ver a mensagem</summary><pre style="white-space:pre-wrap;font:inherit;margin:8px 0 0">${esc(t)}</pre></details>
     <button class="back" id="fc2" style="width:100%;margin-top:10px">Fechar</button>`;
-  if ($('#cw')) $('#cw').onclick = () => window.open(`https://wa.me/${wa(c.whatsapp)}?text=${encodeURIComponent(t)}`, '_blank');
+  if ($('#cw')) $('#cw').onclick = () => abrirWhats(c.whatsapp, t);
   $('#cs').onclick = () => navigator.share ? navigator.share({ title: 'Convite T-Shirt Horizontal', text: t }).catch(() => {}) : $('#cc').click();
   $('#cc').onclick = async () => { try { await navigator.clipboard.writeText(t); toast('Mensagem copiada'); } catch { prompt('Copie:', t); } };
   $('#fc2').onclick = () => { d.close(); if ((location.hash || '').startsWith('#admin')) telaAdmin(); };
@@ -1227,7 +1235,7 @@ async function telaOrcamentos() {
   $('#lista').onclick = async ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const c = peds.find(x => x.id == b.closest('.card').dataset.id);
-    if (b.dataset.a === 'zap') window.open(`https://wa.me/${wa(c.whatsapp)}?text=${encodeURIComponent(`Olá${c.contato_nome ? ', ' + c.contato_nome.split(' ')[0] : ''}! Aqui é ${(ME.nome || '').split(' ')[0]}, da T-Shirt Horizontal. Recebi o pedido de orçamento de ${c.instituicao}${c.quantidade ? ' (' + c.quantidade + ' peças)' : ''}. Vamos fechar os detalhes?`)}`, '_blank');
+    if (b.dataset.a === 'zap') abrirWhats(c.whatsapp, `Olá${c.contato_nome ? ', ' + c.contato_nome.split(' ')[0] : ''}! Aqui é ${(ME.nome || '').split(' ')[0]}, da T-Shirt Horizontal. Recebi o pedido de orçamento de ${c.instituicao}${c.quantidade ? ' (' + c.quantidade + ' peças)' : ''}. Vamos fechar os detalhes?`);
     if (b.dataset.a === 'arte') { const s = await sb.storage.from('hz-artes').createSignedUrl(c.arte_path, 3600); if (s.data) window.open(s.data.signedUrl, '_blank'); else toast('Não foi possível abrir a arte'); }
     if (b.dataset.a === 'crm') {
       b.disabled = true;
