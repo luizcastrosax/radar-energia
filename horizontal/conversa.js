@@ -95,7 +95,7 @@ window.CONVERSA = (() => {
       if (await postar(l, 'texto', t)) {
         $('#cvt').value = ''; await buscar();
         if (l.telefone) $('#cvnudge').innerHTML = `<button type="button" class="back sm" id="cvzap">📲 Avisar o cliente no WhatsApp que você respondeu</button>`;
-        if ($('#cvzap')) $('#cvzap').onclick = () => abrirWhats(l.telefone, `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! Respondi sua mensagem no nosso atendimento: ${linkChat(l)}`);
+        if ($('#cvzap')) $('#cvzap').onclick = () => abrirWhats(l.telefone, `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! Respondi sua mensagem no nosso espaço de atendimento da T-Shirt Horizontal. É só abrir para ver:\n${linkChat(l)}\n\n${window.LINK_SEGURO || ''}`);
       }
       b.disabled = false;
     };
@@ -117,7 +117,7 @@ window.CONVERSA = (() => {
 
   function dialogLink(l) {
     const d = $('#dlg'), link = linkChat(l); d.oninput = null;
-    const texto = `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! Aqui é ${String(ME.nome || '').trim() || 'a equipe'}, da T-Shirt Horizontal. 👕\nPara falar comigo, ver seu orçamento, aprovar as artes e preencher a grade, use este link:\n${link}`;
+    const texto = `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! Aqui é ${String(ME.nome || '').trim() || 'a equipe'}, da T-Shirt Horizontal. 👕\n\nCriei um espaço só seu para cuidarmos do seu pedido. Por ele você fala direto comigo, vê o orçamento, aprova as artes, preenche a grade de tamanhos e recebe o Pix, tudo guardado num lugar só:\n${link}\n\n${window.LINK_SEGURO || ''}\n\nSe preferir, pode continuar falando comigo aqui pelo WhatsApp também.`;
     d.innerHTML = `<h2 style="margin-top:0">Link da conversa</h2>
       <p class="lead">O cliente abre o link e conversa com você por aqui, sem baixar nada. Tudo fica guardado no app.</p>
       <div class="link">${esc(link)}</div>
@@ -156,7 +156,7 @@ window.CONVERSA = (() => {
         if (!await postar(l, 'arte', `🎨 Arte para aprovação: ${nome}`, { nome, url: s.signedUrl, caminho })) throw new Error('não registrou na conversa');
         d.close(); toast('Arte enviada para aprovação'); depois && depois();
         if (l.telefone && confirm('Avisar o cliente no WhatsApp que a arte está esperando aprovação?'))
-          abrirWhats(l.telefone, `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! A arte "${nome}" está pronta para você aprovar: ${linkChat(l)}`);
+          abrirWhats(l.telefone, `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! A arte "${nome}" ficou pronta. Abra o link para ver e aprovar (ou pedir ajustes):\n${linkChat(l)}\n\n${window.LINK_SEGURO || ''}`);
       } catch (er) { msg(er.message, 'err'); $('#arok').disabled = false; }
     };
   }

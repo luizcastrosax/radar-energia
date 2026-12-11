@@ -143,7 +143,7 @@ const wa = t => { t = String(t || '').replace(/\D/g, ''); if (t.length === 10 ||
 const fmtCnpj = c => /^[0-9A-Z]{14}$/.test(c || '') ? `${c.slice(0,2)}.${c.slice(2,5)}.${c.slice(5,8)}/${c.slice(8,12)}-${c.slice(12)}` : (c || '');
 const dataBR = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR') : '—';
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
-const ERR = {'Invalid login credentials':'E-mail ou senha incorretos.','Email not confirmed':'Confirme seu e-mail pelo link que enviamos e tente de novo.','User already registered':'Este e-mail já tem cadastro. Use "Entrar".','Password should be at least 6 characters':'A senha precisa ter pelo menos 6 caracteres.','hz_leads_cnpj_unico':'Este cliente já está em atendimento com outro vendedor.'};
+const ERR = {'Invalid login credentials':'E-mail ou senha incorretos.','Email not confirmed':'Confirme seu e-mail pelo link que enviamos e tente de novo.','User already registered':'Este e-mail já tem cadastro. Use "Entrar".','Password should be at least 6 characters':'A senha precisa ter pelo menos 6 caracteres.','hz_leads_cnpj_unico':'Este cliente já está em atendimento com outro vendedor.','row-level security':'Não foi possível enviar agora. Tente de novo em instantes ou chame a gente no WhatsApp.'};
 const tr = m => { for (const k in ERR) if (String(m).includes(k)) return ERR[k]; if (/rate limit/i.test(m)) return 'Muitas tentativas. Aguarde alguns minutos.'; return m; };
 const ck = r => { if (r.error) throw new Error(tr(r.error.message)); return r.data; };
 
@@ -180,7 +180,7 @@ const totalItens = it => (it || []).reduce((a, i) => a + Number(i.quantidade || 
 const pecas = it => (it || []).reduce((a, i) => a + Number(i.quantidade || 0), 0);
 const linhaItem = i => `${i.quantidade ? num(i.quantidade) + ' ' : ''}${i.descricao || i.produto || ''}`;
 const TIPOS = ['Igreja','Escola','Evento ou corrida','Empresa','Órgão público','Outro'];
-const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}, da T-Shirt Horizontal, fábrica de camisas personalizadas e fardamento em Maceió. 👕\n\nEncontrei o contato de {empresa} e queria apresentar nosso trabalho: atendemos {publico} com malha, dry fit, polo e camisa social, direto da fábrica.\n\nPosso preparar um orçamento sem compromisso?\n\nSe preferir, fale comigo, veja os preços e acompanhe seu pedido por aqui:\n{link}\n\nSe não quiser receber contato, é só me avisar.';
+const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}, da T-Shirt Horizontal, fábrica de camisas personalizadas e fardamento em Maceió. 👕\n\nEncontrei o contato de {empresa} e queria apresentar nosso trabalho: atendemos {publico} com malha, dry fit, polo e camisa social, direto da fábrica.\n\nPosso preparar um orçamento sem compromisso?\n\nSe preferir, fale comigo, veja os preços e acompanhe seu pedido pelo nosso espaço de atendimento:\n{link}\n🔒 Link oficial da T-Shirt Horizontal: abre no navegador, sem baixar nada e sem cadastro.\n\nSe não quiser receber contato, é só me avisar.';
 const PUBLICO = {'Igrejas e ministérios':'igrejas e ministérios (congressos, retiros, equipes)','Escolas e colégios':'escolas (fardamento e eventos)','Faculdades e cursos':'faculdades e cursos','Órgãos públicos e secretarias':'secretarias e órgãos públicos','Corridas e eventos esportivos':'corridas e eventos esportivos (kit atleta e staff)','Organizadores de eventos e festas':'eventos e festas','Agências de promoção e publicidade':'agências e ações promocionais','Clubes e associações esportivas':'clubes e equipes','Academias e estúdios fitness':'academias','Associações, sindicatos e ONGs':'associações e sindicatos'};
 const CONSENT = 'Autorizo o uso dos dados informados para elaboração do orçamento de camisas/fardamento e para contato por WhatsApp, telefone ou e-mail sobre esse pedido. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).';
 
@@ -571,7 +571,7 @@ function mensagem(empresa, segmento, token) {
   if (link && !t.includes('{link}')) t += '\n\nFale comigo e acompanhe seu orçamento por aqui: {link}';   // mensagem antiga salva no aparelho
   t = t.replaceAll('{meu_nome}', meuNome() || 'a equipe').replaceAll('{empresa}', nomeBonito(empresa) || 'sua instituição')
     .replaceAll('{publico}', PUBLICO[segmento] || 'empresas e instituições');
-  return link ? t.replaceAll('{link}', link) : t.replace(/\n*[^\n]*\{link\}[^\n]*/g, '').replace(/\n*Se preferir, fale comigo[^\n]*:?$/m, '');
+  return link ? t.replaceAll('{link}', link) : t.replace(/\n*[^\n]*\{link\}[^\n]*/g, '').replace(/\n*🔒[^\n]*/g, '').replace(/\n*Se preferir, fale comigo[^\n]*:?$/m, '');
 }
 // Toda mensagem que sai do app leva o nome cadastrado de quem enviou
 function assinar(texto) {
@@ -1313,14 +1313,21 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
 function modoCliente() { $('#marca').textContent = 'T-SHIRT HORIZONTAL'; $('#sub').textContent = 'CAMISAS · FARDAMENTO'; document.title = 'T-Shirt Horizontal · Orçamento de camisas'; }
 
 /* ============ ORÇAMENTOS (link público com consentimento) ============ */
+// Texto que acompanha o link: explica o que é, que é oficial e seguro, e o que acontece depois
+const LINK_SEGURO = '🔒 É o link oficial da T-Shirt Horizontal: abre direto no navegador, sem baixar nada, sem cadastro e sem pedir senha.';
+window.LINK_SEGURO = LINK_SEGURO;
+const textoPedido = (link, contato) => `Olá${contato ? ', ' + String(contato).trim().split(/\s+/)[0] : ''}! Aqui é ${meuNome() || 'a equipe'}, da T-Shirt Horizontal. 👕\n\nPara eu montar o seu orçamento certinho, preencha por este link as peças, as quantidades e a data em que você precisa. Se tiver a arte ou a logo, já pode anexar:\n${link}\n\n${LINK_SEGURO} Leva uns 2 minutos.\n\nAssim que chegar, eu te chamo aqui com os valores. Qualquer dúvida, é só me responder.`;
 async function telaOrcamentos() {
   const link = location.origin + location.pathname + '?ref=' + ME.id;
   app.innerHTML = `<h1>Pedidos de orçamento</h1><p class="lead">Seu link pessoal: a igreja, a escola, o organizador da corrida ou a empresa preenche quantidade, modelo e data, manda a arte e autoriza o contato.</p>
   <div class="link">${esc(link)}</div>
-  <div class="acts"><button class="sm" id="cp">Copiar link</button><button class="sm alt" id="sh">Compartilhar</button></div>
+  <div class="acts"><button class="sm" id="zpl">💬 Enviar pelo WhatsApp</button><button class="sm alt" id="cp">Copiar mensagem</button><button class="sm alt" id="sh">Compartilhar</button></div>
+  <p class="lead" style="font-size:12px">O link vai com uma mensagem explicando o que é, com o seu nome, para o cliente abrir com segurança.</p>
   <h2>Recebidos</h2><div id="lista"><div class="spin">CARREGANDO…</div></div>`;
-  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
-  $('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Orçamento de camisas · T-Shirt Horizontal', text: 'Peça seu orçamento de camisas e fardamento:', url: link }).catch(() => {}) : $('#cp').click();
+  const txt = textoPedido(link);
+  $('#zpl').onclick = () => abrirWhats(null, txt);
+  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('Mensagem com o link copiada'); } catch { prompt('Copie a mensagem:', txt); } };
+  $('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Orçamento de camisas · T-Shirt Horizontal', text: txt }).catch(() => {}) : $('#cp').click();
   let q = sb.from('hz_pedidos').select('*').order('created_at', { ascending: false }).limit(300);
   if (ME.papel !== 'admin') q = q.eq('ref', ME.id);
   const r = await q; const peds = r.data || [];
