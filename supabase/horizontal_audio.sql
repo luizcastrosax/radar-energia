@@ -35,3 +35,20 @@ begin
 end $$;
 revoke execute on function public.hz_chat_enviar_audio(uuid, text, int) from public;
 grant execute on function public.hz_chat_enviar_audio(uuid, text, int) to anon, authenticated;
+
+-- Transcrição automática (migration horizontal_audio_transcricao): cada áudio novo chama a função transcrever-hz.
+create or replace function public.hz_transcrever_audio() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare seg text;
+begin
+  if new.tipo <> 'audio' then return new; end if;
+  select valor into seg from config_privada where chave = 'push_segredo';
+  if seg is null then return new; end if;
+  perform net.http_post(url := 'https://ekhfnkwmphktbjqxlfub.supabase.co/functions/v1/transcrever-hz',
+    body := jsonb_build_object('id', new.id), headers := jsonb_build_object('Content-Type', 'application/json', 'x-hz-segredo', seg), timeout_milliseconds := 120000);
+  return new;
+exception when others then return new;
+end $$;
+revoke execute on function public.hz_transcrever_audio() from public, anon, authenticated;
+drop trigger if exists hz_msg_transcrever on public.hz_mensagens;
+create trigger hz_msg_transcrever after insert on public.hz_mensagens for each row execute function public.hz_transcrever_audio();
