@@ -101,7 +101,7 @@ def supabase(route, req):
         return resp(route, {"hz_entrar": VEND if eh_vend else PERFIL,
                             "hz_resumo_municipios": [{"municipio": "Maceio", "total": 2}, {"municipio": "Arapiraca", "total": 1}],
                             "hz_resumo_segmentos": [{"segmento": e["segmento"], "total": 1} for e in EMP],
-                            "hz_cnpjs_em_atendimento": [{"cnpj": l["cnpj"], "meu": True} for l in LEADS if l.get("cnpj")] + OUTRO,
+                            "hz_cnpjs_em_atendimento": [{"cnpj": l["cnpj"], "meu": True, "token": l.get("token")} for l in LEADS if l.get("cnpj")] + OUTRO,
                             "hz_nome_vendedor": "Luiz",
                             "hz_proximo_orcamento": "HZ-2026-0001",
                             "hz_ia_configurada": True,
@@ -161,7 +161,7 @@ def supabase(route, req):
     if tab == "hz_leads":
         if m == "POST":
             for r in (lambda d: d if isinstance(d, list) else [d])(json.loads(req.post_data)):
-                LEADS.append({**r, "token": TOKEN, "id": len(LEADS) + 1, "updated_at": "2026-12-10T00:00:00Z", "created_at": "2026-12-10T00:00:00Z", "proximo_contato": None, "contato": r.get("contato")})
+                LEADS.append({**r, "token": r.get("token") or TOKEN, "id": len(LEADS) + 1, "updated_at": "2026-12-10T00:00:00Z", "created_at": "2026-12-10T00:00:00Z", "proximo_contato": None, "contato": r.get("contato")})
             return resp(route, None, 201)
         if m == "PATCH":
             i = int(q["id"][0][3:]); [l.update(json.loads(req.post_data)) for l in LEADS if l["id"] == i]; return resp(route, None, 204)
@@ -258,6 +258,11 @@ def main():
         ctx.on("page", lambda p: msgs.append(p.url))
         pg.locator(".card").nth(1).locator("button[data-a=zap]").click(); pg.wait_for_timeout(600)
         assert len(LEADS) == 2 and LEADS[1]["status"] == "contatado", LEADS
+        from urllib.parse import unquote
+        z = unquote(ZAPS[-1]); tk = LEADS[1].get("token")
+        assert tk and f"?chat={tk}" in z, z                                   # link da conversa já na 1ª mensagem
+        assert "Aqui é Luiz Castro, da T-Shirt Horizontal" in z and "Corre Maceio" in z and "CORRE" not in z, z
+        assert "— Luiz" not in z, z                                            # nome já está no texto: sem assinatura repetida
         # 2b. registro de ligação: "não quis" fica marcado para a equipe e pede confirmação antes de insistir
         c3 = pg.locator(".card").nth(2)
         c3.locator("button[data-a=lig]").click(); pg.wait_for_selector("#dlg[open] >> text=Como foi a ligação?")
@@ -380,7 +385,7 @@ def main():
         pg.click("#cvacts [data-c=precos]"); pg.wait_for_selector("#dlg >> text=Camiseta dry fit DTF"); pg.check("#dlg [data-sel='7']")
         n0 = len(ZAPS)
         with pg.expect_popup() as pop: pg.click("#dpzap")
-        pop.value.wait_for_load_state(); pg.wait_for_function("1") ; [pg.wait_for_timeout(100) for _ in range(30) if len(ZAPS) == n0]; assert "wa.me/5582" in ZAPS[-1] and "Marcos" in __import__("urllib.parse").parse.unquote(ZAPS[-1]), ZAPS[-1]
+        [pg.wait_for_timeout(100) for _ in range(40) if len(ZAPS) == n0]; assert "wa.me/5582" in ZAPS[-1] and "Marcos" in __import__("urllib.parse").parse.unquote(ZAPS[-1]), ZAPS[-1]
         pop.value.close(); pg.wait_for_timeout(300)
         assert MSGS[-1]["texto"].startswith("💲 Tabela de preços enviada pelo WhatsApp: Camiseta dry fit DTF"), MSGS[-1]
         pg.click("#dporc"); pg.wait_for_selector("#oit .card")

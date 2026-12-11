@@ -117,7 +117,7 @@ window.CONVERSA = (() => {
 
   function dialogLink(l) {
     const d = $('#dlg'), link = linkChat(l); d.oninput = null;
-    const texto = `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! Aqui é ${primeiro(ME.nome)}, da T-Shirt Horizontal. 👕\nPara falar comigo, ver seu orçamento, aprovar as artes e preencher a grade, use este link:\n${link}`;
+    const texto = `Olá${l.contato ? ', ' + primeiro(l.contato) : ''}! Aqui é ${String(ME.nome || '').trim() || 'a equipe'}, da T-Shirt Horizontal. 👕\nPara falar comigo, ver seu orçamento, aprovar as artes e preencher a grade, use este link:\n${link}`;
     d.innerHTML = `<h2 style="margin-top:0">Link da conversa</h2>
       <p class="lead">O cliente abre o link e conversa com você por aqui, sem baixar nada. Tudo fica guardado no app.</p>
       <div class="link">${esc(link)}</div>

@@ -170,7 +170,7 @@ const totalItens = it => (it || []).reduce((a, i) => a + Number(i.quantidade || 
 const pecas = it => (it || []).reduce((a, i) => a + Number(i.quantidade || 0), 0);
 const linhaItem = i => `${i.quantidade ? num(i.quantidade) + ' ' : ''}${i.descricao || i.produto || ''}`;
 const TIPOS = ['Igreja','Escola','Evento ou corrida','Empresa','Órgão público','Outro'];
-const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}, da T-Shirt Horizontal. Somos fábrica de camisas personalizadas e fardamento aqui do Nordeste e atendemos {publico} como a {empresa}: malha, dry fit, polo e camisa social, com a arte inclusa. Posso te mandar um orçamento sem compromisso?';
+const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}, da T-Shirt Horizontal, fábrica de camisas personalizadas e fardamento em Maceió. 👕\n\nEncontrei o contato de {empresa} e queria apresentar nosso trabalho: atendemos {publico} com malha, dry fit, polo e camisa social, direto da fábrica.\n\nPosso preparar um orçamento sem compromisso?\n\nSe preferir, fale comigo, veja os preços e acompanhe seu pedido por aqui:\n{link}\n\nSe não quiser receber contato, é só me avisar.';
 const PUBLICO = {'Igrejas e ministérios':'igrejas e ministérios (congressos, retiros, equipes)','Escolas e colégios':'escolas (fardamento e eventos)','Faculdades e cursos':'faculdades e cursos','Órgãos públicos e secretarias':'secretarias e órgãos públicos','Corridas e eventos esportivos':'corridas e eventos esportivos (kit atleta e staff)','Organizadores de eventos e festas':'eventos e festas','Agências de promoção e publicidade':'agências e ações promocionais','Clubes e associações esportivas':'clubes e equipes','Academias e estúdios fitness':'academias','Associações, sindicatos e ONGs':'associações e sindicatos'};
 const CONSENT = 'Autorizo o uso dos dados informados para elaboração do orçamento de camisas/fardamento e para contato por WhatsApp, telefone ou e-mail sobre esse pedido. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).';
 
@@ -407,7 +407,7 @@ async function buscar(novo) {
     const cn = r.data.map(x => x.cnpj);
     if (cn.length) {
       const [d, lg] = await Promise.all([sb.rpc('hz_cnpjs_em_atendimento', { p_cnpjs: cn }), sb.rpc('hz_ligacoes_de', { p_cnpjs: cn })]);
-      (d.data || []).forEach(x => { st.donos[x.cnpj] = x.meu ? 'meu' : 'outro'; if (x.vendedor) st.vends[x.cnpj] = x.vendedor; });
+      (d.data || []).forEach(x => { st.donos[x.cnpj] = x.meu ? 'meu' : 'outro'; if (x.vendedor) st.vends[x.cnpj] = x.vendedor; if (x.token) (st.tokens ||= {})[x.cnpj] = x.token; });
       (lg.data || []).forEach(x => st.ligs[x.cnpj] = x);   // sem a tabela ainda, a busca segue normal
     }
     st._pronto = true; renderResultados();
@@ -459,8 +459,10 @@ async function acaoEmpresa(b, e, depois) {
   if (b.dataset.a === 'crm') { b.disabled = true; if (await salvarLead(e, 'novo')) { st.donos[e.cnpj] = 'meu'; depois(); } else b.disabled = false; }
   if (b.dataset.a === 'zap') {
     if (!podeInsistir(e)) return;
-    abrirZap([e.telefone1, e.telefone2].map(celular).find(Boolean) || e.telefone1 || e.telefone2, e.nome_fantasia || e.razao_social, e.segmento);
-    if (!st.donos[e.cnpj]) { if (await salvarLead(e, 'contatado', true)) { st.donos[e.cnpj] = 'meu'; depois(); } }
+    // o link da conversa vai na primeira mensagem: o token já nasce aqui e o lead é salvo com ele
+    const novo = !st.donos[e.cnpj], token = novo ? crypto.randomUUID() : st.tokens?.[e.cnpj];
+    abrirZap([e.telefone1, e.telefone2].map(celular).find(Boolean) || e.telefone1 || e.telefone2, e.nome_fantasia || e.razao_social, e.segmento, token);
+    if (novo) { if (await salvarLead(e, 'contatado', true, null, token)) { st.donos[e.cnpj] = 'meu'; (st.tokens ||= {})[e.cnpj] = token; depois(); } }
   }
   if (b.dataset.a === 'lig') registrarLigacao(e, depois);
 }
@@ -529,22 +531,38 @@ async function retornosPendentes() {
   };
   desenhar();
 }
-function mensagem(empresa, segmento) {
-  return (localStorage.getItem('hz_msg') || MSG_PADRAO).replaceAll('{meu_nome}', (ME?.nome || '').split(' ')[0])
-    .replaceAll('{empresa}', empresa || 'sua instituição').replaceAll('{publico}', PUBLICO[segmento] || 'empresas e instituições');
+// Nome da empresa como gente escreve (a Receita manda tudo em MAIÚSCULAS)
+const nomeBonito = n => { n = String(n || '').trim(); if (!n || /[a-zà-ú]/.test(n)) return n;
+  return n.toLowerCase().replace(/(^|[\s\-\/(])(\S)/g, (m, a, c) => a + c.toUpperCase())
+    .replace(/ (De|Da|Do|Das|Dos|E|Em|Para|A|O|As|Os)(?= )/g, m => m.toLowerCase())
+    .replace(/[\s\-,.]+(Ltda|Me|Epp|Eireli|S\/a|Sa)\.?$/i, ''); };
+const meuNome = () => String(ME?.nome || '').trim().replace(/\s+/g, ' ');
+const linkConversa = token => token ? location.origin + location.pathname + '?chat=' + token : '';
+function mensagem(empresa, segmento, token) {
+  let t = localStorage.getItem('hz_msg') || MSG_PADRAO;
+  const link = linkConversa(token);
+  if (link && !t.includes('{link}')) t += '\n\nFale comigo e acompanhe seu orçamento por aqui: {link}';   // mensagem antiga salva no aparelho
+  t = t.replaceAll('{meu_nome}', meuNome() || 'a equipe').replaceAll('{empresa}', nomeBonito(empresa) || 'sua instituição')
+    .replaceAll('{publico}', PUBLICO[segmento] || 'empresas e instituições');
+  return link ? t.replaceAll('{link}', link) : t.replace(/\n*[^\n]*\{link\}[^\n]*/g, '').replace(/\n*Se preferir, fale comigo[^\n]*:?$/m, '');
+}
+// Toda mensagem que sai do app leva o nome cadastrado de quem enviou
+function assinar(texto) {
+  const n = meuNome(); if (!texto || !n || texto.includes(n)) return texto || '';
+  return `${texto}\n\n— ${n}\nT-Shirt Horizontal`;
 }
 // Abre o WhatsApp de um jeito que funciona no app instalado (iPhone/Android): se o navegador bloquear a
 // janela nova (pop-up), abre o WhatsApp na própria tela. Sem número: o WhatsApp pergunta para quem enviar.
 function abrirWhats(tel, texto) {
-  const url = `https://wa.me/${tel ? wa(tel) : ''}?text=${encodeURIComponent(texto || '')}`;
+  const url = `https://wa.me/${tel ? wa(tel) : ''}?text=${encodeURIComponent(assinar(texto))}`;
   let w = null; try { w = window.open(url, '_blank'); } catch (_) { w = null; }
   if (!w) location.href = url;
 }
 window.abrirWhats = abrirWhats;
-function abrirZap(tel, empresa, segmento) { abrirWhats(tel, mensagem(empresa, segmento)); }
-async function salvarLead(e, status, silencioso, notas) {
+function abrirZap(tel, empresa, segmento, token) { abrirWhats(tel, mensagem(empresa, segmento, token)); }
+async function salvarLead(e, status, silencioso, notas, token) {
   try {
-    ck(await sb.from('hz_leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: e.uf || st.uf, status, potencial: e.potencial, notas: notas || null }));
+    ck(await sb.from('hz_leads').insert({ ...(token ? { token } : {}), owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: e.uf || st.uf, status, potencial: e.potencial, notas: notas || null }));
     if (!silencioso) toast('Salvo no seu CRM'); return true;
   } catch (er) { toast(er.message); return false; }
 }
@@ -1248,7 +1266,7 @@ async function telaOrcamentos() {
   $('#lista').onclick = async ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const c = peds.find(x => x.id == b.closest('.card').dataset.id);
-    if (b.dataset.a === 'zap') abrirWhats(c.whatsapp, `Olá${c.contato_nome ? ', ' + c.contato_nome.split(' ')[0] : ''}! Aqui é ${(ME.nome || '').split(' ')[0]}, da T-Shirt Horizontal. Recebi o pedido de orçamento de ${c.instituicao}${c.quantidade ? ' (' + c.quantidade + ' peças)' : ''}. Vamos fechar os detalhes?`);
+    if (b.dataset.a === 'zap') abrirWhats(c.whatsapp, `Olá${c.contato_nome ? ', ' + c.contato_nome.split(' ')[0] : ''}! Aqui é ${meuNome()}, da T-Shirt Horizontal. Recebi o pedido de orçamento de ${c.instituicao}${c.quantidade ? ' (' + c.quantidade + ' peças)' : ''}. Vamos fechar os detalhes?`);
     if (b.dataset.a === 'arte') { const s = await sb.storage.from('hz-artes').createSignedUrl(c.arte_path, 3600); if (s.data) window.open(s.data.signedUrl, '_blank'); else toast('Não foi possível abrir a arte'); }
     if (b.dataset.a === 'crm') {
       b.disabled = true;
@@ -1427,7 +1445,7 @@ function telaConta() {
   <label>Nome</label><input id="nm" value="${esc(ME.nome)}">
   <label>WhatsApp</label><input id="zp" inputmode="tel" value="${esc(fone(ME.whatsapp))}">
   <label>Mensagem do botão "Oferecer pelo WhatsApp"</label><textarea id="mg" style="min-height:150px">${esc(localStorage.getItem('hz_msg') || MSG_PADRAO)}</textarea>
-  <p class="lead" style="font-size:12px;margin-top:6px">Use {meu_nome}, {empresa} e {publico} (ex.: "igrejas e ministérios"): o app troca sozinho.</p>
+  <p class="lead" style="font-size:12px;margin-top:6px">O app troca sozinho: {meu_nome} pelo seu nome cadastrado (<b>${esc(ME.nome || 'preencha acima')}</b>), {empresa} pelo nome do cliente, {publico} pelo tipo de cliente (ex.: "igrejas e ministérios") e {link} pelo link da conversa no nosso app. Toda mensagem sai assinada com o seu nome.</p>
   <div class="row" style="margin-top:8px"><button class="alt" id="rp">Restaurar padrão</button><button id="sv">Salvar</button></div>
   <button class="warn" style="width:100%;margin-top:22px" onclick="sair()">Sair</button>`;
   ligarInstalar();
