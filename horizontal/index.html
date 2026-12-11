@@ -153,7 +153,17 @@ const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov'
 const ICONE = {'Igrejas e ministérios':'⛪','Escolas e colégios':'🎒','Faculdades e cursos':'🎓','Órgãos públicos e secretarias':'🏛️','Corridas e eventos esportivos':'🏃','Organizadores de eventos e festas':'🎉','Agências de promoção e publicidade':'📣','Clubes e associações esportivas':'⚽','Academias e estúdios fitness':'💪','Associações, sindicatos e ONGs':'🤝','Segurança, limpeza e terceirização':'🦺','Construção civil':'🏗️','Saúde (hospitais, clínicas e laboratórios)':'🩺','Restaurantes, hotéis e turismo':'🍽️','Supermercados, farmácias e varejo':'🛒','Transporte e logística':'🚚','Usinas e indústria':'🏭'};
 let SEGS = {}, FAIXAS = [];   // carregados de data/segmentos_hz.json (fonte única, a mesma do robô)
 const quente = s => (SEGS[s]?.meses || []).includes(MES);
-const STATUS = [['novo','Novo'],['contatado','Contatado'],['orcamento','Orçamento enviado'],['negociando','Negociando'],['fechado','Fechado ✅'],['perdido','Perdido']];
+const STATUS = [['novo','Novo'],['contatado','Contatado'],['orcamento','Orçamento enviado'],['negociando','Negociando'],['fechado','Fechado · produção'],['entregue','Entregue · pós-venda'],['perdido','Perdido']];
+// Como o cliente anda pelo CRM (o app move sozinho; Fechou / Entregue / Perdeu são botões no cartão)
+const ETAPAS_AJUDA = [
+  ['🆕 Novo', 'acabou de entrar no CRM (busca, licitação ou pedido do site). Fica aqui no máximo 2 dias.'],
+  ['📅 Retornar hoje', 'retorno marcado para hoje, novo parado há mais de 2 dias sem contato, ou pós-venda do dia.'],
+  ['💬 Contatado', 'mandou WhatsApp/e-mail, registrou ligação, enviou tabela de preços ou o cliente respondeu.'],
+  ['🧾 Orçamento enviado', 'gerou o orçamento em PDF.'],
+  ['🤝 Negociando', 'o cliente respondeu depois do orçamento, aprovou arte, preencheu a grade ou recebeu o Pix da entrada.'],
+  ['✅ Fechado · produção', 'toque em "Fechou" e informe a entrega prevista que foi passada ao cliente.'],
+  ['📦 Entregue · pós-venda', 'toque em "Entregue". Em 7 dias aparece em Retornar hoje para o pós-venda.'],
+  ['❌ Perdido', 'toque em "Perdeu" e anote o motivo.']];
 const stNome = s => (STATUS.find(x => x[0] === s) || [s, s])[1];
 // Registro de ligação (aba Buscar): [ícone, nome, grupo]. Grupo: ok = vai pro CRM, depois = ligar de novo, nao = não quis, mudo = não conseguiu falar
 const LIG = { interessado: ['✅', 'Gostou · foi pro CRM', 'ok'], retornar: ['⏳', 'Ligar de novo', 'depois'],
@@ -658,7 +668,9 @@ function editarLic(l) {
 }
 
 /* ============ CRM ============ */
-let crmFiltro = 'ativos';
+let crmFiltro = 'novo';
+const DIAS_NOVO = 2;
+const diasDesde = iso => Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
 async function telaCRM() {
   app.innerHTML = '<h1>Meu CRM</h1><div class="spin">CARREGANDO…</div>';
   let q = sb.from('hz_leads').select('*').order('updated_at', { ascending: false }).limit(500);
@@ -666,31 +678,40 @@ async function telaCRM() {
   const [r, novas] = await Promise.all([q, window.CONVERSA.naoLidas().catch(() => ({}))]); const leads = r.data || [];
   { const t = Object.values(novas).reduce((x, n) => x + n, 0), b = $('#bCrm'); if (b) { b.hidden = !t; b.textContent = t > 99 ? '99+' : t; } }
   const hoje = new Date().toISOString().slice(0, 10);
-  const ativo = l => !['fechado', 'perdido'].includes(l.status);
-  const filtra = s => leads.filter(l => s === 'ativos' ? ativo(l) : s === 'hoje' ? l.proximo_contato && l.proximo_contato <= hoje && ativo(l) : l.status === s);
+  const ativo = l => !['fechado', 'entregue', 'perdido'].includes(l.status);
+  const novoParado = l => l.status === 'novo' && diasDesde(l.created_at) >= DIAS_NOVO;
+  const posVendaHoje = l => l.status === 'entregue' && !l.pos_venda_ok && l.pos_venda_em && l.pos_venda_em <= hoje;
+  const filtra = s => leads.filter(l => s === 'ativos' ? ativo(l)
+    : s === 'hoje' ? (l.proximo_contato && l.proximo_contato <= hoje && ativo(l)) || novoParado(l) || posVendaHoje(l)
+    : s === 'novo' ? l.status === 'novo' && !novoParado(l) : l.status === s);
   const lista = filtra(crmFiltro);
-  const fechado = leads.filter(l => l.status === 'fechado').reduce((a, l) => a + Number(l.valor_pedido || 0), 0);
+  const fechado = leads.filter(l => ['fechado', 'entregue'].includes(l.status)).reduce((a, l) => a + Number(l.valor_pedido || 0), 0);
   app.innerHTML = `<div id="crmAvisos"></div><h1>Meu CRM</h1><p class="lead">${leads.length} contatos${ME.papel === 'admin' ? ' (toda a equipe)' : ''}${fechado ? ' · <b style="color:var(--neon)">' + brl(fechado) + '</b> fechados' : ''}</p>
-  <div class="tabs">${[['ativos','Em andamento'],['hoje','Retornar hoje'], ...STATUS].map(([s, n]) => `<button class="sm ${s === crmFiltro ? '' : 'alt'}" data-f="${s}">${n} (${filtra(s).length})</button>`).join('')}</div>
+  <div class="tabs" id="crmTabs">${[STATUS[0], ['hoje','Retornar hoje'], ...STATUS.slice(1), ['ativos','Todos em andamento']].map(([s, n]) => `<button class="sm ${s === crmFiltro ? '' : 'alt'}" data-f="${s}">${n} (${filtra(s).length})</button>`).join('')}</div>
+  <details class="note" style="margin-top:0"><summary style="cursor:pointer;font-weight:700">Como o cliente anda pelas abas?</summary>${ETAPAS_AJUDA.map(([a, b]) => `<div style="margin-top:6px"><b>${a}:</b> ${b}</div>`).join('')}</details>
   <div id="lista">${lista.map(l => `<div class="card" data-id="${l.id}">
-    <div class="top"><div><h3>${esc(l.nome)}</h3><div class="rz">${esc([l.segmento, l.municipio && l.municipio + '/' + l.uf].filter(Boolean).join(' · '))}</div></div><span class="tag ${l.status === 'fechado' ? '' : l.status === 'perdido' ? 'r' : 'g'}">${stNome(l.status)}</span></div>
+    <div class="top"><div><h3>${esc(l.nome)}</h3><div class="rz">${esc([l.segmento, l.municipio && l.municipio + '/' + l.uf].filter(Boolean).join(' · '))}</div></div><span class="tag ${['fechado', 'entregue'].includes(l.status) ? '' : l.status === 'perdido' ? 'r' : 'g'}">${stNome(l.status)}</span></div>
     ${l.itens?.length ? l.itens.map(i => `<div class="ln"><i>👕</i><span>${esc(linhaItem(i))}${i.valor_unit ? ` <b style="color:var(--gold)">× ${reais(i.valor_unit)}</b>` : ''}</span></div>`).join('') : l.produto || l.quantidade ? `<div class="ln"><i>👕</i><span>${esc([l.quantidade && num(l.quantidade) + ' peças', l.produto].filter(Boolean).join(' · '))}</span></div>` : l.potencial ? `<div class="ln"><i>👕</i><span class="val">≈ ${num(l.potencial)} peças/ano<em>estimativa</em></span></div>` : ''}
     ${l.orcamento_num ? `<div class="ln"><i>🧾</i><span>Orçamento ${esc(l.orcamento_num)} enviado em ${dataBR(l.orcamento_em)}</span></div>` : ''}
     ${l.grade_em ? `<div class="ln"><i>📏</i><span style="color:var(--gold);font-weight:700">Grade recebida em ${dataBR(l.grade_em)}</span></div>` : ''}
     ${l.entrada ? `<div class="ln"><i>💠</i><span>Pix da entrada enviado: ${reais(l.entrada)}</span></div>` : ''}
     ${l.valor_pedido ? `<div class="ln"><i>💰</i><span class="val">${brl(l.valor_pedido)}<em>${l.licitacao_id && l.status !== 'fechado' ? 'estimado na licitação' : 'valor do pedido'}</em></span></div>` : ''}
     ${l.data_evento ? `<div class="ln"><i>🗓️</i><span>${l.licitacao_id ? 'Proposta até' : 'Entrega/evento em'} ${dataBR(l.data_evento)}</span></div>` : ''}
-    ${l.proximo_contato ? `<div class="ln"><i>📅</i><span ${l.proximo_contato <= hoje ? 'style="color:var(--gold);font-weight:700"' : ''}>Retornar em ${dataBR(l.proximo_contato)}</span></div>` : ''}
+    ${novoParado(l) ? `<div class="ln"><i>⚠️</i><span style="color:var(--gold);font-weight:700">Novo há ${diasDesde(l.created_at)} dias e ainda sem contato</span></div>` : ''}
+    ${l.entrega_prevista ? `<div class="ln"><i>🚚</i><span ${l.status === 'fechado' && l.entrega_prevista < hoje ? 'style="color:#ffb4a9;font-weight:700"' : ''}>Entrega prevista: ${dataBR(l.entrega_prevista)}${l.status === 'fechado' && l.entrega_prevista < hoje ? ' (atrasada)' : ''}${l.entregue_em ? ' · entregue em ' + dataBR(l.entregue_em) : ''}</span></div>` : ''}
+    ${l.status === 'entregue' ? `<div class="ln"><i>⭐</i><span ${posVendaHoje(l) ? 'style="color:var(--gold);font-weight:700"' : ''}>${l.pos_venda_ok ? 'Pós-venda feito em ' + dataBR(l.pos_venda_ok) + (l.pos_venda_nota ? ': ' + esc(l.pos_venda_nota.slice(0, 100)) : '') : 'Pós-venda em ' + dataBR(l.pos_venda_em)}</span></div>` : ''}
+    ${l.proximo_contato && ativo(l) ? `<div class="ln"><i>📅</i><span ${l.proximo_contato <= hoje ? 'style="color:var(--gold);font-weight:700"' : ''}>Retornar em ${dataBR(l.proximo_contato)}</span></div>` : ''}
     ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 140))}</span></div>` : ''}
     <div class="acts"><button class="sm" data-a="conv">💬 Conversa${novas[l.id] ? ` <b class="badge" style="position:static;margin-left:4px">${novas[l.id]}</b>` : ''}</button><button class="sm alt" data-a="precos">💲 Preços</button><button class="sm" data-a="orc">🧾 Enviar orçamento</button>${l.telefone ? '<button class="sm alt" data-a="zap">📱 WhatsApp</button>' : ''}</div>
     <div class="acts"><button class="sm alt" data-a="grade">📏 ${l.grade_em ? 'Ver grade' : 'Pedir grade'}</button><button class="sm alt" data-a="med">📐 Medidas</button><button class="sm alt" data-a="pix">💠 Pix da entrada</button></div>
-    <div class="acts"><button class="sm alt" data-a="ed">Atualizar dados</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve clientes pela busca, leve licitações ou pedidos de orçamento para o CRM.</div>'}</div>`;
+    <div class="acts">${ativo(l) ? '<button class="sm" data-a="fechou">✅ Fechou</button><button class="sm alt" data-a="perdeu">❌ Perdeu</button>' : l.status === 'fechado' ? '<button class="sm" data-a="entregue">📦 Entregue</button>' : l.status === 'entregue' && !l.pos_venda_ok ? '<button class="sm" data-a="posvenda">⭐ Pós-venda feito</button>' : ''}<button class="sm alt" data-a="ed">Atualizar dados</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve clientes pela busca, leve licitações ou pedidos de orçamento para o CRM.</div>'}</div>`;
   app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { crmFiltro = b.dataset.f; telaCRM(); });
   window.CONVERSA.cartaoAvisos($('#crmAvisos'), 'Receba um aviso no celular sempre que um cliente responder na conversa.');
   $('#lista').onclick = ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const l = leads.find(x => x.id == b.closest('.card').dataset.id);
-    ({ precos: () => window.PRECOS.dialogo(l), conv: () => ir('conversa/' + l.id), zap: () => abrirZap(l.telefone, l.nome, l.segmento), orc: () => editorOrcamento(l), grade: () => dialogGrade(l), pix: () => dialogPix(l), med: () => dialogMedidas(l), ed: () => editarLead(l) })[b.dataset.a]();
+    ({ precos: () => window.PRECOS.dialogo(l), conv: () => ir('conversa/' + l.id), orc: () => editorOrcamento(l), grade: () => dialogGrade(l), pix: () => dialogPix(l), med: () => dialogMedidas(l), ed: () => editarLead(l), fechou: () => dialogEtapa(l, 'fechado'), perdeu: () => dialogEtapa(l, 'perdido'), entregue: () => dialogEtapa(l, 'entregue'), posvenda: () => dialogEtapa(l, 'posvenda'),
+      zap: () => { abrirZap(l.telefone, l.nome, l.segmento, l.token); if (l.status === 'novo') sb.from('hz_leads').update({ status: 'contatado' }).eq('id', l.id).then(() => telaCRM()); } })[b.dataset.a]();
   };
 }
 function editarLead(l) {
@@ -701,7 +722,8 @@ function editarLead(l) {
   <label>Telefone / WhatsApp</label><input id="et" inputmode="tel" value="${esc(fone(l.telefone))}">
   <label>Produto</label><select id="epr"><option value="">—</option>${PRODUTOS.map(p => `<option ${p === l.produto ? 'selected' : ''}>${p}</option>`).join('')}</select>
   <div class="row"><div><label>Quantidade (peças)</label><input id="eq" inputmode="numeric" value="${l.quantidade ?? ''}"></div><div><label>Valor do pedido (R$)</label><input id="ev" inputmode="decimal" value="${l.valor_pedido ?? ''}"></div></div>
-  <div class="row"><div><label>Data do evento/entrega</label><input id="ed" type="date" value="${l.data_evento ?? ''}"></div><div><label>Próximo contato</label><input id="ep" type="date" value="${l.proximo_contato ?? ''}"></div></div>
+  <div class="row"><div><label>Data do evento do cliente</label><input id="ed" type="date" value="${l.data_evento ?? ''}"></div><div><label>Entrega prevista</label><input id="eep" type="date" value="${l.entrega_prevista ?? ''}"></div></div>
+  <label>Próximo contato</label><input id="ep" type="date" value="${l.proximo_contato ?? ''}">
   <label>Anotações (tamanhos, cores, arte…)</label><textarea id="en">${esc(l.notas)}</textarea>
   <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Salvar</button></div>
   <p style="text-align:center;margin:12px 0 0"><button class="back" id="del" style="color:#ffb4a9">Excluir do CRM</button></p>`;
@@ -712,9 +734,35 @@ function editarLead(l) {
     const v = $('#ev').value.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
     const qt = $('#eq').value.replace(/\D/g, '');
     try {
-      ck(await sb.from('hz_leads').update({ status: $('#es').value, contato: $('#ec').value.trim() || null, telefone: $('#et').value.replace(/\D/g, '') || null, produto: $('#epr').value || null, quantidade: qt ? Number(qt) : null, valor_pedido: v ? Number(v) : null, data_evento: $('#ed').value || null, proximo_contato: $('#ep').value || null, notas: $('#en').value.trim() || null }).eq('id', l.id));
+      ck(await sb.from('hz_leads').update({ status: $('#es').value, contato: $('#ec').value.trim() || null, telefone: $('#et').value.replace(/\D/g, '') || null, produto: $('#epr').value || null, quantidade: qt ? Number(qt) : null, valor_pedido: v ? Number(v) : null, data_evento: $('#ed').value || null, entrega_prevista: $('#eep').value || null, proximo_contato: $('#ep').value || null, notas: $('#en').value.trim() || null }).eq('id', l.id));
       d.close(); toast('Atualizado'); telaCRM();
     } catch (e) { toast(e.message); }
+  };
+}
+
+// Botões de etapa no cartão: Fechou (entrega prevista), Perdeu (motivo), Entregue, Pós-venda feito
+function dialogEtapa(l, alvo) {
+  const d = $('#dlg'), hoje = new Date().toISOString().slice(0, 10);
+  const T = { fechado: ['✅ Pedido fechado', 'Vai para <b>Fechado · produção</b>.'], perdido: ['❌ Cliente perdido', 'Vai para <b>Perdido</b> e o cliente fica livre para a equipe.'],
+    entregue: ['📦 Pedido entregue', 'Vai para <b>Entregue · pós-venda</b>. O pós-venda aparece em Retornar hoje na data abaixo.'], posvenda: ['⭐ Pós-venda', 'Como foi? Gostou, quer repetir, indicou alguém…'] }[alvo];
+  const mais7 = () => { const x = new Date(); x.setDate(x.getDate() + 7); return x.toISOString().slice(0, 10); };
+  d.innerHTML = `<h2 style="margin-top:0">${T[0]}</h2><p class="lead">${esc(l.nome)} · ${T[1]}</p>
+  ${alvo === 'fechado' ? `<div class="row"><div><label>Valor do pedido (R$)</label><input id="xv" inputmode="decimal" value="${l.valor_pedido ? String(l.valor_pedido).replace('.', ',') : ''}"></div><div><label>Entrega prevista *</label><input id="xd" type="date" min="${hoje}" value="${l.entrega_prevista || ''}"></div></div><p class="lead" style="font-size:12px">A data que foi passada ao cliente.</p>` : ''}
+  ${alvo === 'entregue' ? `<label>Ligar para o pós-venda em</label><input id="xd" type="date" min="${hoje}" value="${mais7()}">` : ''}
+  <label>${alvo === 'perdido' ? 'Motivo (preço, prazo, já tem fornecedor…)' : 'Anotação (opcional)'}</label><textarea id="xn" style="min-height:70px"></textarea>
+  <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Confirmar</button></div>`;
+  d.showModal(); $('#cx').onclick = () => d.close();
+  $('#sv').onclick = async () => {
+    const nota = $('#xn').value.trim(), junta = t => t ? [l.notas, `${dataBR(hoje)} · ${t}`].filter(Boolean).join('\n') : l.notas;
+    let up;
+    if (alvo === 'fechado') {
+      if (!$('#xd').value) return toast('Informe a entrega prevista');
+      const v = $('#xv').value.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
+      up = { status: 'fechado', entrega_prevista: $('#xd').value, valor_pedido: v ? Number(v) : l.valor_pedido, proximo_contato: null, notas: junta(nota && 'Fechou: ' + nota) };
+    } else if (alvo === 'perdido') up = { status: 'perdido', proximo_contato: null, notas: junta('Perdido' + (nota ? ': ' + nota : '')) };
+    else if (alvo === 'entregue') up = { status: 'entregue', entregue_em: new Date().toISOString(), pos_venda_em: $('#xd').value || mais7(), notas: junta(nota && 'Entrega: ' + nota) };
+    else up = { pos_venda_ok: new Date().toISOString(), pos_venda_nota: nota || null };
+    try { ck(await sb.from('hz_leads').update(up).eq('id', l.id)); d.close(); toast('Atualizado'); crmFiltro = alvo === 'posvenda' ? 'entregue' : alvo; telaCRM(); } catch (e) { toast(e.message); }
   };
 }
 

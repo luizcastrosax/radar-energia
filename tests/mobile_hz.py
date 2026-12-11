@@ -321,7 +321,9 @@ def main():
         assert LEADS[-1]["licitacao_id"] == LIC[0]["id"] and LEADS[-1]["valor_pedido"] == 845000.5, LEADS[-1]
         assert LIC_UPD and LIC_UPD[0]["status"] == "participando", LIC_UPD
         # 4. CRM
-        aba(pg, "crm"); pg.wait_for_selector("text=Meu CRM"); pg.wait_for_selector("#lista .card")
+        aba(pg, "crm"); pg.wait_for_selector("text=Meu CRM"); pg.wait_for_selector("#crmTabs [data-f=novo]:not(.alt)")   # abre em "Novo"
+        assert pg.locator("#crmTabs button").first.get_attribute("data-f") == "novo"
+        pg.click("#crmTabs [data-f=ativos]"); pg.wait_for_selector("#lista .card")
         pg.screenshot(path=f"{SHOTS}/06_crm.png", full_page=True)
         pg.locator("#lista .card").first.locator("button[data-a=ed]").click()
         pg.select_option("#es", "orcamento"); pg.select_option("#epr", "Dry fit / esportiva"); pg.fill("#eq", "1.200"); pg.fill("#ev", "21.600,00"); pg.click("#sv"); pg.wait_for_timeout(400)
@@ -425,6 +427,19 @@ def main():
         pg.wait_for_selector("#cvmsgs >> text=Pode seguir"); pg.wait_for_selector("text=Enviar arte aprovada ao WhatsApp")
         pg.wait_for_timeout(300); assert not [x for x in MSGS if x["autor"] == "cliente" and not x["lida_vendedor"]], "não marcou como lida"
         pg.screenshot(path=f"{SHOTS}/29_chat_vendedor.png", full_page=True)
+        # 7c. etapas do CRM: Fechou (entrega prevista) → Entregue (pós-venda em 7 dias) → Pós-venda feito
+        aba(pg, "crm"); pg.click("#crmTabs [data-f=ativos]"); cf = lambda: pg.locator(".card", has_text="Corrida Solidária do Farol")
+        cf().locator("button[data-a=fechou]").click(); pg.wait_for_selector("#dlg[open] >> text=Pedido fechado")
+        pg.click("#sv"); pg.wait_for_timeout(200); assert pg.locator("#dlg[open]").count() == 1, "fechou sem entrega prevista"
+        pg.fill("#xd", "2027-01-20"); pg.fill("#xn", "50% de entrada pago"); pg.click("#sv"); pg.wait_for_selector("#crmTabs [data-f=fechado]:not(.alt)")
+        lc = next(x for x in LEADS if x.get("nome") == "Corrida Solidária do Farol")
+        assert lc["status"] == "fechado" and lc["entrega_prevista"] == "2027-01-20" and "Fechou: 50% de entrada" in lc["notas"], lc
+        pg.wait_for_selector("text=Entrega prevista: 20/01/2027"); pg.screenshot(path=f"{SHOTS}/33_crm_fechado.png", full_page=True)
+        cf().locator("button[data-a=entregue]").click(); pg.click("#sv"); pg.wait_for_selector("#crmTabs [data-f=entregue]:not(.alt)")
+        assert lc["status"] == "entregue" and lc["pos_venda_em"] and lc["entregue_em"], lc
+        cf().locator("button[data-a=posvenda]").click(); pg.fill("#xn", "Amou, vai repetir na corrida de junho"); pg.click("#sv"); pg.wait_for_selector("text=Pós-venda feito em")
+        assert lc["pos_venda_ok"] and "junho" in lc["pos_venda_nota"], lc
+        pg.click("#crmTabs [data-f=ativos]")
         # 8. guia e custos
         aba(pg, "guia"); pg.wait_for_selector("text=Guia de licitações")
         pg.click("summary:has-text('Formar o preço')"); pg.wait_for_selector("#c_min"); pg.wait_for_timeout(200)
