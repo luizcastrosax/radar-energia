@@ -79,7 +79,7 @@ Engenharia reversa do que performa no nicho e roteiros novos no mesmo padrão (`
 
 ---
 
-# Kyorugi Lab · Taekwondo (pasta `taekwondo/`)
+# Blackbelt The Mayors · Taekwondo (pasta `taekwondo/`)
 
 Estudo de adversários e análise de lutas. Mesmo repositório e mesmo projeto Supabase (limite de 2 projetos gratuitos), com tabelas `tk_*`, equipe e regras próprias. Publicado em `/radar-energia/taekwondo/`.
 

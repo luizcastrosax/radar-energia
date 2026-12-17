@@ -1,4 +1,4 @@
-// Kyorugi Lab · cadastro do professor pelo link de convite, sem e-mail de confirmação.
+// Blackbelt The Mayors · cadastro do professor pelo link de convite, sem e-mail de confirmação.
 // Sem convite válido, nada é criado. Conta que já existe nunca é alterada: a pessoa entra com a senha que tem.
 // POST { convite, email, senha, nome } -> { ok } | { ok:false, erro, ja_tem_conta? }
 import { createClient } from "npm:@supabase/supabase-js@2";

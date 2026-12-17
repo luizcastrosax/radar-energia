@@ -1,4 +1,4 @@
--- Kyorugi Lab · estudo de adversários e análise de lutas (tabelas tk_*, isoladas por prefixo e regras próprias)
+-- Blackbelt The Mayors · estudo de adversários e análise de lutas (tabelas tk_*, isoladas por prefixo e regras próprias)
 -- Mora no projeto do Radar Energia porque o plano gratuito só permite 2 projetos ativos.
 -- Pode rodar de novo: só acrescenta o que falta.
 

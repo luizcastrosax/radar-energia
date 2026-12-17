@@ -6,7 +6,7 @@ import { telaAnalise } from './analise.js';
 import { telaDuelo } from './confronto.js';
 import { telaRelatorio } from './relatorio.js';
 import { portal } from './portal.js';
-const par = new URLSearchParams(location.search), marca = '<div class="marca"><img src="icone.svg" alt="">Kyorugi Lab</div>';
+const par = new URLSearchParams(location.search), marca = '<div class="marca"><img src="icone.svg" alt=""><span>Blackbelt <span class="nq">The Mayors</span></span></div>';
 const ABAS = [['', 'Início', 'casa'], ['adversarios', 'Adversários', 'alvo'], ['atletas', 'Atletas', 'gente'], ['lutas', 'Lutas', 'video'], ['ajustes', 'Ajustes', 'engr']];
 let sair = null, vez = 0;
 
@@ -39,7 +39,7 @@ async function ajustes() {
   $('#sai').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); eu.perfil = null; $('nav.base')?.remove(); location.hash = ''; entrada(); };
   if (!adm) return;
   ligarForm($('form', app), async d => { const a = Math.round(+d.min * 60), b = Math.round(+d.max * 60); if (!(a >= 0 && b > a)) throw new Error('O máximo precisa ser maior que o mínimo.'); await q(sb.from('tk_config').update({ min_seg: a, max_seg: b }).eq('id', 1)); aviso('Duração salva'); });
-  $('#cv').onclick = async e => { e.target.disabled = true; try { const c = await q(sb.from('tk_convites').insert({ criado_por: eu.perfil.id }).select().single()); await compartilhar('Convite', 'Você foi convidado para a equipe técnica no Kyorugi Lab. O convite vale por 7 dias e serve para uma pessoa:', linkConvite(c.codigo)); } catch (x) { aviso(x.message); } e.target.disabled = false; };
+  $('#cv').onclick = async e => { e.target.disabled = true; try { const c = await q(sb.from('tk_convites').insert({ criado_por: eu.perfil.id }).select().single()); await compartilhar('Convite', 'Você foi convidado para a equipe técnica no Blackbelt The Mayors. O convite vale por 7 dias e serve para uma pessoa:', linkConvite(c.codigo)); } catch (x) { aviso(x.message); } e.target.disabled = false; };
   $$('[data-p]').forEach(s => { let antes = s.value; s.onchange = async () => { try { await q(sb.from('tk_perfis').update({ papel: s.value }).eq('id', s.dataset.p)); antes = s.value; aviso('Acesso atualizado'); } catch (x) { s.value = antes; aviso(x.message); } }; });
 }
 

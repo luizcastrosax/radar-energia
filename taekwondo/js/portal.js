@@ -10,7 +10,7 @@ export async function portal(token) {
   inicio();
 
   function autorizar() {
-    app.innerHTML = `<div class="entrada pilha"><div class="marca"><img src="icone.svg" alt="">Kyorugi Lab</div><h2>Olá, ${esc(a.nome.split(' ')[0])}</h2><p>Antes da primeira luta, precisamos da autorização para usar os seus vídeos.</p>
+    app.innerHTML = `<div class="entrada pilha"><div class="marca"><img src="icone.svg" alt=""><span>Blackbelt <span class="nq">The Mayors</span></span></div><h2>Olá, ${esc(a.nome.split(' ')[0])}</h2><p>Antes da primeira luta, precisamos da autorização para usar os seus vídeos.</p>
       <div class="placa pilha"><p>Os vídeos, a foto e as anotações servem só para a análise técnica feita pela comissão da sua equipe.</p><p>Eles não são publicados nem repassados. Você pode pedir a exclusão ao professor quando quiser.</p><p>O vídeo é enviado por link: quem tiver o link do vídeo também consegue abrir.</p></div>
       <form novalidate><fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600">Quem está autorizando?</legend><label class="marcar"><input type="radio" name="quem" value="eu"><span>Sou o atleta e tenho 18 anos ou mais</span></label><label class="marcar"><input type="radio" name="quem" value="resp"><span>Sou responsável por um atleta menor de 18 anos</span></label></fieldset>
       <div id="rs" hidden>${campo('Nome completo do responsável', 'responsavel', '', { max: 120 })}${campo('Parentesco', 'parentesco', '', { ph: 'Mãe, pai, tutor', max: 40 })}</div><p class="erro" role="alert" hidden></p><button class="bt pri cheio" style="margin-top:20px">Autorizar e continuar</button></form></div>`;
