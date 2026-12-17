@@ -1,8 +1,8 @@
 // Adversários e atletas: lista numerada por categoria, perfil, ficha técnica e histórico.
-import { sb, q, $, $$, app, esc, ic, foto, topo, vazio, campo, opcoes, formulario, confirmar, aviso, folha, fechar, tituloFolha, reduzirFoto, linkAtleta, compartilhar, zap, selo, dataBR, eu } from './nucleo.js';
-import { CLASSES, pesos, FICHA } from './catalogo.js';
-import { marcasDe, resumo, boneco, linhasTec } from './estatistica.js';
-import { novaLuta } from './lutas.js';
+import { sb, q, $, $$, app, esc, ic, foto, topo, vazio, campo, opcoes, formulario, confirmar, aviso, folha, fechar, tituloFolha, reduzirFoto, linkAtleta, compartilhar, zap, selo, dataBR, eu } from './nucleo.js?v=202612170132';
+import { CLASSES, pesos, FICHA } from './catalogo.js?v=202612170132';
+import { marcasDe, resumo, boneco, linhasTec } from './estatistica.js?v=202612170132';
+import { novaLuta } from './lutas.js?v=202612170132';
 
 const guarda = t => 'tk-filtro-' + t;
 const lerFiltro = t => { try { return JSON.parse(localStorage.getItem(guarda(t))) || {}; } catch { return {}; } };

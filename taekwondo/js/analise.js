@@ -1,9 +1,9 @@
 // Análise de vídeo: toca no golpe, o lance entra na linha do tempo, depois diz se funcionou.
-import { sb, q, $, $$, app, esc, ic, mmss, lerTempo, campo, formulario, fechar, aviso, confirmar, opcoes, eu, dataBR } from './nucleo.js';
-import { SITUACOES, SIT, PAINEL } from './catalogo.js';
-import { abrirVideo, guardarLocal, rotuloFonte } from './video.js';
-import { pontos, outro, resumo, linhasTec } from './estatistica.js';
-import { novaLuta } from './lutas.js';
+import { sb, q, $, $$, app, esc, ic, mmss, lerTempo, campo, formulario, fechar, aviso, confirmar, opcoes, eu, dataBR } from './nucleo.js?v=202612170132';
+import { SITUACOES, SIT, PAINEL } from './catalogo.js?v=202612170132';
+import { abrirVideo, guardarLocal, rotuloFonte } from './video.js?v=202612170132';
+import { pontos, outro, resumo, linhasTec } from './estatistica.js?v=202612170132';
+import { novaLuta } from './lutas.js?v=202612170132';
 const RECUO = 1.5;   // o dedo chega depois do golpe: o lance é gravado um pouco antes
 
 export async function telaAnalise(id, aoSair) {
