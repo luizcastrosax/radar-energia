@@ -76,3 +76,15 @@ Engenharia reversa do que performa no nicho e roteiros novos no mesmo padrão (`
 - **Turno da madrugada**: tarefa agendada no Claude (todo dia 03:18, Maceió) lê o perfil ativo, varre a Biblioteca de Anúncios da Meta e a web, grava moldes (`hz_espiao_moldes`), roteiros (`hz_espiao_roteiros`) e o registro da rodada (`hz_espiao_rodadas`).
 - **No app**: Moldes (gerar roteiro, salvar, descartar), Roteiros (status rascunho → publicado, copiar/enviar, resultado), Analisar (a equipe descreve uma referência e a IA faz o molde, função `espiao-hz`, mesma chave da Secretária).
 - Módulo `espiao` na liberação de acessos; sempre dentro do "Mais" (`NAV_SO_MAIS`). Teste: `python tests/mobile_espiao.py`.
+
+---
+
+# Kyorugi Lab · Taekwondo (pasta `taekwondo/`)
+
+Estudo de adversários e análise de lutas. Mesmo repositório e mesmo projeto Supabase (limite de 2 projetos gratuitos), com tabelas `tk_*`, equipe e regras próprias. Publicado em `/radar-energia/taekwondo/`.
+
+- **Adversários e atletas** por sexo, classe e categoria, com ficha técnica, histórico por ano e plano de luta (`js/lutadores.js`, `js/confronto.js`).
+- **Análise de vídeo** (`js/analise.js`, `js/video.js`): marcação de lances, linha do tempo e estatística. Origens: YouTube, Google Drive e arquivo do aparelho (não é enviado). Golpes, pontos e exercícios ficam em `js/catalogo.js` (pontuação WT 2026).
+- **Link do atleta** (`?atleta=CODIGO`, `js/portal.js`): autorização de imagem, envio da luta e relatório.
+- **Acesso**: o dono entra com a conta dele; professor entra por convite (`?convite=`, função `tk-cadastro`).
+- **Banco**: `supabase/taekwondo.sql` (pode rodar de novo).
