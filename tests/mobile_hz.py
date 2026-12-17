@@ -15,6 +15,7 @@ EMP = [
 LIC = [{"id": "12345678000190-1-000010/2026", "uf": "AL", "municipio": "Arapiraca", "orgao": "MUNICIPIO DE ARAPIRACA", "cnpj_orgao": "12345678000190", "unidade": "Secretaria de Educação", "objeto": "Registro de preços para aquisição de fardamento escolar (camisas de malha PV) para alunos da rede municipal", "modalidade": "Pregão - Eletrônico", "situacao": "Divulgada no PNCP", "valor_estimado": 845000.5, "abertura": "2026-12-01T08:00:00-03:00", "encerramento": "2026-12-12T09:00:00-03:00", "publicada": "2026-12-01T10:00:00-03:00", "link_origem": "https://www.gov.br/compras", "link_pncp": "https://pncp.gov.br/app/editais/12345678000190/2026/10", "termos": ["camisa", "fardamento"], "status": "nova", "notas": None, "visto_em": "2026-12-10T10:00:00Z"}]
 LEADS, PEDS, CHAMADAS, LIC_UPD, GRADE = [], [], [], [], []
 AUDIOS = []
+OPS_FAB = []
 CONFIG = [{"chave": "telefone", "valor": "(82) 99625-4745"}, {"chave": "email", "valor": "lojashorizontal@outlook.com"}, {"chave": "instagram", "valor": "@horizontalmodapraia"},
           {"chave": "cidade", "valor": "Maceió/AL"}, {"chave": "validade_dias", "valor": "7"}, {"chave": "entrada_pct", "valor": "50"},
           {"chave": "condicoes", "valor": "Será dado início à fabricação após o envio das artes com os tamanhos.\nNão nos responsabilizamos por eventuais erros na arte após a aprovação do cliente."},
@@ -218,6 +219,9 @@ def supabase(route, req):
     if tab == "hz_ia_uso": return resp(route, [])
     if tab == "hz_config":
         return resp(route, CONFIG if m == "GET" else None, 200 if m == "GET" else 201)
+    if tab == "hz_ops":   # andamento na fábrica (o banco cria a OP quando o pedido fecha; aqui é simulado no teste)
+        ids = q.get("lead_id", ["in.()"])[0][4:-1].split(",")
+        return resp(route, [o for o in OPS_FAB if str(o["lead_id"]) in ids])
     if tab in ("hz_importacoes", "optout"):
         return resp(route, [] if m == "GET" else None, 200 if m == "GET" else 201)
     if p.startswith("/storage/v1/object/sign/hz-artes"):
@@ -484,7 +488,11 @@ def main():
         pg.fill("#xd", "2027-01-20"); pg.fill("#xn", "50% de entrada pago"); pg.click("#sv"); pg.wait_for_selector("#crmTabs [data-f=fechado]:not(.alt)")
         lc = next(x for x in LEADS if x.get("nome") == "Corrida Solidária do Farol")
         assert lc["status"] == "fechado" and lc["entrega_prevista"] == "2027-01-20" and "Fechou: 50% de entrada" in lc["notas"], lc
-        pg.wait_for_selector("text=Entrega prevista: 20/01/2027"); pg.screenshot(path=f"{SHOTS}/33_crm_fechado.png", full_page=True)
+        pg.wait_for_selector("text=Entrega prevista: 20/01/2027")
+        OPS_FAB.append({"lead_id": lc["id"], "numero": "OP-2026-0001", "etapa": "costura", "local": "Facção da Rita"})
+        aba(pg, "buscar"); aba(pg, "crm"); pg.click("#crmTabs [data-f=fechado]"); pg.wait_for_selector("text=Fábrica: 🧵 Costura")
+        assert "Facção da Rita" in cf().inner_text() and "OP-2026-0001" in cf().inner_text()
+        pg.screenshot(path=f"{SHOTS}/33_crm_fechado.png", full_page=True)
         cf().locator("button[data-a=entregue]").click(); pg.click("#sv"); pg.wait_for_selector("#crmTabs [data-f=entregue]:not(.alt)")
         assert lc["status"] == "entregue" and lc["pos_venda_em"] and lc["entregue_em"], lc
         cf().locator("button[data-a=posvenda]").click(); pg.fill("#xn", "Amou, vai repetir na corrida de junho"); pg.click("#sv"); pg.wait_for_selector("text=Pós-venda feito em")
