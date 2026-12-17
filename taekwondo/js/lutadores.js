@@ -1,8 +1,8 @@
 // Adversários e atletas: lista numerada por categoria, perfil, ficha técnica e histórico.
-import { sb, q, $, $$, app, esc, ic, foto, topo, vazio, campo, opcoes, formulario, confirmar, aviso, folha, fechar, tituloFolha, reduzirFoto, linkAtleta, compartilhar, zap, selo, dataBR, eu } from './nucleo.js?v=202612170148';
-import { CLASSES, pesos, FICHA } from './catalogo.js?v=202612170148';
-import { marcasDe, resumo, boneco, linhasTec } from './estatistica.js?v=202612170148';
-import { novaLuta } from './lutas.js?v=202612170148';
+import { sb, q, $, $$, app, esc, ic, foto, topo, vazio, campo, opcoes, formulario, confirmar, aviso, folha, fechar, tituloFolha, reduzirFoto, linkAtleta, compartilhar, zap, selo, dataBR, eu } from './nucleo.js?v=202612170200';
+import { CLASSES, pesos, FICHA } from './catalogo.js?v=202612170200';
+import { marcasDe, resumo, boneco, linhasTec } from './estatistica.js?v=202612170200';
+import { novaLuta } from './lutas.js?v=202612170200';
 
 const guarda = t => 'tk-filtro-' + t;
 const lerFiltro = t => { try { return JSON.parse(localStorage.getItem(guarda(t))) || {}; } catch { return {}; } };
@@ -22,8 +22,9 @@ export async function telaLista(tipo) {
     $$('#cls button').forEach(b => b.onclick = () => troca('classe', b.dataset.c));
     $$('.filtros select').forEach(s => s.onchange = () => troca(s.dataset.k, s.value));
     const ls = todos.filter(l => l.sexo === f.sexo && l.classe === f.classe && (f.categoria === 'todas' || l.categoria === f.categoria));
-    $('#res').innerHTML = ls.length ? `<ol class="lista">${ls.map((l, i) => `<li><a class="item" href="#/l/${l.id}"><span class="ord">${String(l.ordem ?? i + 1).padStart(2, '0')}</span>${foto(l)}<span class="cresce"><b>${esc(l.nome)}</b><span class="fraco peq">${esc([l.equipe, l.uf].filter(Boolean).join(', ') || 'Sem equipe')}${f.categoria === 'todas' ? `, ${esc(l.categoria)}` : ''}</span></span></a></li>`).join('')}</ol>`
+    $('#res').innerHTML = ls.length ? `<ol class="lista">${ls.map((l, i) => `<li class="linha"><a class="item cresce" href="#/l/${l.id}"><span class="ord">${String(l.ordem ?? i + 1).padStart(2, '0')}</span>${foto(l)}<span class="cresce"><b>${esc(l.nome)}</b><span class="fraco peq">${esc([l.equipe, l.uf].filter(Boolean).join(', ') || 'Sem equipe')}${f.categoria === 'todas' ? `, ${esc(l.categoria)}` : ''}</span></span></a>${adv ? '' : `<button class="bt azul" data-lk="${l.id}" aria-label="Enviar link de ${esc(l.nome)}">Enviar link</button>`}</li>`).join('')}</ol>`
       : vazio(adv ? 'Nenhum adversário nesta categoria' : 'Nenhum atleta nesta categoria', adv ? 'Cadastre quem seus atletas podem enfrentar.' : 'Cadastre o atleta para gerar o link dele.');
+    $$('[data-lk]').forEach(b => b.onclick = async () => { b.disabled = true; try { abrirLink(await q(sb.from('tk_lutadores').select('*').eq('id', b.dataset.lk).single())); } catch (x) { aviso(x.message); } b.disabled = false; });
   };
   pinta(); $('#novo').onclick = () => editar({ tipo, sexo: f.sexo, classe: f.classe, categoria: f.categoria === 'todas' ? '' : f.categoria });
 }
@@ -37,12 +38,12 @@ export function editar(l, depois) {
     <label class="campo"><span>Categoria</span><select name="categoria"></select></label>
     <label class="campo" id="outra" hidden><span>Qual categoria?</span><input name="outra" maxlength="20" placeholder="-58kg"></label>
     <div class="duas">${campo('Estado', 'uf', l.uf, { max: 30, ph: 'AL' })}${campo('Posição na lista', 'ordem', l.ordem, { tipo: 'number', attr: 'min="1" max="999" inputmode="numeric"', ph: '1' })}</div>
-    ${campo('Base', 'base', l.base || '', { ops: [['', 'Não informada'], 'Direita atrás', 'Esquerda atrás', 'Troca de base'] })}`, l.id ? 'Salvar' : 'Cadastrar', async d => {
+    ${campo('Base', 'base', l.base || '', { ops: [['', 'Não informada'], 'Direita atrás', 'Esquerda atrás', 'Troca de base'] })}`, l.id ? 'Salvar' : adv ? 'Cadastrar' : 'Cadastrar e gerar link', async d => {
     const cat = d.categoria === '*' ? d.outra.trim() : d.categoria; if (!cat) throw new Error('Informe a categoria.');
     const r = { tipo: l.tipo, nome: d.nome.trim(), equipe: d.equipe.trim() || null, foto: nova, sexo: d.sexo, classe: d.classe, categoria: cat, uf: d.uf.trim() || null, ordem: d.ordem ? +d.ordem : null, base: d.base || null };
     const s = l.id ? await q(sb.from('tk_lutadores').update(r).eq('id', l.id).select().single()) : await q(sb.from('tk_lutadores').insert({ ...r, criado_por: eu.perfil.id }).select().single());
     fechar(); aviso(l.id ? 'Cadastro salvo' : `${s.nome} cadastrado`);
-    if (depois) depois(s); else if (l.id) window.dispatchEvent(new Event('hashchange')); else location.hash = '#/l/' + s.id;
+    if (depois) depois(s); else if (l.id) window.dispatchEvent(new Event('hashchange')); else { location.hash = '#/l/' + s.id; if (s.tipo === 'meu') window.addEventListener('tk-tela', () => abrirLink(s), { once: true }); }
   });
   const cat = form.elements.categoria, enche = v => { const ps = pesos(form.elements.sexo.value, form.elements.classe.value); if (v && v !== '*' && !ps.includes(v)) ps.push(v); cat.innerHTML = opcoes([...ps, ['*', 'Outra']], v || ps[0]); $('#outra', form).hidden = cat.value !== '*'; };
   enche(l.categoria); form.elements.sexo.onchange = form.elements.classe.onchange = () => enche(cat.value); cat.onchange = () => { $('#outra', form).hidden = cat.value !== '*'; };
