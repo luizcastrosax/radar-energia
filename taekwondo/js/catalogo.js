@@ -1,11 +1,12 @@
 // Vocabulário do Taekwondo: categorias, golpes e exercícios. Ajustes de regra ficam só aqui.
-export const CLASSES = ['Cadete', 'Juvenil', 'Adulto', 'Master'];
+export const CLASSES = ['Cadete', 'Juvenil', 'Sub 21', 'Adulto', 'Master'];
 const K = (a, m) => [...a.map(x => `-${x}kg`), `+${m}kg`];
 export const PESOS = {
   M: { Cadete: K([33, 37, 41, 45, 49, 53, 57, 61, 65], 65), Juvenil: K([45, 48, 51, 55, 59, 63, 68, 73, 78], 78), Adulto: K([54, 58, 63, 68, 74, 80, 87], 87) },
   F: { Cadete: K([29, 33, 37, 41, 44, 47, 51, 55, 59], 59), Juvenil: K([42, 44, 46, 49, 52, 55, 59, 63, 68], 68), Adulto: K([46, 49, 53, 57, 62, 67, 73], 73) }
 };
-PESOS.M.Master = PESOS.M.Adulto; PESOS.F.Master = PESOS.F.Adulto;
+// Sub 21 e Master usam a tabela de pesos do Adulto
+for (const x of ['M', 'F']) PESOS[x]['Sub 21'] = PESOS[x].Master = PESOS[x].Adulto;
 export const pesos = (s, c) => PESOS[s]?.[c] || PESOS.M.Adulto;
 
 export const SITUACOES = [['ataque', 'Ataque'], ['contra', 'Contra-ataque'], ['antecipa', 'Antecipação'], ['induz', 'Indução'], ['defesa', 'Defesa'], ['falta', 'Falta']];

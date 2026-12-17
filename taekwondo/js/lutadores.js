@@ -1,8 +1,8 @@
 // Adversários e atletas: lista numerada por categoria, perfil, ficha técnica e histórico.
-import { sb, q, $, $$, app, esc, ic, foto, topo, vazio, campo, opcoes, formulario, confirmar, aviso, folha, fechar, tituloFolha, reduzirFoto, linkAtleta, compartilhar, zap, selo, dataBR, eu } from './nucleo.js?v=202612170132';
-import { CLASSES, pesos, FICHA } from './catalogo.js?v=202612170132';
-import { marcasDe, resumo, boneco, linhasTec } from './estatistica.js?v=202612170132';
-import { novaLuta } from './lutas.js?v=202612170132';
+import { sb, q, $, $$, app, esc, ic, foto, topo, vazio, campo, opcoes, formulario, confirmar, aviso, folha, fechar, tituloFolha, reduzirFoto, linkAtleta, compartilhar, zap, selo, dataBR, eu } from './nucleo.js?v=202612170148';
+import { CLASSES, pesos, FICHA } from './catalogo.js?v=202612170148';
+import { marcasDe, resumo, boneco, linhasTec } from './estatistica.js?v=202612170148';
+import { novaLuta } from './lutas.js?v=202612170148';
 
 const guarda = t => 'tk-filtro-' + t;
 const lerFiltro = t => { try { return JSON.parse(localStorage.getItem(guarda(t))) || {}; } catch { return {}; } };
@@ -11,13 +11,16 @@ const CAMPOS = 'id,tipo,nome,equipe,foto,sexo,classe,categoria,ordem,uf';
 export async function telaLista(tipo) {
   const adv = tipo === 'adversario', todos = await q(sb.from('tk_lutadores').select(CAMPOS).eq('tipo', tipo).order('ordem', { nullsFirst: false }).order('nome'));
   const f = { sexo: 'M', classe: 'Adulto', categoria: '-58kg', ...lerFiltro(tipo) };
-  app.innerHTML = topo(adv ? 'Adversários' : 'Meus atletas', '', `<button class="bt pri" id="novo">${ic('mais').replace('class="i"', 'class="i" width="18"')}Cadastrar</button>`) + '<div class="filtros"></div><div id="res"></div>';
+  app.innerHTML = topo(adv ? 'Adversários' : 'Meus atletas', '', `<button class="bt pri" id="novo">${ic('mais').replace('class="i"', 'class="i" width="18"')}Cadastrar</button>`) + '<div class="seg" id="cls" aria-label="Classe"></div><div class="filtros"></div><div id="res"></div>';
   const pinta = () => {
     const ps = [...new Set([...pesos(f.sexo, f.classe), ...todos.filter(l => l.sexo === f.sexo && l.classe === f.classe).map(l => l.categoria)])];
     if (f.categoria !== 'todas' && !ps.includes(f.categoria)) f.categoria = 'todas';
     const n = c => todos.filter(l => l.sexo === f.sexo && l.classe === f.classe && (c === 'todas' || l.categoria === c)).length;
-    $('.filtros').innerHTML = [['sexo', 'Sexo', [['M', 'Masculino'], ['F', 'Feminino']]], ['classe', 'Classe', CLASSES], ['categoria', 'Categoria', [['todas', `Todas (${n('todas')})`], ...ps.map(p => [p, n(p) ? `${p} (${n(p)})` : p])]]].map(([k, r, o]) => `<label class="filtro"><span>${r}</span><select data-k="${k}">${opcoes(o, f[k])}</select></label>`).join('');
-    $$('.filtros select').forEach(s => s.onchange = () => { f[s.dataset.k] = s.value; try { localStorage.setItem(guarda(tipo), JSON.stringify(f)); } catch {} pinta(); });
+    $('.filtros').innerHTML = [['sexo', 'Sexo', [['M', 'Masculino'], ['F', 'Feminino']]], ['categoria', 'Categoria', [['todas', `Todas (${n('todas')})`], ...ps.map(p => [p, n(p) ? `${p} (${n(p)})` : p])]]].map(([k, r, o]) => `<label class="filtro"><span>${r}</span><select data-k="${k}">${opcoes(o, f[k])}</select></label>`).join('');
+    $('#cls').innerHTML = CLASSES.map(c => { const t = todos.filter(l => l.sexo === f.sexo && l.classe === c).length; return `<button data-c="${c}" aria-pressed="${c === f.classe}">${c}${t ? ` (${t})` : ''}</button>`; }).join('');
+    const troca = (k, v) => { f[k] = v; try { localStorage.setItem(guarda(tipo), JSON.stringify(f)); } catch {} pinta(); };
+    $$('#cls button').forEach(b => b.onclick = () => troca('classe', b.dataset.c));
+    $$('.filtros select').forEach(s => s.onchange = () => troca(s.dataset.k, s.value));
     const ls = todos.filter(l => l.sexo === f.sexo && l.classe === f.classe && (f.categoria === 'todas' || l.categoria === f.categoria));
     $('#res').innerHTML = ls.length ? `<ol class="lista">${ls.map((l, i) => `<li><a class="item" href="#/l/${l.id}"><span class="ord">${String(l.ordem ?? i + 1).padStart(2, '0')}</span>${foto(l)}<span class="cresce"><b>${esc(l.nome)}</b><span class="fraco peq">${esc([l.equipe, l.uf].filter(Boolean).join(', ') || 'Sem equipe')}${f.categoria === 'todas' ? `, ${esc(l.categoria)}` : ''}</span></span></a></li>`).join('')}</ol>`
       : vazio(adv ? 'Nenhum adversário nesta categoria' : 'Nenhum atleta nesta categoria', adv ? 'Cadastre quem seus atletas podem enfrentar.' : 'Cadastre o atleta para gerar o link dele.');

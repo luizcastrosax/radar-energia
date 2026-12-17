@@ -1,11 +1,11 @@
 // Entrada, navegação, início e ajustes.
-import { sb, q, eu, $, $$, app, esc, ic, topo, vazio, campo, ligarForm, formulario, fechar, aviso, linkConvite, compartilhar, foto, opcoes } from './nucleo.js?v=202612170132';
-import { telaLista, telaPerfil } from './lutadores.js?v=202612170132';
-import { telaLutas, itemLuta, novaLuta } from './lutas.js?v=202612170132';
-import { telaAnalise } from './analise.js?v=202612170132';
-import { telaDuelo } from './confronto.js?v=202612170132';
-import { telaRelatorio } from './relatorio.js?v=202612170132';
-import { portal } from './portal.js?v=202612170132';
+import { sb, q, eu, $, $$, app, esc, ic, topo, vazio, campo, ligarForm, formulario, fechar, aviso, linkConvite, compartilhar, foto, opcoes } from './nucleo.js?v=202612170148';
+import { telaLista, telaPerfil } from './lutadores.js?v=202612170148';
+import { telaLutas, itemLuta, novaLuta } from './lutas.js?v=202612170148';
+import { telaAnalise } from './analise.js?v=202612170148';
+import { telaDuelo } from './confronto.js?v=202612170148';
+import { telaRelatorio } from './relatorio.js?v=202612170148';
+import { portal } from './portal.js?v=202612170148';
 const par = new URLSearchParams(location.search), marca = '<div class="marca"><img src="icone.svg" alt=""><span>BlackBelt <span class="nq">The mayors</span></span></div>';
 const ABAS = [['', 'Início', 'casa'], ['adversarios', 'Adversários', 'alvo'], ['atletas', 'Atletas', 'gente'], ['lutas', 'Lutas', 'video'], ['ajustes', 'Ajustes', 'engr']];
 let sair = null, vez = 0;

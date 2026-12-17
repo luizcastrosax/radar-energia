@@ -134,3 +134,4 @@ textarea{min-height:86px;resize:vertical;display:block}
 .entrada{max-width:420px;margin:7vh auto 0}.entrada .marca{font-size:34px;margin-bottom:10px}.entrada .marca img{width:52px;height:52px}
 @media(min-width:700px){.golpes{grid-template-columns:repeat(4,1fr)}}
 .nq{white-space:nowrap}
+#cls{gap:5px}#cls button{flex:1 0 auto;padding:0 10px}

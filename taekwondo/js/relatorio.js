@@ -1,7 +1,7 @@
 // Relatório do atleta: lances escolhidos, ajustes e exercícios.
-import { sb, q, $, $$, app, esc, ic, topo, campo, aviso, mmss, zap, linkAtleta, ligarForm, folha, fechar, tituloFolha } from './nucleo.js?v=202612170132';
-import { SIT, EXERCICIOS } from './catalogo.js?v=202612170132';
-import { resumo } from './estatistica.js?v=202612170132';
+import { sb, q, $, $$, app, esc, ic, topo, campo, aviso, mmss, zap, linkAtleta, ligarForm, folha, fechar, tituloFolha } from './nucleo.js?v=202612170148';
+import { SIT, EXERCICIOS } from './catalogo.js?v=202612170148';
+import { resumo } from './estatistica.js?v=202612170148';
 export async function telaRelatorio(id) {
   const [luta, ms, rel] = await Promise.all([q(sb.from('tk_lutas').select('id,titulo,lutador:tk_lutadores!tk_lutas_lutador_id_fkey(id,nome,tipo,token)').eq('id', id).maybeSingle()), q(sb.from('tk_marcacoes').select('*').eq('luta_id', id).order('t')), q(sb.from('tk_relatorios').select('*').eq('luta_id', id).maybeSingle())]);
   if (!luta || luta.lutador.tipo !== 'meu') { app.innerHTML = topo('Relatório indisponível', '#/lutas') + '<p class="fraco">O relatório é feito para lutas dos seus atletas.</p>'; return; }

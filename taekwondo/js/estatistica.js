@@ -1,6 +1,6 @@
 // Números tirados das marcações. Nada é estimado: só conta o que o professor marcou.
-import { sb, q, esc } from './nucleo.js?v=202612170132';
-import { SIT } from './catalogo.js?v=202612170132';
+import { sb, q, esc } from './nucleo.js?v=202612170148';
+import { SIT } from './catalogo.js?v=202612170148';
 export const outro = l => l === 'foco' ? 'outro' : 'foco';
 export const pontos = (ms, lado) => ms.reduce((s, m) => s + (m.quem === lado && m.certo ? m.pontos : 0) + (m.situacao === 'falta' && m.quem !== lado ? 1 : 0), 0);
 export function resumo(ms) {   // ms já filtradas para um único lutador

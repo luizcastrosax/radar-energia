@@ -1,6 +1,6 @@
 // Link do atleta: autorização, envio da luta, relatório e evolução. Não usa senha.
-import { sb, q, $, $$, app, esc, foto, mmss, lerTempo, campo, ligarForm, formulario, fechar, aviso, dataBR, vazio, selo, confirmar } from './nucleo.js?v=202612170132';
-import { abrirVideo, lerLink } from './video.js?v=202612170132';
+import { sb, q, $, $$, app, esc, foto, mmss, lerTempo, campo, ligarForm, formulario, fechar, aviso, dataBR, vazio, selo, confirmar } from './nucleo.js?v=202612170148';
+import { abrirVideo, lerLink } from './video.js?v=202612170148';
 const min = s => String(+(s / 60).toFixed(1)).replace('.', ',');
 export async function portal(token) {
   const P = await q(sb.rpc('tk_portal', { p_token: token }));
