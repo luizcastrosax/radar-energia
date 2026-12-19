@@ -16,6 +16,7 @@ LIC = [{"id": "12345678000190-1-000010/2026", "uf": "AL", "municipio": "Arapirac
 LEADS, PEDS, CHAMADAS, LIC_UPD, GRADE = [], [], [], [], []
 AUDIOS = []
 OPS_FAB = []
+SOLS = []
 CONFIG = [{"chave": "telefone", "valor": "(82) 99625-4745"}, {"chave": "email", "valor": "lojashorizontal@outlook.com"}, {"chave": "instagram", "valor": "@horizontalmodapraia"},
           {"chave": "cidade", "valor": "Maceió/AL"}, {"chave": "validade_dias", "valor": "7"}, {"chave": "entrada_pct", "valor": "50"},
           {"chave": "condicoes", "valor": "Será dado início à fabricação após o envio das artes com os tamanhos.\nNão nos responsabilizamos por eventuais erros na arte após a aprovação do cliente."},
@@ -89,6 +90,9 @@ def supabase(route, req):
             rows.append({"cnpj": "42345678000190", "razao_social": "ESCOLA PEQUENO PRINCIPE LTDA", "nome_fantasia": "COLEGIO PEQUENO PRINCIPE", "segmento": "Escolas e colégios", "porte": "ME", "municipio": "Maceio", "uf": "AL", "telefone1": "558232221111", "telefone2": "", "email": "", "potencial": 400,
                          "retornar_em": "2026-12-01", "nota": "Diretora pediu para ligar em dezembro", "created_at": "2026-11-20T12:00:00Z"})
             return resp(route, rows)
+        if fn == "hz_fab_solicitar":
+            a = json.loads(req.post_data); SOLS.append({"id": len(SOLS) + 1, "lead_id": a["p_lead"], "tipo": a["p_tipo"], "texto": a["p_texto"], "arte_path": a["p_arte_path"], "status": "aberta", "resposta": None, "criado_em": "2026-12-19T04:00:00Z"})
+            return resp(route, len(SOLS))
         if fn == "hz_pedido_criar":   # o pedido do formulário vira cliente no CRM + 1ª mensagem da conversa
             a = json.loads(req.post_data)["p"]; its = a["itens"]
             seg = {"Igreja": "Igrejas e ministérios", "Escola": "Escolas e colégios", "Evento ou corrida": "Corridas e eventos esportivos"}.get(a["tipo"])
@@ -219,8 +223,10 @@ def supabase(route, req):
     if tab == "hz_ia_uso": return resp(route, [])
     if tab == "hz_config":
         return resp(route, CONFIG if m == "GET" else None, 200 if m == "GET" else 201)
+    if tab == "hz_fab_solicitacoes": return resp(route, [x for x in SOLS if "lead_id" not in q or str(x["lead_id"]) == q["lead_id"][0][3:]])
     if tab == "hz_ops":   # andamento na fábrica (o banco cria a OP quando o pedido fecha; aqui é simulado no teste)
-        ids = q.get("lead_id", ["in.()"])[0][4:-1].split(",")
+        v = q.get("lead_id", ["in.()"])[0]
+        ids = v[4:-1].split(",") if v.startswith("in.") else [v[3:]]
         return resp(route, [o for o in OPS_FAB if str(o["lead_id"]) in ids])
     if tab in ("hz_importacoes", "optout"):
         return resp(route, [] if m == "GET" else None, 200 if m == "GET" else 201)
@@ -471,6 +477,11 @@ def main():
         pg.wait_for_selector("#cvmsgs >> text=Pode seguir"); pg.wait_for_selector("text=Enviar arte aprovada ao WhatsApp")
         pg.wait_for_timeout(300); assert not [x for x in MSGS if x["autor"] == "cliente" and not x["lida_vendedor"]], "não marcou como lida"
         pg.wait_for_selector("#cvmsgs >> text=Quero 800 camisas azul marinho")   # áudio do cliente transcrito
+        # pedir à fábrica: mockup com a arte da conversa
+        pg.click("#cvacts [data-c=fabrica]"); pg.wait_for_selector("#dlg[open] >> text=Pedir à fábrica")
+        pg.fill("#pft", "Mockup da dry fit azul marinho com a logo no peito"); pg.select_option("#pfa", index=1); pg.click("#pfok"); pg.wait_for_selector("text=Pedido enviado à fábrica")
+        s0 = SOLS[-1]; assert s0["tipo"] == "mockup" and s0["arte_path"] and "logo no peito" in s0["texto"], s0
+        pg.wait_for_selector("#cvfab >> text=aguardando a fábrica")
         pg.screenshot(path=f"{SHOTS}/29_chat_vendedor.png", full_page=True)
         # áudio da equipe e a conversa inteira em PDF
         pg.click("#cvf button[title='Gravar áudio']"); pg.wait_for_timeout(1300); pg.click(".gravando [data-g=ok]")
@@ -489,10 +500,14 @@ def main():
         lc = next(x for x in LEADS if x.get("nome") == "Corrida Solidária do Farol")
         assert lc["status"] == "fechado" and lc["entrega_prevista"] == "2027-01-20" and "Fechou: 50% de entrada" in lc["notas"], lc
         pg.wait_for_selector("text=Entrega prevista: 20/01/2027")
-        OPS_FAB.append({"lead_id": lc["id"], "numero": "OP-2026-0001", "etapa": "costura", "local": "Facção da Rita"})
+        OPS_FAB.append({"id": 1, "lead_id": lc["id"], "numero": "OP-2026-0001", "etapa": "costura", "local": "Facção da Rita"})
         aba(pg, "buscar"); aba(pg, "crm"); pg.click("#crmTabs [data-f=fechado]"); pg.wait_for_selector("text=Fábrica: 🧵 Costura")
         assert "Facção da Rita" in cf().inner_text() and "OP-2026-0001" in cf().inner_text()
         pg.screenshot(path=f"{SHOTS}/33_crm_fechado.png", full_page=True)
+        # a Fábrica abre dentro do Radar (aba do menu Mais), já no pedido certo
+        pg.locator(".card", has_text="Corrida Solidária do Farol").locator("a:has-text('ver na fábrica')").click()
+        pg.wait_for_selector("#fabFrame"); assert "embed=1#op/" in pg.get_attribute("#fabFrame", "src"), pg.get_attribute("#fabFrame", "src")
+        pg.goto(base + "#crm"); pg.wait_for_selector("text=Meu CRM"); pg.click("#crmTabs [data-f=fechado]"); pg.wait_for_selector("text=Fábrica: 🧵 Costura")
         cf().locator("button[data-a=entregue]").click(); pg.click("#sv"); pg.wait_for_selector("#crmTabs [data-f=entregue]:not(.alt)")
         assert lc["status"] == "entregue" and lc["pos_venda_em"] and lc["entregue_em"], lc
         cf().locator("button[data-a=posvenda]").click(); pg.fill("#xn", "Amou, vai repetir na corrida de junho"); pg.click("#sv"); pg.wait_for_selector("text=Pós-venda feito em")

@@ -75,8 +75,11 @@
     app.innerHTML = '<div class="spin">CARREGANDO…</div>';
     const r = await sb.from('hz_designs').select('id,titulo,op_id,lead_id,arte_path,mockups,elementos,criado_em').order('criado_em', { ascending: false }).limit(60);
     const ds = r.data || [];
+    const rs = await sb.from('hz_fab_solicitacoes').select('id,cliente,texto,tipo,status,vendedor_nome').in('status', ['aberta', 'andamento']).in('tipo', ['mockup', 'ajuste_arte']).order('criado_em');
+    const sols = rs.data || [];
     const urls = await assinar(ds.map(d => d.mockups?.at(-1)?.path || d.arte_path));
     app.innerHTML = `<h1>🎨 Design</h1><p class="lead">Mockup da peça com a arte do cliente, para aprovação, e separação dos elementos da arte com IA.</p>
+    ${sols.length ? `<h2>📥 Pedidos do comercial (${sols.length})</h2>${sols.map(x => `<div class="card" style="border-color:${x.status === 'aberta' ? 'var(--gold)' : 'var(--line)'}"><div class="top"><div><h3>${esc(x.cliente || 'Cliente')}</h3><div class="rz">${x.tipo === 'mockup' ? '🎨 Mockup / arte' : '✏️ Ajuste na arte'} · ${esc(String(x.vendedor_nome || 'comercial').split(' ')[0])}</div></div>${x.status === 'aberta' ? '<span class="tag r">Novo</span>' : ''}</div><div class="ln"><i>📝</i><span>${esc(x.texto)}</span></div><div class="acts"><button class="sm" data-sol="${x.id}">🎨 Fazer o mockup</button></div></div>`).join('')}<h2>Designs</h2>` : ''}
     <button id="nv" style="width:100%">+ Novo design</button><div style="height:10px"></div>
     ${ds.length ? ds.map(d => { const u = urls[d.mockups?.at(-1)?.path || d.arte_path]; return `<div class="card" data-d="${d.id}" style="cursor:pointer;display:flex;gap:12px;align-items:center">
       ${u ? `<img src="${esc(u)}" alt="" style="width:72px;height:72px;object-fit:contain;border-radius:10px;${XADREZ}">` : '<div style="width:72px;height:72px;border-radius:10px;background:#0d1a5e"></div>'}
@@ -84,17 +87,26 @@
       ${(d.mockups || []).some(m => m.enviado_msg) ? '<span class="tag g">Enviado ao cliente</span>' : ''}</div></div>`; }).join('')
       : '<div class="empty">Nenhum design ainda. Toque em <b>+ Novo design</b> e envie a arte ou a logo do cliente.</div>'}`;
     $('#nv').onclick = () => ir('design/novo');
+    app.querySelectorAll('[data-sol]').forEach(b => b.onclick = () => ir('design/sol/' + b.dataset.sol));
     app.querySelectorAll('[data-d]').forEach(c => c.onclick = () => ir('design/' + c.dataset.d));
   }
 
   /* ----- um design ----- */
-  async function telaDesign(id, opId) {
+  async function telaDesign(id, opId, solId) {
     app.innerHTML = '<div class="spin">CARREGANDO…</div>';
     let d = { titulo: '', mockups: [], elementos: [], op_id: opId || null, lead_id: null, arte_path: null };
     if (id) { const r = await sb.from('hz_designs').select('*').eq('id', id).maybeSingle(); if (!r.data) { app.innerHTML = '<div class="empty">Design não encontrado.</div>'; return; } d = r.data; }
     if (!id && opId) {
       const r = await sb.from('hz_ops').select('id,numero,cliente,lead_id,arte_url').eq('id', opId).maybeSingle();
       if (r.data) { d.titulo = r.data.cliente; d.lead_id = r.data.lead_id; if (r.data.arte_url && !/^https?:/.test(r.data.arte_url)) d.arte_path = r.data.arte_url; }
+    }
+    let sol = null;
+    if (!id && solId) {   // pedido do comercial: cliente, arte e explicação já vêm prontos
+      const r = await sb.from('hz_fab_solicitacoes').select('*').eq('id', solId).maybeSingle(); sol = r.data;
+      if (sol) {
+        d.lead_id = sol.lead_id; d.op_id = sol.op_id; d.titulo = sol.cliente || ''; if (sol.arte_path) d.arte_path = sol.arte_path;
+        if (sol.status === 'aberta') sb.from('hz_fab_solicitacoes').update({ status: 'andamento', atualizado_em: new Date().toISOString() }).eq('id', sol.id).then(() => {});
+      }
     }
     let arteURL = null; // dataURL (arquivo novo) ou URL assinada
     const urls = await assinar([d.arte_path, ...d.mockups.map(m => m.path), ...d.elementos.map(e => e.path)]);
@@ -107,7 +119,10 @@
       Object.assign(d, extra);
       const dados = { titulo: d.titulo || 'Design', op_id: d.op_id, lead_id: d.lead_id, arte_path: d.arte_path, mockups: d.mockups, elementos: d.elementos, atualizado_em: new Date().toISOString() };
       if (d.id) ck(await sb.from('hz_designs').update(dados).eq('id', d.id));
-      else { const r = ck(await sb.from('hz_designs').insert(dados).select('id').single()); d.id = r.data.id; history.replaceState(null, '', '#design/' + d.id); }
+      else {
+        const r = ck(await sb.from('hz_designs').insert(dados).select('id').single()); d.id = r.data.id; history.replaceState(null, '', '#design/' + d.id);
+        if (sol) sb.from('hz_fab_solicitacoes').update({ design_id: d.id }).eq('id', sol.id).then(() => {});
+      }
     };
     const garantirArte = async () => {
       if (d.arte_path) return;
@@ -123,6 +138,8 @@
       <label>Cliente que vai aprovar</label>
       <div class="pessoa"><span id="cl">${cliente ? `<b>${esc(cliente.nome)}</b>${cliente.contato ? ' · ' + esc(cliente.contato) : ''}` : '<span style="color:var(--mute)">nenhum escolhido</span>'}</span><button class="alt sm" id="ec">${cliente ? 'Trocar' : 'Escolher'}</button></div>
 
+      ${sol ? `<div class="note" style="border-color:var(--gold)"><b>📥 Pedido de ${esc(sol.vendedor_nome ? String(sol.vendedor_nome).split(' ')[0] : 'comercial')}:</b> ${esc(sol.texto)}</div>` : ''}
+      ${d.lead_id ? '<button class="alt sm" id="vc" style="margin-top:6px">💬 Ver a conversa do cliente</button>' : ''}
       <h2>1. Arte ou logo do cliente</h2>
       ${arteURL ? `<img id="ai" class="arte" src="${esc(arteURL)}" alt="Arte" style="${XADREZ}">` : '<div class="empty" style="padding:18px">Nenhuma arte ainda.</div>'}
       <label class="btn alt" style="display:block;text-align:center;margin-top:8px;cursor:pointer">📎 ${arteURL ? 'Trocar a arte' : 'Enviar a arte (PNG, JPG)'}<input id="af" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
@@ -151,6 +168,7 @@
       $('#vt').onclick = () => ir('design');
       $('#dt').onchange = () => { d.titulo = $('#dt').value.trim(); if (d.id) salvar().catch(e => toast(e.message)); };
       $('#ec').onclick = escolherCliente;
+      if ($('#vc')) $('#vc').onclick = () => window.FAB.conversa(d.lead_id, cliente?.nome || d.titulo);
       $('#af').onchange = async e => {
         const f = e.target.files[0]; if (!f) return;
         if (f.size > 8e6) return toast('Arquivo muito grande (máx. 8 MB)');

@@ -21,6 +21,12 @@ OPS = [
 ]
 EVENTOS, PESSOAS, PROD, UPD = [], [], [], []
 DESIGNS, IA, UPLOADS, ENVIOS = [], [], [], []
+AVISOS = []
+SOLS = [{"id": 1, "lead_id": 8, "op_id": 2, "cliente": "Sara Nossa Terra", "vendedor_nome": "Sérgio Otávio", "tipo": "mockup", "texto": "Mockup da polo preta com a logo no peito", "arte_path": "pedidos/8/logo.png",
+         "status": "aberta", "resposta": None, "design_id": None, "criado_em": "2026-12-19T03:00:00Z"}]
+CONVERSA = [{"id": 1, "autor": "cliente", "tipo": "texto", "texto": "📋 Meu pedido de orçamento:\n• 50 × Camisa polo — Pretas", "dados": {}, "quem": None, "em": "2026-12-18T10:00:00Z"},
+            {"id": 2, "autor": "vendedor", "tipo": "orcamento", "texto": "🧾 Orçamento enviado ao cliente", "dados": {}, "quem": "Sérgio", "em": "2026-12-18T11:00:00Z"},
+            {"id": 3, "autor": "cliente", "tipo": "audio", "texto": "🎤 Áudio (0:08)", "dados": {"path": "t/a.webm", "seg": 8, "transcricao": "Quero a logo bem grande nas costas"}, "quem": None, "em": "2026-12-18T12:00:00Z"}]
 CLIENTES = [{"id": 5, "nome": "Corrida Solidária do Farol", "contato": "Marcos", "status": "fechado"}, {"id": 8, "nome": "Sara Nossa Terra", "contato": "Alberto", "status": "negociando"}]
 
 
@@ -61,18 +67,23 @@ def supabase(route, req):
         if c["modo"] == "mockup": return resp(route, {"ok": True, "path": f"design/mock-{len(IA)}.png", "url": "https://exemplo.test/mock.png"})
         # arte_teste.png: emblema no topo, duas linhas de texto embaixo
         return resp(route, {"ok": True, "itens": [{"box_2d": [70, 300, 475, 700], "label": "logo"}, {"box_2d": [610, 60, 680, 940], "label": "texto: CORRIDA DO FAROL"}, {"box_2d": [790, 230, 860, 770], "label": "texto: MACEIÓ 2027"}]})
+    if m == "GET" and p.startswith("/storage/v1/object/sign/"):   # a imagem em si (URL assinada)
+        return route.fulfill(status=200, headers={"Content-Type": "image/png", "Access-Control-Allow-Origin": "*"}, body=open(os.path.join(RAIZ, "out", "arte_teste.png"), "rb").read())
     if p.startswith("/storage/v1/object/sign/hz-artes"):
         if p.rstrip("/").endswith("hz-artes"): return resp(route, [{"path": x, "signedURL": "/object/sign/hz-artes/" + x + "?token=t", "signedUrl": "https://exemplo.test/" + x} for x in json.loads(req.post_data)["paths"]])
         return resp(route, {"signedURL": "/object/sign/hz-artes/x?token=t", "signedUrl": "https://exemplo.test/" + p.split("/hz-artes/")[1]})
     if p.startswith("/storage/v1/object/hz-artes/"):
         UPLOADS.append((p.split("/hz-artes/")[1], len(req.post_data_buffer or b""))); return resp(route, {"Key": "hz-artes/x", "Id": "1"})
+    if tab == "hz_fab_conversa": return resp(route, CONVERSA)
+    if tab == "hz_fab_avisar_cliente":
+        AVISOS.append(json.loads(req.post_data)); return resp(route, 99)
     if tab == "hz_fab_clientes":
         b = (json.loads(req.post_data or "{}").get("p_busca") or "").lower(); return resp(route, [c for c in CLIENTES if b in c["nome"].lower()])
     if tab == "hz_design_enviar":
         ENVIOS.append(json.loads(req.post_data)); return resp(route, 77)
     if tab == "hz_perfis":
         x = filtra(list(PERFIS.values()), q); return resp(route, (x[0] if x else None) if obj else x)
-    tabelas = {"hz_ops": OPS, "hz_op_eventos": EVENTOS, "hz_fab_pessoas": PESSOAS, "hz_producao": PROD, "hz_designs": DESIGNS}
+    tabelas = {"hz_ops": OPS, "hz_op_eventos": EVENTOS, "hz_fab_pessoas": PESSOAS, "hz_producao": PROD, "hz_designs": DESIGNS, "hz_fab_solicitacoes": SOLS}
     if tab in tabelas:
         L = tabelas[tab]
         if m == "GET":
@@ -113,7 +124,7 @@ def main():
         b = pw.chromium.launch()
         ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), supabase)
-        ctx.route(re.compile(r"https://exemplo\.test/.*"), lambda r, q: r.fulfill(status=200, headers={"Content-Type": "image/png"}, body=open(os.path.join(RAIZ, "fabrica", "icon-192.png"), "rb").read()))
+        ctx.route(re.compile(r"https://exemplo\.test/.*"), lambda r, q: r.fulfill(status=200, headers={"Content-Type": "image/png", "Access-Control-Allow-Origin": "*"}, body=open(os.path.join(RAIZ, "fabrica", "icon-192.png"), "rb").read()))
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: erros.append(str(e)))
         pg.on("console", lambda c: c.type == "error" and erros.append(c.text))
@@ -124,6 +135,8 @@ def main():
         pg.goto(base); pg.wait_for_selector("text=Painel da fábrica")
         assert "2 pedidos na fábrica" in pg.inner_text("main") and "900 peças em produção" in pg.inner_text("main"), pg.inner_text("main")[:300]
         pg.wait_for_selector(".kpis button.alerta >> text=Atrasados"); pg.wait_for_selector("h2 >> text=Atrasados")
+        pg.wait_for_selector("h2 >> text=Pedidos do comercial (1)"); pg.wait_for_selector("text=Mockup da polo preta com a logo no peito")
+        assert pg.locator("#irRadar").is_visible()   # admin tem atalho para o Radar
         pg.screenshot(path=f"{SHOTS}/01_painel_vazio.png", full_page=True)
         # 2. equipe: cadastra 2 pessoas com meta e valor por peça
         pg.click("nav.bar button[data-r=equipe]"); pg.wait_for_selector("text=Ninguém cadastrado")
@@ -194,7 +207,24 @@ def main():
         assert alfa[0] == 0 and alfa[1] == 255, alfa
         pg.screenshot(path=f"{SHOTS}/07_design_elementos.png", full_page=True)
         pg.click("nav.bar button[data-r=design]"); pg.wait_for_selector("text=Corrida Solidária do Farol"); pg.wait_for_selector("text=Enviado ao cliente")
-        # 10. usuário sem a Fábrica liberada
+        # 10. pedido do comercial → conversa do cliente (sem valores) → mockup → concluído ao enviar
+        pg.click("nav.bar button[data-r=painel]"); pg.click("[data-sc='1']"); pg.wait_for_selector("#cvx >> text=Meu pedido de orçamento")
+        cv = pg.inner_text("#cvx"); assert "Quero a logo bem grande nas costas" in cv and "Orçamento enviado ao cliente" in cv and "R$" not in cv, cv
+        pg.click("#av"); pg.click("[data-av='2']"); pg.click("#ok"); pg.wait_for_selector("text=Aviso enviado ao cliente")
+        assert AVISOS[-1] == {"p_lead": 8, "p_texto": "🧵 Seu pedido está na costura."}, AVISOS
+        pg.click("[data-sm='1']"); pg.wait_for_selector("text=Pedido de Sérgio:")
+        assert "Sara Nossa Terra" in pg.inner_text("#cl") and SOLS[0]["status"] == "andamento" and pg.locator("img#ai").count() == 1
+        pg.click("#gm"); pg.wait_for_selector("text=Mockup pronto"); assert SOLS[0]["design_id"] == DESIGNS[-1]["id"] and DESIGNS[-1]["arte_path"] == "pedidos/8/logo.png"
+        pg.click("[data-env='0']"); pg.wait_for_selector("text=Enviado para a conversa do cliente"); assert ENVIOS[-1]["p_lead"] == 8
+        pg.screenshot(path=f"{SHOTS}/08_pedido_comercial.png", full_page=True)
+        # OP: conversa do cliente e aviso
+        pg.goto(base + "#op/2"); pg.wait_for_selector("text=Conversa do cliente"); pg.click("#cvop summary"); pg.wait_for_selector("#cvopx >> text=Quero a logo bem grande")
+        # dentro do Radar: sem cabeçalho próprio, menu da fábrica no topo
+        pg.goto(base + "?embed=1#painel"); pg.wait_for_selector("text=Painel da fábrica")
+        assert pg.locator("header").is_hidden() and pg.locator("#irRadar").count() == 0
+        assert pg.evaluate("getComputedStyle(document.querySelector('nav.bar')).position") == "sticky"
+        pg.screenshot(path=f"{SHOTS}/09_embutido.png")
+        # 11. usuário sem a Fábrica liberada
         p2 = ctx.new_page(); p2.goto(base); p2.evaluate("s => localStorage.setItem('radar-horizontal-auth', s)", sessao(SEM)); p2.goto(base)
         p2.wait_for_selector("text=Sem acesso à Fábrica"); assert p2.locator("nav.bar").is_hidden()
         b.close()

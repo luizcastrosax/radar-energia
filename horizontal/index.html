@@ -287,7 +287,11 @@ function rota() {
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === rr || (b.dataset.r === 'mais' && navNoMais().includes(rr))));
   window.scrollTo(0, 0);
   if (r === 'conversa') return window.CONVERSA.tela(Number(location.hash.split('/')[1]));
-  if (r === 'fabrica') { history.replaceState(null, '', location.pathname); location.assign('../fabrica/'); return; }
+  if (r === 'fabrica') {   // a Fábrica abre aqui dentro do Radar (mesmo login); o menu de baixo continua sendo o do Radar
+    app.innerHTML = `<div class="pessoa" style="display:flex;justify-content:space-between;align-items:center;margin:-4px 0 6px"><h1 style="margin:0;font-size:20px">🏭 Fábrica</h1><a class="back" href="../fabrica/" target="_blank" rel="noopener" style="font-size:13px">abrir em tela cheia ↗</a></div>
+      <iframe id="fabFrame" src="../fabrica/?embed=1${location.hash.split('/')[1] ? '#' + location.hash.split('/').slice(1).join('/') : ''}" title="Fábrica" style="width:100%;height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:14px;background:var(--bg,#03072a)"></iframe>`;
+    return;
+  }
   ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => b.dataset.r === 'mais' ? menuMais() : ir(b.dataset.r));
@@ -682,7 +686,7 @@ async function telaCRM() {
   const [r, novas] = await Promise.all([q, window.CONVERSA.naoLidas().catch(() => ({}))]); const leads = r.data || [];
   // andamento na fábrica dos pedidos fechados (o vendedor vê a etapa e onde está, sem perguntar)
   const OPS = {}; { const ids = leads.filter(l => ['fechado', 'entregue'].includes(l.status)).map(l => l.id);
-    if (ids.length) { const ro = await sb.from('hz_ops').select('lead_id,numero,etapa,local').in('lead_id', ids); (ro.data || []).forEach(o => OPS[o.lead_id] = o); } }
+    if (ids.length) { const ro = await sb.from('hz_ops').select('id,lead_id,numero,etapa,local').in('lead_id', ids); (ro.data || []).forEach(o => OPS[o.lead_id] = o); } }
   const ETAPA_OP = { fila: '⏳ Na fila', corte: '✂️ Corte', estampa: '🎨 Estampa', costura: '🧵 Costura', acabamento: '📦 Acabamento', pronto: '✅ Pronto para entregar', entregue: '🚚 Entregue', cancelada: '✖ Cancelada' };
   { const t = Object.values(novas).reduce((x, n) => x + n, 0), b = $('#bCrm'); if (b) { b.hidden = !t; b.textContent = t > 99 ? '99+' : t; } }
   const hoje = new Date().toISOString().slice(0, 10);
@@ -706,7 +710,7 @@ async function telaCRM() {
     ${l.valor_pedido ? `<div class="ln"><i>💰</i><span class="val">${brl(l.valor_pedido)}<em>${l.licitacao_id && l.status !== 'fechado' ? 'estimado na licitação' : 'valor do pedido'}</em></span></div>` : ''}
     ${l.data_evento ? `<div class="ln"><i>🗓️</i><span>${l.licitacao_id ? 'Proposta até' : 'Entrega/evento em'} ${dataBR(l.data_evento)}</span></div>` : ''}
     ${novoParado(l) ? `<div class="ln"><i>⚠️</i><span style="color:var(--gold);font-weight:700">Novo há ${diasDesde(l.created_at)} dias e ainda sem contato</span></div>` : ''}
-    ${OPS[l.id] && l.status === 'fechado' ? `<div class="ln"><i>🏭</i><span>Fábrica: <b>${ETAPA_OP[OPS[l.id].etapa] || esc(OPS[l.id].etapa)}</b>${OPS[l.id].local ? ' · ' + esc(OPS[l.id].local) : ''} <small style="color:var(--mute)">(${esc(OPS[l.id].numero)})</small></span></div>` : ''}
+    ${OPS[l.id] && l.status === 'fechado' ? `<div class="ln"><i>🏭</i><span>Fábrica: <b>${ETAPA_OP[OPS[l.id].etapa] || esc(OPS[l.id].etapa)}</b>${OPS[l.id].local ? ' · ' + esc(OPS[l.id].local) : ''} <small style="color:var(--mute)">(${esc(OPS[l.id].numero)})</small>${pode('fabrica') ? ` <a href="#fabrica/op/${OPS[l.id].id}" style="font-size:12px">ver na fábrica →</a>` : ''}</span></div>` : ''}
     ${l.entrega_prevista ? `<div class="ln"><i>🚚</i><span ${l.status === 'fechado' && l.entrega_prevista < hoje ? 'style="color:#ffb4a9;font-weight:700"' : ''}>Entrega prevista: ${dataBR(l.entrega_prevista)}${l.status === 'fechado' && l.entrega_prevista < hoje ? ' (atrasada)' : ''}${l.entregue_em ? ' · entregue em ' + dataBR(l.entregue_em) : ''}</span></div>` : ''}
     ${l.status === 'entregue' ? `<div class="ln"><i>⭐</i><span ${posVendaHoje(l) ? 'style="color:var(--gold);font-weight:700"' : ''}>${l.pos_venda_ok ? 'Pós-venda feito em ' + dataBR(l.pos_venda_ok) + (l.pos_venda_nota ? ': ' + esc(l.pos_venda_nota.slice(0, 100)) : '') : 'Pós-venda em ' + dataBR(l.pos_venda_em)}</span></div>` : ''}
     ${l.proximo_contato && ativo(l) ? `<div class="ln"><i>📅</i><span ${l.proximo_contato <= hoje ? 'style="color:var(--gold);font-weight:700"' : ''}>Retornar em ${dataBR(l.proximo_contato)}</span></div>` : ''}

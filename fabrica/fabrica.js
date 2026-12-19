@@ -31,6 +31,15 @@ const VINCULOS = [['interna', 'Da fábrica'], ['faccao', 'Facção'], ['autonoma
 const proxima = e => { const i = ETAPAS.findIndex(x => x[0] === e); return i >= 0 && i < ETAPAS.length - 1 ? ETAPAS[i + 1][0] : null; };
 
 let ME = null, PESSOAS = [];
+// Dentro do Radar (a Fábrica abre como uma aba do Radar): sem cabeçalho próprio e com o menu da fábrica no topo
+const EMBUTIDO = new URLSearchParams(location.search).has('embed') || window.self !== window.top;
+if (EMBUTIDO) {
+  document.documentElement.classList.add('embutido');
+  const st = document.createElement('style');
+  st.textContent = 'html.embutido header{display:none}html.embutido nav.bar{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);z-index:20}html.embutido main{padding-bottom:24px}';
+  document.head.append(st);
+  document.body.insertBefore(document.querySelector('nav.bar'), document.querySelector('main'));
+}
 
 /* ============ início e login ============ */
 async function iniciar() {
@@ -41,6 +50,10 @@ async function iniciar() {
   const ok = ME && (ME.papel === 'admin' || (ME.papel === 'vendedor' && (ME.modulos || []).includes('fabrica')));
   $('#who').innerHTML = ME ? `${esc(String(ME.nome || '').split(' ')[0])}<b>${ME.papel === 'admin' ? 'ADMIN' : 'PRODUÇÃO'}</b>` : '';
   $('#who').onclick = sair;
+  if (!EMBUTIDO && ME && (ME.papel === 'admin' || (ME.modulos || []).some(m => m !== 'fabrica'))) {
+    const a = document.createElement('a'); a.href = '../horizontal/'; a.className = 'btn alt sm'; a.id = 'irRadar'; a.textContent = '📡 Radar'; a.style.cssText = 'margin-left:auto;margin-right:8px;padding:6px 10px';
+    $('#who').before(a);
+  }
   if (!ok) {
     $('#bar').hidden = true;
     app.innerHTML = `<h1>Sem acesso à Fábrica</h1><p class="lead">Seu usuário ainda não tem a Fábrica liberada. Peça ao administrador: no Radar Horizontal, em Admin → Equipe → "Nome e acessos", marcar <b>🏭 Fábrica</b>.</p>
@@ -73,7 +86,8 @@ function rota() {
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === (r === 'op' ? 'ops' : r)));
   window.scrollTo(0, 0);
   if (r === 'op') return telaOP(Number(id));
-  if (r === 'design') return !id ? window.DESIGN.lista() : id === 'novo' ? window.DESIGN.tela(null, extra ? Number(extra) : null) : window.DESIGN.tela(Number(id));
+  if (r === 'design') return !id ? window.DESIGN.lista() : id === 'novo' ? window.DESIGN.tela(null, extra ? Number(extra) : null)
+    : id === 'sol' ? window.DESIGN.tela(null, null, Number(extra)) : window.DESIGN.tela(Number(id));
   ({ painel: telaPainel, ops: () => telaOPs(id), lancar: telaLancar, equipe: telaEquipe, relatorio: telaRelatorio }[r] || telaPainel)();
 }
 window.addEventListener('hashchange', rota);
@@ -107,10 +121,11 @@ function etapasHTML(e) {
 /* ============ painel ============ */
 async function telaPainel() {
   carregando();
-  const [ro, rp] = await Promise.all([
+  const [ro, rp, rs] = await Promise.all([
     sb.from('hz_ops').select('id,numero,cliente,etapa,entrega_prevista,total_pecas,local,prioridade').not('etapa', 'in', '(entregue,cancelada)').order('entrega_prevista', { nullsFirst: false }),
-    sb.from('hz_producao').select('pessoa_id,setor,quantidade').eq('dia', hojeISO())]);
-  const ops = ro.data || [], hoje = rp.data || [];
+    sb.from('hz_producao').select('pessoa_id,setor,quantidade').eq('dia', hojeISO()),
+    sb.from('hz_fab_solicitacoes').select('*').in('status', ['aberta', 'andamento']).order('criado_em')]);
+  const ops = ro.data || [], hoje = rp.data || [], sols = rs.data || [];
   const conta = e => ops.filter(o => o.etapa === e).length;
   const atrasadas = ops.filter(o => o.entrega_prevista && o.etapa !== 'pronto' && diasAte(o.entrega_prevista) < 0);
   const semana = ops.filter(o => o.entrega_prevista && o.etapa !== 'pronto' && diasAte(o.entrega_prevista) >= 0 && diasAte(o.entrega_prevista) <= 3);
@@ -121,6 +136,7 @@ async function telaPainel() {
   app.innerHTML = `<h1>Painel da fábrica</h1><p class="lead">${num(ops.length)} pedidos na fábrica · ${num(pecasAndamento)} peças em produção · hoje: <b>${num(totalHoje)}</b> peças lançadas</p>
   <div class="kpis">${ETAPAS.slice(0, 6).map(([k, i, n]) => `<button data-e="${k}"><b>${conta(k)}</b>${i} ${n}</button>`).join('')}
     <button data-e="atrasadas" class="${atrasadas.length ? 'alerta' : ''}"><b>${atrasadas.length}</b>⚠️ Atrasados</button><button data-e="semana"><b>${semana.length}</b>📅 Entregam em 3 dias</button></div>
+  ${sols.length ? `<h2>📥 Pedidos do comercial (${sols.length})</h2>${sols.map(cardSolicitacao).join('')}` : ''}
   ${atrasadas.length ? `<h2>⚠️ Atrasados</h2>${atrasadas.map(cardMini).join('')}` : ''}
   ${semana.length ? `<h2>📅 Entregam nos próximos 3 dias</h2>${semana.map(cardMini).join('')}` : ''}
   <h2>🧵 Produção de hoje × meta</h2>
@@ -130,6 +146,61 @@ async function telaPainel() {
   app.querySelectorAll('[data-e]').forEach(b => b.onclick = () => ir('ops/' + b.dataset.e));
   app.querySelectorAll('[data-op]').forEach(c => c.onclick = () => ir('op/' + c.dataset.op));
   $('#lc').onclick = () => ir('lancar'); $('#nv').onclick = () => dialogNovaOP();
+  ligarSolicitacoes(sols, telaPainel);
+}
+// ----- pedidos do comercial (vêm da conversa do cliente no Radar) -----
+const TIPO_SOL = { mockup: '🎨 Mockup / arte', ajuste_arte: '✏️ Ajuste na arte', producao: '🧵 Recado para a produção' };
+const cardSolicitacao = x => `<div class="card" style="border-color:${x.status === 'aberta' ? 'var(--gold)' : 'var(--line)'}">
+  <div class="top"><div><h3>${esc(x.cliente || 'Cliente')}</h3><div class="rz">${TIPO_SOL[x.tipo] || x.tipo} · ${esc(x.vendedor_nome ? String(x.vendedor_nome).split(' ')[0] : 'comercial')} · ${new Date(x.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div></div>
+  <span class="tag ${x.status === 'aberta' ? 'r' : 'b'}">${x.status === 'aberta' ? 'Novo' : 'Em andamento'}</span></div>
+  <div class="ln"><i>📝</i><span>${esc(x.texto)}</span></div>${x.arte_path ? '<div class="ln"><i>📎</i><span>com arte anexada</span></div>' : ''}
+  <div class="acts">${x.tipo !== 'producao' ? `<button class="sm" data-sm="${x.id}">🎨 Fazer o mockup</button>` : ''}<button class="alt sm" data-sc="${x.id}">💬 Conversa</button>
+  ${x.status === 'aberta' ? `<button class="alt sm" data-sa="${x.id}">🔧 Em andamento</button>` : ''}<button class="alt sm" data-sk="${x.id}">✅ Concluir</button></div></div>`;
+function ligarSolicitacoes(sols, recarregar) {
+  const acha = id => sols.find(x => x.id === +id);
+  app.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => ir('design/sol/' + b.dataset.sm));
+  app.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => dialogConversa(acha(b.dataset.sc).lead_id, acha(b.dataset.sc).cliente));
+  app.querySelectorAll('[data-sa]').forEach(b => b.onclick = async () => { try { ck(await sb.from('hz_fab_solicitacoes').update({ status: 'andamento', atualizado_em: new Date().toISOString() }).eq('id', +b.dataset.sa)); toast('Em andamento'); recarregar(); } catch (e) { toast(e.message); } });
+  app.querySelectorAll('[data-sk]').forEach(b => b.onclick = async () => {
+    const resp = prompt('Resposta para o vendedor (opcional):', ''); if (resp === null) return;
+    try { ck(await sb.from('hz_fab_solicitacoes').update({ status: 'concluida', resposta: resp.trim() || null, atualizado_em: new Date().toISOString() }).eq('id', +b.dataset.sk)); toast('Concluído'); recarregar(); } catch (e) { toast(e.message); }
+  });
+}
+// ----- conversa do cliente (só leitura, sem valores) e aviso de produção -----
+async function conversaHTML(leadId) {
+  const r = await sb.rpc('hz_fab_conversa', { p_lead: leadId });
+  const ms = r.data || [];
+  if (!ms.length) return '<div class="lead">Ainda não há conversa com este cliente.</div>';
+  const caminhos = ms.filter(m => m.tipo === 'arte' && m.dados?.caminho).map(m => m.dados.caminho);
+  const urls = caminhos.length ? Object.fromEntries(((await sb.storage.from('hz-artes').createSignedUrls(caminhos, 3600)).data || []).map(x => [x.path, x.signedUrl])) : {};
+  const audio = p => sb.storage.from('hz-audios').getPublicUrl(p).data.publicUrl;
+  return ms.map(m => { const d = m.dados || {}, cli = m.autor === 'cliente';
+    const corpo = m.tipo === 'arte' ? `<b>🎨 ${esc(d.nome || 'Arte')}</b>${urls[d.caminho] || d.url ? `<img src="${esc(urls[d.caminho] || d.url)}" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:8px;margin-top:4px;background:#fff">` : ''}${d.aprovada ? '<div style="color:#3ddc84;font-weight:700">✅ Aprovada pelo cliente</div>' : '<div class="rz">aguardando aprovação</div>'}`
+      : m.tipo === 'audio' ? `<b>🎤 Áudio</b>${d.path ? `<audio controls preload="none" src="${esc(audio(d.path))}" style="width:100%;margin-top:4px"></audio>` : ''}${d.transcricao ? `<div>📝 ${esc(d.transcricao)}</div>` : ''}`
+      : esc(m.texto).replace(/\n/g, '<br>');
+    return `<div style="margin:6px 0;padding:8px 10px;border-radius:12px;background:${cli ? '#2a2410' : '#0d1a5e'};${cli ? 'margin-right:24px' : 'margin-left:24px'}">
+      <div class="rz" style="margin-bottom:2px">${cli ? 'Cliente' : esc(m.quem || 'Equipe')} · ${new Date(m.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>${corpo}</div>`; }).join('');
+}
+async function dialogConversa(leadId, nome) {
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">💬 ${esc(nome || 'Conversa do cliente')}</h2><p class="lead">O que o cliente pediu e o que o comercial combinou (valores ficam só no Radar).</p>
+    <div id="cvx" style="max-height:60vh;overflow:auto"><div class="spin">CARREGANDO…</div></div>
+    <div class="row" style="margin-top:12px"><button class="alt" id="cx">Fechar</button><button id="av">📣 Avisar o cliente</button></div>`;
+  d.showModal(); $('#cx').onclick = () => d.close(); $('#av').onclick = () => dialogAviso(leadId);
+  $('#cvx').innerHTML = await conversaHTML(leadId); $('#cvx').scrollTop = 1e6;
+}
+const AVISOS = ['✂️ Seu pedido entrou no corte.', '🎨 Seu pedido está na estamparia.', '🧵 Seu pedido está na costura.', '📦 Seu pedido está no acabamento.', '✅ Seu pedido está pronto! Vamos combinar a entrega/retirada.'];
+function dialogAviso(leadId, depois) {
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">📣 Avisar o cliente</h2><p class="lead">A mensagem vai para a conversa do cliente no app (ele recebe pelo link de sempre) e o vendedor acompanha.</p>
+    <div class="chips">${AVISOS.map((t, i) => `<button class="chip" data-av="${i}">${esc(t.split(' ').slice(0, 5).join(' '))}…</button>`).join('')}</div>
+    <textarea id="at" maxlength="2000" placeholder="Escreva o aviso"></textarea>
+    <div class="row" style="margin-top:12px"><button class="alt" id="cx">Cancelar</button><button id="ok">Enviar ao cliente</button></div>`;
+  d.showModal(); $('#cx').onclick = () => d.close();
+  d.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { $('#at').value = AVISOS[+b.dataset.av]; });
+  $('#ok').onclick = async () => {
+    try { ck(await sb.rpc('hz_fab_avisar_cliente', { p_lead: leadId, p_texto: $('#at').value })); d.close(); toast('Aviso enviado ao cliente'); depois?.(); } catch (e) { toast(e.message); }
+  };
 }
 const cardMini = o => `<div class="card ${o.prioridade ? 'urg' : ''}" data-op="${o.id}" style="cursor:pointer"><div class="top"><div><h3>${esc(o.cliente)}</h3><div class="rz">${esc(o.numero || '')} · ${num(o.total_pecas)} peças · ${NOME_ETAPA[o.etapa] || ''}${o.local ? ' · 📍 ' + esc(o.local) : ''}</div></div>${o.prioridade ? '<span class="tag r">Urgente</span>' : ''}</div><div class="ln">${prazoHTML(o)}</div></div>`;
 
@@ -214,6 +285,8 @@ async function telaOP(id) {
   <div class="acts"><button id="lc">✂️ Lançar produção deste pedido</button><button class="alt" id="dz">🎨 Mockup / design</button></div>
   ${prods.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mute)">Lançamentos (${prods.length})</summary>${prods.map(x => `<div class="ln"><i>•</i><span>${dataBR(x.dia)} · ${esc(nomeP(x.pessoa_id))} · ${esc(SETORES.find(s => s[0] === x.setor)?.[1] || x.setor)}: <b>${num(x.quantidade)}</b>${x.nota ? ' · ' + esc(x.nota) : ''}</span></div>`).join('')}</details>` : ''}
 
+  ${o.lead_id ? `<h2>💬 Conversa do cliente</h2><details id="cvop"><summary style="cursor:pointer;color:var(--mute)">Ver o que o cliente pediu, artes e áudios</summary><div id="cvopx"><div class="spin">CARREGANDO…</div></div></details>
+  <div class="acts"><button class="alt" id="avc">📣 Avisar o cliente</button></div>` : ''}
   <h2>🕓 Histórico</h2>
   ${hist.map(h => `<div class="ln"><i>•</i><span>${new Date(h.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(h.nota || NOME_ETAPA[h.etapa] || '')}${h.local ? ' · 📍 ' + esc(h.local) : ''}</span></div>`).join('') || '<div class="lead">—</div>'}`;
   $('#vt').onclick = () => history.length > 1 ? history.back() : ir('ops');
@@ -227,6 +300,10 @@ async function telaOP(id) {
   };
   $('#lc').onclick = () => dialogLancar(o.id, () => telaOP(o.id));
   $('#dz').onclick = () => ir('design/novo/' + o.id);
+  if (o.lead_id) {
+    $('#cvop').ontoggle = async () => { if ($('#cvop').open && !$('#cvop').dataset.ok) { $('#cvop').dataset.ok = 1; $('#cvopx').innerHTML = await conversaHTML(o.lead_id); } };
+    $('#avc').onclick = () => dialogAviso(o.lead_id, () => telaOP(o.id));
+  }
 }
 
 /* ============ novo pedido avulso ============ */
@@ -387,5 +464,6 @@ async function telaRelatorio() {
   atual();
 }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.FAB = { conversa: dialogConversa, aviso: dialogAviso };
+if (!EMBUTIDO && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 iniciar();

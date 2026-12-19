@@ -123,12 +123,15 @@ window.CONVERSA = (() => {
       <div class="acts" id="cvacts" style="flex-wrap:wrap">
         <button class="sm alt" data-c="precos">💲 Tabela de preços</button><button class="sm" data-c="orc">🧾 Enviar orçamento</button><button class="sm alt" data-c="pix">💠 Pix</button>
         <button class="sm alt" data-c="grade">📏 Grade</button><button class="sm alt" data-c="arte">🎨 Arte</button>
+        <button class="sm alt" data-c="fabrica">🏭 Pedir à fábrica</button>
         <button class="sm alt" data-c="link">🔗 Link da conversa</button><button class="sm alt" data-c="baixar">⬇️ Baixar conversa (PDF)</button></div>
+      <div id="cvfab"></div>
       <div id="cvmsgs" class="chat"></div>
       <form id="cvf" class="chatbox"><textarea id="cvt" rows="2" maxlength="4000" placeholder="Escreva para o cliente…"></textarea><button>Enviar</button></form>
       <div id="cvnudge"></div>
       <p class="lead" style="font-size:12px">O cliente responde pela página do link 🔗. Orçamento, Pix, grade e arte aprovada também vão para o WhatsApp dele, para ficarem guardados lá.${ME.papel === 'admin' ? '' : ' O administrador acompanha esta conversa.'}</p>`;
     let msgs = [];
+    fabricaStatus(l);
     const box = $('#cvmsgs');
     const desenhar = () => { const fim = box.scrollHeight - box.scrollTop - box.clientHeight < 80; box.innerHTML = bolhas(msgs.map(m => ({ ...m, em: m.criado_em })), 'equipe', nomes); if (fim) box.scrollTop = box.scrollHeight; };
     const buscar = async (primeiraVez) => {
@@ -169,6 +172,7 @@ window.CONVERSA = (() => {
       if (c === 'arte') dialogArte(l, () => buscar());
       if (c === 'link') dialogLink(l);
       if (c === 'baixar') pdfConversa(l, msgs, nomes);
+      if (c === 'fabrica') pedirFabrica(l, msgs, () => fabricaStatus(l));
     };
     box.onclick = async e => {
       const cp = e.target.closest('[data-copiar]'); if (cp) return copiar(cp.dataset.copiar);
@@ -243,6 +247,52 @@ window.CONVERSA = (() => {
   }
 
   // ---------- arte para aprovação ----------
+  // ---------- Radar → Fábrica: pedidos do comercial (mockup, ajuste de arte, recado para a produção) ----------
+  const TIPOS_FAB = [['mockup', '🎨 Fazer mockup / arte'], ['ajuste_arte', '✏️ Ajustar a arte'], ['producao', '🧵 Recado para a produção']];
+  const STATUS_FAB = { aberta: '⏳ aguardando a fábrica', andamento: '🔧 em andamento na fábrica', concluida: '✅ concluído', cancelada: '✖ cancelado' };
+  async function fabricaStatus(l) {
+    const el = $('#cvfab'); if (!el) return;
+    const [rs, ro] = await Promise.all([
+      sb.from('hz_fab_solicitacoes').select('id,tipo,texto,status,resposta,criado_em').eq('lead_id', l.id).order('id', { ascending: false }).limit(5),
+      sb.from('hz_ops').select('numero,etapa,local,entrega_prevista').eq('lead_id', l.id).maybeSingle()]);
+    const ETAPA = { fila: '⏳ Na fila', corte: '✂️ Corte', estampa: '🎨 Estampa', costura: '🧵 Costura', acabamento: '📦 Acabamento', pronto: '✅ Pronto para entregar', entregue: '🚚 Entregue', cancelada: '✖ Cancelada' };
+    const sol = (rs.data || []).filter(x => x.status !== 'cancelada'), op = ro.data;
+    el.innerHTML = (op || sol.length) ? `<div class="note" style="margin:6px 0">${op ? `<div>🏭 <b>${esc(op.numero)}</b> · ${ETAPA[op.etapa] || esc(op.etapa)}${op.local ? ' · ' + esc(op.local) : ''}</div>` : ''}
+      ${sol.map(x => `<div>${esc((TIPOS_FAB.find(t => t[0] === x.tipo) || [])[1] || x.tipo)}: ${STATUS_FAB[x.status] || x.status}${x.resposta ? ' · ' + esc(x.resposta) : ''}</div>`).join('')}</div>` : '';
+  }
+  function pedirFabrica(l, msgs, depois) {
+    const d = $('#dlg'); d.oninput = null;
+    const artes = msgs.filter(m => m.tipo === 'arte' && m.dados?.caminho).reverse();
+    let tipo = 'mockup';
+    d.innerHTML = `<h2 style="margin-top:0">🏭 Pedir à fábrica</h2><p class="lead">O pedido aparece na Fábrica com o nome do cliente e esta conversa. Você recebe o mockup aqui na conversa, para enviar ao cliente.</p>
+      <label>O que precisa</label><div class="chips">${TIPOS_FAB.map(([k, n]) => `<button class="chip ${k === tipo ? 'on' : ''}" data-tf="${k}">${n}</button>`).join('')}</div>
+      <label>Explique para a fábrica</label><textarea id="pft" maxlength="2000" placeholder="Ex.: mockup da polo azul marinho com a logo no peito e o nome da igreja nas costas"></textarea>
+      ${artes.length ? `<label>Arte desta conversa (opcional)</label><select id="pfa"><option value="">— nenhuma —</option>${artes.map(m => `<option value="${esc(m.dados.caminho)}">${esc(m.dados.nome || 'arte')}${m.dados.aprovada ? ' (aprovada)' : ''}</option>`).join('')}</select>` : ''}
+      <label>Ou envie a logo / arte do cliente</label><input id="pff" type="file" accept="image/png,image/jpeg,image/webp">
+      <div class="msg" id="pfm"></div>
+      <div class="row" style="margin-top:12px"><button class="alt" id="pfx">Cancelar</button><button id="pfok">Enviar à fábrica</button></div>`;
+    d.showModal();
+    d.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { tipo = b.dataset.tf; d.querySelectorAll('[data-tf]').forEach(x => x.classList.toggle('on', x === b)); });
+    $('#pfx').onclick = () => d.close();
+    $('#pfok').onclick = async () => {
+      const texto = $('#pft').value.trim();
+      if (texto.length < 2) { $('#pfm').textContent = 'Explique o que a fábrica precisa fazer.'; return; }
+      $('#pfok').disabled = true; $('#pfm').textContent = 'Enviando…';
+      try {
+        let arte = $('#pfa')?.value || null;
+        const f = $('#pff').files[0];
+        if (f) {
+          if (f.size > 10 * 1048576) throw new Error('Imagem maior que 10 MB.');
+          const ext = (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+          arte = `pedidos/${l.id}/${crypto.randomUUID()}.${ext}`;
+          ck(await sb.storage.from('hz-artes').upload(arte, f, { contentType: f.type }));
+        }
+        ck(await sb.rpc('hz_fab_solicitar', { p_lead: l.id, p_tipo: tipo, p_texto: texto, p_arte_path: arte }));
+        d.close(); toast('Pedido enviado à fábrica'); depois?.();
+      } catch (e) { $('#pfok').disabled = false; $('#pfm').textContent = e.message; }
+    };
+  }
+
   function dialogArte(l, depois) {
     const d = $('#dlg'); d.oninput = null;
     d.innerHTML = `<h2 style="margin-top:0">Arte para aprovação</h2>

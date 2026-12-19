@@ -1,9 +1,11 @@
 // Radar Horizontal · avisos no celular (Web Push)
 // Chamada pelo banco (gatilhos em hz_mensagens e hz_leads, via pg_net), com o segredo x-hz-segredo.
-// Eventos: { tipo: "msg" | "lead" | "orcamento", id }
+// Eventos: { tipo: "msg" | "lead" | "orcamento" | "solicitacao" | "op", id }
 //   msg do cliente   -> vendedor dono do cliente + admins
-//   msg da equipe    -> admins (menos quem escreveu)
+//   msg da equipe    -> admins + vendedor dono do cliente (menos quem escreveu; ex.: a fábrica mandou o mockup)
 //   lead / orçamento -> admins (menos o vendedor que fez)
+//   solicitacao      -> admins (pedido do comercial para a fábrica)
+//   op pronta        -> vendedor do pedido + admins
 // O admin liga/desliga cada tipo em Admin → Avisos (hz_config.avisos_admin).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { enviar, type ChaveVapid } from "./webpush.ts";
@@ -43,8 +45,8 @@ Deno.serve(async (req) => {
         para = [l.owner, ...(av.cliente ? idsAdmin : [])];
         aviso = { title: `💬 ${l.nome}`, body: corta(m.texto), url, tag: `conv-${l.id}` };
       } else {
-        if (m.tipo === "orcamento" || !av.vendedor_msg) return json({ ok: true, nada: "sem aviso" });  // orçamento tem aviso próprio
-        para = idsAdmin.filter((a) => a !== m.perfil);
+        if (m.tipo === "orcamento") return json({ ok: true, nada: "sem aviso" });  // orçamento tem aviso próprio
+        para = [...(av.vendedor_msg ? idsAdmin : []), l.owner].filter((a) => a !== m.perfil);
         aviso = { title: `${await nomeDe(m.perfil)} → ${l.nome}`, body: corta(m.texto), url, tag: `conv-${l.id}` };
       }
     } else if (ev.tipo === "lead" || ev.tipo === "orcamento") {
@@ -58,6 +60,17 @@ Deno.serve(async (req) => {
         const abaixo = (l.itens ?? []).filter((i: { sugerido?: number; valor_unit?: number }) => i.sugerido && i.valor_unit != null && i.valor_unit < i.sugerido - 0.004).length;
         aviso = { title: `🧾 ${vend} enviou orçamento ${l.orcamento_num ?? ""}`, body: `${l.nome}: ${reais(l.valor_pedido)}${abaixo ? ` · ⚠️ ${abaixo} item(ns) abaixo do preço sugerido` : ""}`, url: `./#conversa/${l.id}`, tag: `orc-${l.id}` };
       }
+    } else if (ev.tipo === "solicitacao") {
+      const { data: x } = await adm.from("hz_fab_solicitacoes").select("id,cliente,tipo,texto,criado_por").eq("id", ev.id).maybeSingle();
+      if (!x) return json({ ok: true, nada: "solicitacao" });
+      const tipos: Record<string, string> = { mockup: "mockup / arte", ajuste_arte: "ajuste na arte", producao: "recado para a produção" };
+      para = idsAdmin.filter((a) => a !== x.criado_por);
+      aviso = { title: `🏭 ${await nomeDe(x.criado_por)} pediu ${tipos[x.tipo] ?? x.tipo}`, body: corta(`${x.cliente ?? ""}: ${x.texto}`), url: "./#fabrica", tag: `sol-${x.id}` };
+    } else if (ev.tipo === "op") {
+      const { data: o } = await adm.from("hz_ops").select("id,numero,cliente,vendedor,lead_id,total_pecas").eq("id", ev.id).maybeSingle();
+      if (!o) return json({ ok: true, nada: "op" });
+      para = [o.vendedor, ...idsAdmin];
+      aviso = { title: `✅ Pedido pronto: ${o.cliente}`, body: `${o.numero} · ${o.total_pecas} peças. Combine a entrega com o cliente.`, url: o.lead_id ? `./#conversa/${o.lead_id}` : "./#crm", tag: `op-${o.id}` };
     } else return json({ ok: false, erro: "evento desconhecido" }, 400);
 
     para = [...new Set(para.filter(Boolean))];
