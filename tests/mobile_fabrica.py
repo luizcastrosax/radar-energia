@@ -20,6 +20,8 @@ OPS = [
      "total_pecas": 50, "entrega_prevista": d(-1), "arte_url": None, "etapa": "corte", "local": None, "prioridade": 1, "obs": None, "criado_em": "2026-12-11T00:00:00Z"},
 ]
 EVENTOS, PESSOAS, PROD, UPD = [], [], [], []
+DESIGNS, IA, UPLOADS, ENVIOS = [], [], [], []
+CLIENTES = [{"id": 5, "nome": "Corrida Solidária do Farol", "contato": "Marcos", "status": "fechado"}, {"id": 8, "nome": "Sara Nossa Terra", "contato": "Alberto", "status": "negociando"}]
 
 
 def servir():
@@ -54,9 +56,23 @@ def supabase(route, req):
     obj = "vnd.pgrst.object" in (req.headers.get("accept") or "")
     tab = p.rsplit("/", 1)[-1]
     if p.startswith("/auth/v1/user"): return resp(route, {"id": UID})
+    if p.endswith("/functions/v1/design-hz"):
+        c = json.loads(req.post_data); IA.append(c)
+        if c["modo"] == "mockup": return resp(route, {"ok": True, "path": f"design/mock-{len(IA)}.png", "url": "https://exemplo.test/mock.png"})
+        # arte_teste.png: emblema no topo, duas linhas de texto embaixo
+        return resp(route, {"ok": True, "itens": [{"box_2d": [70, 300, 475, 700], "label": "logo"}, {"box_2d": [610, 60, 680, 940], "label": "texto: CORRIDA DO FAROL"}, {"box_2d": [790, 230, 860, 770], "label": "texto: MACEIÓ 2027"}]})
+    if p.startswith("/storage/v1/object/sign/hz-artes"):
+        if p.rstrip("/").endswith("hz-artes"): return resp(route, [{"path": x, "signedURL": "/object/sign/hz-artes/" + x + "?token=t", "signedUrl": "https://exemplo.test/" + x} for x in json.loads(req.post_data)["paths"]])
+        return resp(route, {"signedURL": "/object/sign/hz-artes/x?token=t", "signedUrl": "https://exemplo.test/" + p.split("/hz-artes/")[1]})
+    if p.startswith("/storage/v1/object/hz-artes/"):
+        UPLOADS.append((p.split("/hz-artes/")[1], len(req.post_data_buffer or b""))); return resp(route, {"Key": "hz-artes/x", "Id": "1"})
+    if tab == "hz_fab_clientes":
+        b = (json.loads(req.post_data or "{}").get("p_busca") or "").lower(); return resp(route, [c for c in CLIENTES if b in c["nome"].lower()])
+    if tab == "hz_design_enviar":
+        ENVIOS.append(json.loads(req.post_data)); return resp(route, 77)
     if tab == "hz_perfis":
         x = filtra(list(PERFIS.values()), q); return resp(route, (x[0] if x else None) if obj else x)
-    tabelas = {"hz_ops": OPS, "hz_op_eventos": EVENTOS, "hz_fab_pessoas": PESSOAS, "hz_producao": PROD}
+    tabelas = {"hz_ops": OPS, "hz_op_eventos": EVENTOS, "hz_fab_pessoas": PESSOAS, "hz_producao": PROD, "hz_designs": DESIGNS}
     if tab in tabelas:
         L = tabelas[tab]
         if m == "GET":
@@ -156,7 +172,29 @@ def main():
         with pg.expect_download() as dl: pg.click("#csv")
         assert "Rita Costureira;100;1;100;120;1.2;120,00" in open(dl.value.path(), encoding="utf-8-sig").read()
         pg.screenshot(path=f"{SHOTS}/05_relatorio.png", full_page=True)
-        # 9. usuário sem a Fábrica liberada
+        # 9. design: da OP para o mockup, aprovação do cliente e elementos separados
+        pg.click("nav.bar button[data-r=ops]"); pg.click("[data-f=ativas]"); pg.locator(".card", has_text="Corrida Solidária do Farol").click(); pg.click("#dz")
+        pg.wait_for_selector("text=1. Arte ou logo do cliente"); assert "Corrida Solidária do Farol" in pg.inner_text("#cl")   # cliente já vem da OP
+        assert pg.is_disabled("#gm")
+        pg.set_input_files("#af", os.path.join(RAIZ, "out", "arte_teste.png")); pg.wait_for_selector("img#ai"); assert pg.is_enabled("#gm")
+        pg.click("[data-pc=polo]"); pg.click("[data-cr='navy blue']"); pg.click("[data-po=frente_costas]"); pg.fill("#ob", "gola em ribana amarela")
+        pg.click("#gm"); pg.wait_for_selector("text=Mockup pronto")
+        m = IA[-1]; assert m["modo"] == "mockup" and m["peca"] == "polo" and m["cor"] == "navy blue" and m["posicao"] == "frente_costas" and len(m["imagem"]) > 1000, {k: v for k, v in m.items() if k != "imagem"}
+        assert DESIGNS and DESIGNS[0]["lead_id"] == 5 and DESIGNS[0]["op_id"] == 1 and DESIGNS[0]["arte_path"].startswith("design/") and len(DESIGNS[0]["mockups"]) == 1, DESIGNS
+        pg.click("[data-env='0']"); pg.wait_for_selector("text=Enviado para a conversa do cliente")
+        e = ENVIOS[-1]; assert e["p_lead"] == 5 and e["p_caminho"] == "design/mock-1.png" and "Polo" in e["p_nome"] and "Azul marinho" in e["p_nome"], e
+        pg.wait_for_selector("text=enviado ao cliente ✓")
+        pg.screenshot(path=f"{SHOTS}/06_design_mockup.png", full_page=True)
+        pg.click("#se"); pg.wait_for_selector("text=3 elemento(s) separados")
+        assert len(DESIGNS[0]["elementos"]) == 3 and DESIGNS[0]["elementos"][1]["label"] == "texto: CORRIDA DO FAROL"
+        # o recorte tem fundo transparente (canto do logo) e mantém a tinta (centro do logo)
+        alfa = pg.evaluate("""async () => { const img = [...document.querySelectorAll('#el img')][0]; await img.decode();
+            const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+            return [g.getImageData(1, 1, 1, 1).data[3], g.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3]]; }""")
+        assert alfa[0] == 0 and alfa[1] == 255, alfa
+        pg.screenshot(path=f"{SHOTS}/07_design_elementos.png", full_page=True)
+        pg.click("nav.bar button[data-r=design]"); pg.wait_for_selector("text=Corrida Solidária do Farol"); pg.wait_for_selector("text=Enviado ao cliente")
+        # 10. usuário sem a Fábrica liberada
         p2 = ctx.new_page(); p2.goto(base); p2.evaluate("s => localStorage.setItem('radar-horizontal-auth', s)", sessao(SEM)); p2.goto(base)
         p2.wait_for_selector("text=Sem acesso à Fábrica"); assert p2.locator("nav.bar").is_hidden()
         b.close()

@@ -69,10 +69,11 @@ function telaLogin() {
 function ir(r) { location.hash = r; }
 function rota() {
   if (!ME) return;
-  const [r, id] = (location.hash.slice(1) || 'painel').split('/');
+  const [r, id, extra] = (location.hash.slice(1) || 'painel').split('/');
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === (r === 'op' ? 'ops' : r)));
   window.scrollTo(0, 0);
   if (r === 'op') return telaOP(Number(id));
+  if (r === 'design') return !id ? window.DESIGN.lista() : id === 'novo' ? window.DESIGN.tela(null, extra ? Number(extra) : null) : window.DESIGN.tela(Number(id));
   ({ painel: telaPainel, ops: () => telaOPs(id), lancar: telaLancar, equipe: telaEquipe, relatorio: telaRelatorio }[r] || telaPainel)();
 }
 window.addEventListener('hashchange', rota);
@@ -210,7 +211,7 @@ async function telaOP(id) {
 
   <h2>🧵 Produção deste pedido</h2>
   ${SETORES.filter(([k]) => k !== 'faccao' || porSetor.faccao).map(([k, n]) => `<div class="ln" style="display:block"><div class="pessoa"><span>${n}</span><span class="meta">${num(porSetor[k] || 0)} de ${num(o.total_pecas)}</span></div><div class="barra ${(porSetor[k] || 0) >= o.total_pecas && o.total_pecas ? 'ok' : ''}"><i style="width:${pct(porSetor[k] || 0, o.total_pecas)}%"></i></div></div>`).join('')}
-  <div class="acts"><button id="lc">✂️ Lançar produção deste pedido</button></div>
+  <div class="acts"><button id="lc">✂️ Lançar produção deste pedido</button><button class="alt" id="dz">🎨 Mockup / design</button></div>
   ${prods.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mute)">Lançamentos (${prods.length})</summary>${prods.map(x => `<div class="ln"><i>•</i><span>${dataBR(x.dia)} · ${esc(nomeP(x.pessoa_id))} · ${esc(SETORES.find(s => s[0] === x.setor)?.[1] || x.setor)}: <b>${num(x.quantidade)}</b>${x.nota ? ' · ' + esc(x.nota) : ''}</span></div>`).join('')}</details>` : ''}
 
   <h2>🕓 Histórico</h2>
@@ -225,6 +226,7 @@ async function telaOP(id) {
     } catch (er) { toast(er.message); }
   };
   $('#lc').onclick = () => dialogLancar(o.id, () => telaOP(o.id));
+  $('#dz').onclick = () => ir('design/novo/' + o.id);
 }
 
 /* ============ novo pedido avulso ============ */
