@@ -1,6 +1,6 @@
 // Fila de lutas e cadastro de vídeo.
-import { sb, q, $, $$, app, esc, topo, vazio, campo, opcoes, formulario, fechar, aviso, selo, dataBR, lerTempo, ic } from './nucleo.js?v=202612170200';
-import { lerLink, guardarLocal } from './video.js?v=202612170200';
+import { sb, q, $, $$, app, esc, topo, vazio, campo, opcoes, formulario, fechar, aviso, selo, dataBR, lerTempo, ic } from './nucleo.js?v=202612201700';
+import { lerLink, guardarLocal } from './video.js?v=202612201700';
 export async function telaLutas() {
   const ls = await q(sb.from('tk_lutas').select('id,titulo,evento,data,status,origem,criado_em,lutador:tk_lutadores!tk_lutas_lutador_id_fkey(nome,tipo)').order('criado_em', { ascending: false }).limit(300));
   let f = 'todas'; const F = [['todas', 'Todas'], ['recebida', 'Novas'], ['em_analise', 'Em análise'], ['concluida', 'Analisadas']];

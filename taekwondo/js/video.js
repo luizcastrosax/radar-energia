@@ -1,5 +1,5 @@
 // Um controle único para três origens: YouTube, arquivo do aparelho e Google Drive.
-import { $, esc, mmss } from './nucleo.js?v=202612170200';
+import { $, esc, mmss } from './nucleo.js?v=202612201700';
 export function lerLink(txt) {
   let u; try { u = new URL(String(txt || '').trim()); } catch { return null; }
   const h = u.hostname.replace(/^(www|m|music)\./, '');

@@ -135,3 +135,15 @@ textarea{min-height:86px;resize:vertical;display:block}
 @media(min-width:700px){.golpes{grid-template-columns:repeat(4,1fr)}}
 .nq{white-space:nowrap}
 #cls{gap:5px}#cls button{flex:1 0 auto;padding:0 10px}
+
+/* aulas e chamada */
+.dia{display:grid;justify-items:center;min-width:50px;padding:6px 4px;border-radius:10px;background:var(--placa2);color:var(--fraco);font-size:12px;line-height:1.15;text-transform:capitalize;flex:none}
+.dia b{font:700 22px/1 var(--num);color:#fff}
+.contas{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.selo.hong{background:#4a1a1f;color:#ffb3ba}
+.chamada{gap:10px}
+.pf{display:flex;gap:5px;flex:none}
+.pf button{width:40px;height:40px;border:1px solid var(--linha);background:none;border-radius:9px;font-weight:700;color:var(--fraco)}
+.pf button[aria-pressed=true][data-s=presente]{background:#16382a;color:#7fe0b2;border-color:#24704f}
+.pf button[aria-pressed=true][data-s=falta]{background:#4a1a1f;color:#ffb3ba;border-color:#7a2a33}
+.pf button[aria-pressed=true][data-s=justificada]{background:#3a2f12;color:#f0cd72;border-color:#6a5420}

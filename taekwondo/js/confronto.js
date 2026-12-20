@@ -1,7 +1,7 @@
 // Plano: meu lutador em cima do adversário.
-import { sb, q, $, $$, app, esc, foto, topo, campo, aviso, ligarForm } from './nucleo.js?v=202612170200';
-import { PLANO, FICHA } from './catalogo.js?v=202612170200';
-import { resumo, marcasDe } from './estatistica.js?v=202612170200';
+import { sb, q, $, $$, app, esc, foto, topo, campo, aviso, ligarForm } from './nucleo.js?v=202612201700';
+import { PLANO, FICHA } from './catalogo.js?v=202612201700';
+import { resumo, marcasDe } from './estatistica.js?v=202612201700';
 export async function telaDuelo(meuId, advId) {
   const [ls, conf, mk, adv] = await Promise.all([q(sb.from('tk_lutadores').select('id,nome,equipe,foto,categoria,ficha').in('id', [meuId, advId])), q(sb.from('tk_confrontos').select('*').eq('meu_id', meuId).eq('adversario_id', advId).maybeSingle()), marcasDe(meuId), marcasDe(advId)]);
   const eu_ = ls.find(l => l.id === meuId), ele = ls.find(l => l.id === advId); if (!eu_ || !ele) { app.innerHTML = topo('Plano não encontrado', '#/adversarios'); return; }
