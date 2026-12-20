@@ -171,7 +171,7 @@ const LIG = { interessado: ['✅', 'Gostou · foi pro CRM', 'ok'], retornar: ['�
   sem_interesse: ['🚫', 'Não tem interesse', 'nao'], nao_trabalha: ['🚫', 'Não trabalha com isso', 'nao'], ja_tem_fornecedor: ['🚫', 'Já tem fornecedor', 'nao'], nao_ligar: ['⛔', 'Pediu para não ligar mais', 'nao'],
   nao_atendeu: ['📵', 'Não atendeu', 'mudo'], numero_errado: ['📵', 'Número errado', 'mudo'], contador: ['📵', 'Telefone do contador', 'mudo'] };
 const LIC_ST = [['nova','Nova'],['analisando','Analisando'],['participando','Vamos participar'],['descartada','Descartada']];
-const PRODUTOS = ['Camiseta de malha (algodão/PV)','Dry fit / esportiva','Camisa polo','Camisa social (camisaria)','Abadá','Boné','Calça','Bermuda / short','Meião','Jaqueta / corta-vento','Fardamento completo','Outro'];
+const PRODUTOS = ['Camiseta de malha (algodão/PV)','Dry fit / esportiva','Camisa polo','Camisa social (camisaria)','Abadá','Boné','Calça','Bermuda / short','Meião','Jaqueta / corta-vento','Fardamento completo','Moda praia (biquíni, maiô, sunga)','Moda fitness','Outro'];
 const TAM_ADULTO = ['PP','P','M','G','GG','XG','XGG'];
 const TAM_INFANTIL = ['2','4','6','8','10','12','14','16'];
 let CONFIG = {};   // dados da empresa e Pix (tabela hz_config, editável pelo admin)
@@ -180,7 +180,7 @@ const reais = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', c
 const totalItens = it => (it || []).reduce((a, i) => a + Number(i.quantidade || 0) * Number(i.valor_unit || 0), 0);
 const pecas = it => (it || []).reduce((a, i) => a + Number(i.quantidade || 0), 0);
 const linhaItem = i => `${i.quantidade ? num(i.quantidade) + ' ' : ''}${i.descricao || i.produto || ''}`;
-const TIPOS = ['Igreja','Escola','Evento ou corrida','Empresa','Órgão público','Outro'];
+const TIPOS = ['Igreja','Escola','Evento ou corrida','Empresa','Órgão público','Marca própria','Loja ou revenda','Outro'];
 const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}, da T-Shirt Horizontal, fábrica de camisas personalizadas e fardamento em Maceió. 👕\n\nEncontrei o contato de {empresa} e queria apresentar nosso trabalho: atendemos {publico} com malha, dry fit, polo e camisa social, direto da fábrica.\n\nPosso preparar um orçamento sem compromisso?\n\nSe preferir, fale comigo, veja os preços e acompanhe seu pedido pelo nosso espaço de atendimento:\n{link}\n🔒 Link oficial da T-Shirt Horizontal: abre no navegador, sem baixar nada e sem cadastro.\n\nSe não quiser receber contato, é só me avisar.';
 const PUBLICO = {'Igrejas e ministérios':'igrejas e ministérios (congressos, retiros, equipes)','Escolas e colégios':'escolas (fardamento e eventos)','Faculdades e cursos':'faculdades e cursos','Órgãos públicos e secretarias':'secretarias e órgãos públicos','Corridas e eventos esportivos':'corridas e eventos esportivos (kit atleta e staff)','Organizadores de eventos e festas':'eventos e festas','Agências de promoção e publicidade':'agências e ações promocionais','Clubes e associações esportivas':'clubes e equipes','Academias e estúdios fitness':'academias','Associações, sindicatos e ONGs':'associações e sindicatos'};
 const CONSENT = 'Autorizo o uso dos dados informados para elaboração do orçamento de camisas/fardamento e para contato por WhatsApp, telefone ou e-mail sobre esse pedido. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).';

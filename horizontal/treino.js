@@ -20,6 +20,37 @@ window.TREINO = (() => {
       ],
     },
     {
+      id: 'oferta', icone: '🤝', titulo: 'O que oferecemos e como vendemos', min: 6,
+      html: `<p>São as condições que a Horizontal sempre publicou no site. Fale exatamente assim com o cliente; se alguma mudar, a gerência atualiza esta aula.</p>
+      <h4>As três frentes da fábrica</h4>
+      <ul><li><b>Eventos e equipes</b>: camisas, uniformes e fardamento para igrejas, escolas, corridas, empresas e prefeituras. <b>A partir de 50 peças.</b></li>
+      <li><b>Marca própria (private label)</b>: moda praia, fitness e camisaria com a etiqueta, a tag e a embalagem do cliente. <b>A partir de 200 peças por coleção.</b> Ideal para lojistas, revendedoras e influenciadoras.</li>
+      <li><b>Atacado</b>: linha de biquínis, maiôs e sungas para lojas e revendedores.</li></ul>
+      <h4>Nossas condições</h4>
+      <ul><li><b>Arte inclusa</b>: o cliente manda a ideia ou o logo e a gente ajusta até ele aprovar, sem custo de design.</li>
+      <li><b>Prazo</b>: 15 dias úteis a partir da arte aprovada e da entrada paga.</li>
+      <li><b>Pagamento</b>: 50% de entrada para começar e 50% na entrega.</li>
+      <li><b>Preço por quantidade</b>: quanto maior o lote, menor o valor por peça (faixas de 50, 100 a 200 e acima de 200).</li>
+      <li><b>Entrega</b>: retirada em Maceió ou envio para todo o Nordeste.</li>
+      <li><b>Setor público</b>: participamos de pregões, registro de preços e credenciamentos (veja a aba Guia).</li></ul>
+      <h4>Quando cada cliente compra</h4>
+      <ul><li><b>Corridas de rua</b>: o organizador fecha de 60 a 90 dias antes da prova.</li>
+      <li><b>Carnaval e prévias</b>: abadás e camisas de bloco, de agosto a fevereiro.</li>
+      <li><b>Formaturas e atléticas</b>: no início de cada semestre.</li>
+      <li><b>Volta às aulas</b>: fardamento escolar, de outubro a janeiro.</li></ul>
+      <p>Use isso para puxar o cliente antes da época: quem fecha cedo garante o prazo e o melhor preço.</p>
+      <h4>Perguntas que o cliente sempre faz</h4>
+      <ul><li><b>"Qual o mínimo?"</b> 50 peças em camisas personalizadas; 200 por coleção em marca própria.</li>
+      <li><b>"Vocês criam a arte?"</b> Sim, sem custo extra. Se ele já tiver a arte, a gente adapta para a produção.</li>
+      <li><b>"Entregam fora de Maceió?"</b> Sim, em todo o Nordeste.</li>
+      <li><b>"Como recebo o orçamento?"</b> Pelo link de orçamento do vendedor ou direto no WhatsApp, com peça, quantidade e data.</li></ul>`,
+      quiz: [
+        ['Qual é o pedido mínimo de camisas personalizadas?', ['10 peças', '50 peças', '200 peças'], 1, '50 peças em camisas; 200 por coleção é o mínimo da marca própria.'],
+        ['Como funciona o pagamento?', ['100% antes de produzir', '50% de entrada e 50% na entrega', 'Tudo na entrega'], 1, 'Entrada de 50% para iniciar e o restante na entrega.'],
+        ['Um organizador de corrida costuma fechar as camisas…', ['Na semana da prova', 'De 60 a 90 dias antes', 'Depois da prova'], 1, 'Por isso vale procurar os organizadores com 3 meses de antecedência.'],
+      ],
+    },
+    {
       id: 'fibras', icone: '🌱', titulo: 'Fibras: algodão, poliéster, viscose e misturas', min: 8,
       html: `<p>Todo tecido começa numa <b>fibra</b>. A fibra decide conforto, durabilidade, preço e <b>que tipo de estampa o tecido aceita</b>.</p>
       <table class="tb"><tr><th>Fibra</th><th>Pontos fortes</th><th>Cuidados</th></tr>
