@@ -100,14 +100,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <footer id="rodape"></footer>
 <nav class="bar" id="bar" hidden>
   <button data-r="buscar"><span>🔎</span>Buscar</button>
-  <button data-r="licitacoes"><span>🏛️</span>Licitações<b class="badge" id="bLic" hidden></b></button>
-  <button data-r="secretaria"><span>🤖</span>Secretária</button>
   <button data-r="crm"><span>📋</span>CRM<b class="badge" id="bCrm" hidden></b></button>
   <button data-r="orcamentos"><span>🧾</span>Orçamentos<b class="badge" id="bPed" hidden></b></button>
-  <button data-r="treinamento"><span>🎓</span>Treino</button>
   <button data-r="precos"><span>💲</span>Preços</button>
-  <button data-r="custos"><span>🧮</span>Custos</button>
+  <button data-r="licitacoes"><span>🏛️</span>Licitações<b class="badge" id="bLic" hidden></b></button>
+  <button data-r="secretaria"><span>🤖</span>Secretária</button>
   <button data-r="guia"><span>📘</span>Guia</button>
+  <button data-r="treinamento"><span>🎓</span>Treino</button>
+  <button data-r="custos"><span>🧮</span>Custos</button>
   <button data-r="espiao" hidden><span>🕵️</span>Espião</button>
   <button data-r="fabrica" hidden><span>🏭</span>Fábrica</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
@@ -124,6 +124,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <script src="treino.js"></script>
 <script src="conversa.js"></script>
 <script src="precos.js"></script>
+<script src="catalogo.js"></script>
 <script src="espiao.js"></script>
 <script>
 'use strict';
@@ -204,12 +205,12 @@ function pode(r) {
   if (r === 'conta') return true;
   if (r === 'conversa') return pode('crm');
   if (r === 'precos') return pode('orcamentos') || pode('crm');
-  if (r === 'admin') return ME?.papel === 'admin' && !verComo();
+  if (r === 'admin' || r === 'catalogo') return ME?.papel === 'admin' && !verComo();
   if (ME?.papel === 'admin' && !verComo()) return true;
   return (verComo() ? PRESETS.vendedor : (ME?.modulos || [])).includes(r);
 }
 // Barra de baixo: no máximo 5 botões cabem no celular. Se houver mais abas, as menos usadas vão para "Mais".
-const NAV_FIXOS = ['buscar', 'licitacoes', 'crm', 'orcamentos'];
+const NAV_FIXOS = ['buscar', 'crm', 'orcamentos', 'licitacoes'];   // ordem do trabalho: achar o cliente → atender → orçar
 function navVisiveis() { return [...document.querySelectorAll('nav.bar button')].map(b => b.dataset.r).filter(r => r !== 'mais' && pode(r)); }
 const NAV_SO_MAIS = ['espiao', 'fabrica'];   // abas que ficam sempre dentro do "Mais"
 function navNoMais() {
@@ -240,6 +241,7 @@ async function carregarSegmentos() {
 const params = new URLSearchParams(location.search);
 async function iniciar() {
   rodape();
+  if (params.has('catalogo')) return window.CATALOGO.publico(params.get('catalogo'));
   if (params.has('ref') || params.has('orcamento')) return telaPedidoPublico(params.get('ref'));
   if (params.has('sair')) return telaOptout();
   if (params.has('grade')) return telaGradePublica(params.get('grade'));
@@ -283,7 +285,7 @@ function ir(r) { location.hash = r; }
 function rota() {
   let r = (location.hash.slice(1) || 'buscar').split('/')[0];
   if (!pode(r)) r = ['buscar', 'crm', 'orcamentos', 'treinamento'].find(pode) || 'conta';
-  const rr = r === 'conversa' ? 'crm' : r;
+  const rr = r === 'conversa' ? 'crm' : r === 'catalogo' ? 'admin' : r;
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === rr || (b.dataset.r === 'mais' && navNoMais().includes(rr))));
   window.scrollTo(0, 0);
   if (r === 'conversa') return window.CONVERSA.tela(Number(location.hash.split('/')[1]));
@@ -292,7 +294,7 @@ function rota() {
       <iframe id="fabFrame" src="../fabrica/?embed=1${location.hash.split('/')[1] ? '#' + location.hash.split('/').slice(1).join('/') : ''}" title="Fábrica" style="width:100%;height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:14px;background:var(--bg,#03072a)"></iframe>`;
     return;
   }
-  ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, catalogo: () => window.CATALOGO.editor(app), admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => b.dataset.r === 'mais' ? menuMais() : ir(b.dataset.r));
 function menuMais() {
@@ -1336,11 +1338,12 @@ window.LINK_SEGURO = LINK_SEGURO;
 const textoPedido = (link, contato) => `Olá${contato ? ', ' + String(contato).trim().split(/\s+/)[0] : ''}! Aqui é ${meuNome() || 'a equipe'}, da T-Shirt Horizontal. 👕\n\nPara eu montar o seu orçamento certinho, preencha por este link as peças, as quantidades e a data em que você precisa. Se tiver a arte ou a logo, já pode anexar:\n${link}\n\n${LINK_SEGURO} Leva uns 2 minutos.\n\nAssim que chegar, eu te chamo aqui com os valores. Qualquer dúvida, é só me responder.`;
 async function telaOrcamentos() {
   const link = location.origin + location.pathname + '?ref=' + ME.id;
-  app.innerHTML = `<h1>Pedidos de orçamento</h1><p class="lead">Seu link pessoal: a igreja, a escola, o organizador da corrida ou a empresa preenche quantidade, modelo e data, manda a arte e autoriza o contato.</p>
+  app.innerHTML = `<h1>Pedidos de orçamento</h1><div id="catCard"></div><p class="lead">Link direto do formulário: a igreja, a escola, o organizador da corrida ou a empresa preenche quantidade, modelo e data, manda a arte e autoriza o contato.</p>
   <div class="link">${esc(link)}</div>
   <div class="acts"><button class="sm" id="zpl">💬 Enviar pelo WhatsApp</button><button class="sm alt" id="cp">Copiar mensagem</button><button class="sm alt" id="sh">Compartilhar</button></div>
   <p class="lead" style="font-size:12px">O link vai com uma mensagem explicando o que é, com o seu nome, para o cliente abrir com segurança.</p>
   <h2>Recebidos</h2><div id="lista"><div class="spin">CARREGANDO…</div></div>`;
+  window.CATALOGO.cartao($('#catCard'));
   const txt = textoPedido(link);
   $('#zpl').onclick = () => abrirWhats(null, txt);
   $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('Mensagem com o link copiada'); } catch { prompt('Copie a mensagem:', txt); } };
@@ -1402,12 +1405,17 @@ async function telaPedidoPublico(ref) {
   </form>
   <p class="lead" style="margin-top:14px;font-size:12px">Seus dados são usados só para este orçamento. Para pedir exclusão, <a href="?sair">clique aqui</a>.</p>`;
   let tipo = TIPOS[0];
+  // Vindo do catálogo: já marca para quem é, a peça e o nome do item escolhido
+  const tpQ = params.get('tipo'), pcQ = params.get('peca'), itQ = (params.get('item') || '').slice(0, 120);
+  if (tpQ && TIPOS.includes(tpQ)) { tipo = tpQ; app.querySelectorAll('#tp .chip').forEach(x => x.classList.toggle('on', x.dataset.t === tpQ)); }
   const peca = () => `<div class="card it" style="padding:10px;margin-bottom:8px">
       <div class="row"><div><label style="margin-top:0">Peça</label><select class="ip">${PRODUTOS.map(p => `<option>${p}</option>`).join('')}</select></div><div style="flex:.55"><label style="margin-top:0">Quantidade</label><input class="iq" inputmode="numeric" placeholder="ex.: 150"></div></div>
       <label>Detalhes desta peça (opcional)</label><input class="id" maxlength="200" placeholder="ex.: gola V, azul marinho, logo no peito">
       <button type="button" class="back irm" style="color:#ffb4a9;font-size:13px">Remover esta peça</button></div>`;
   const ajustar = () => app.querySelectorAll('#its .irm').forEach(x => x.hidden = app.querySelectorAll('#its .it').length < 2);
   $('#its').innerHTML = peca(); ajustar();
+  if (pcQ && PRODUTOS.includes(pcQ)) app.querySelector('#its .ip').value = pcQ;
+  if (itQ) app.querySelector('#its .id').value = 'Vi no catálogo: ' + itQ;
   $('#addit').onclick = () => { if (app.querySelectorAll('#its .it').length >= 20) return; $('#its').insertAdjacentHTML('beforeend', peca()); ajustar(); };
   $('#its').onclick = e => { if (e.target.closest('.irm')) { e.target.closest('.it').remove(); ajustar(); } };
   app.querySelectorAll('#tp .chip').forEach(b => b.onclick = () => { tipo = b.dataset.t; app.querySelectorAll('#tp .chip').forEach(x => x.classList.toggle('on', x === b)); });
@@ -1460,6 +1468,8 @@ async function telaAdmin() {
   const pend = (pes.data || []).filter(p => p.papel === 'pendente');
   app.innerHTML = `<h1>Administração</h1><p class="lead">Base da Receita: <b>${s.base || 'ainda não importada'}</b></p>
   <div class="stat"><div><b>${num(s.al)}</b><span>clientes em AL</span></div><div><b>${num(s.pe)}</b><span>clientes em PE</span></div><div><b>${num(s.licitacoes)}</b><span>licitações abertas</span></div><div><b>${num(s.pedidos)}</b><span>pedidos de orçamento</span></div><div><b>${num(s.leads)}</b><span>contatos no CRM</span></div><div><b>${num(s.fechados)}</b><span>fechados</span></div></div>
+  <h2>Catálogo digital</h2>
+  <button class="alt" id="admCat" style="width:100%">📖 Editar o catálogo (peças, fotos e ordem)</button>
   <h2>Equipe</h2>
   <button id="convidar" style="width:100%">➕ Convidar funcionário</button>
   <p class="lead" style="font-size:13px;margin-top:6px">Ele recebe o link no WhatsApp com o passo a passo para instalar o app no celular e já entra liberado.</p>
@@ -1529,6 +1539,7 @@ async function telaAdmin() {
     linhas.forEach(l => CONFIG[l.chave] = l.valor); toast('Dados da empresa salvos');
   };
   $('#pend').onclick = async ev => { const b = ev.target.closest('button[data-p]'); if (!b) return; await sb.from('hz_perfis').update({ papel: b.dataset.p }).eq('id', b.closest('.card').dataset.id); toast('Atualizado'); telaAdmin(); };
+  $('#admCat').onclick = () => ir('catalogo');
   $('#verVend').onclick = () => { sessionStorage.setItem('hz_vercomo', '1'); aplicarNav(); ir('buscar'); };
   $('#eq').onclick = async ev => {
     const b = ev.target.closest('[data-mba]'); if (!b) return;
