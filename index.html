@@ -101,6 +101,20 @@ const FAIXAS = [[1,'Até R$ 500/mês'],[2,'R$ 500 a R$ 1.000'],[3,'R$ 1.000 a R$
 const UFS = {AL:'Alagoas', PE:'Pernambuco'};
 const STATUS = [['novo','Novo'],['contatado','Contatado'],['proposta','Proposta enviada'],['negociando','Negociando'],['fechado','Fechado ✅'],['perdido','Perdido']];
 const stNome = s => (STATUS.find(x => x[0] === s) || [s, s])[1];
+// Funil oficial da iGreen (trazido do antigo iGreen CRM)
+const SIT = [['001','Contato recebido'],['010','Em atendimento'],['033','Link enviado'],['045','Capturando documentos'],['058','Documento ilegível'],['070','Análise da iGreen'],['078','Reanálise'],['090','Cadastro aprovado'],['100','Cliente ativo'],['200','Licenciado ativo'],['999','Perdido']];
+const SIT_ACAO = {'001':'Retomar a conversa','010':'Responder no WhatsApp','033':'Acompanhar o acesso ao link','045':'Acompanhar o envio dos documentos','058':'Pedir nova foto do documento','070':'Aguardar a análise da iGreen','078':'Aguardar a reanálise','090':'Confirmar com o cliente','100':'Pedir indicações','200':'Treinar e acompanhar'};
+const TIPOS = [['cliente','Cliente (desconto)'],['licenciado','Candidato a licenciado'],['captador','Time de captação']];
+const ORIGENS = [['base','Base da Receita'],['link','Link de captação'],['documentos','Enviou documentos'],['whatsapp','WhatsApp direto'],['anuncio','Anúncio Meta'],['indicacao','Indicação'],['portaporta','Porta a porta']];
+const nomeDe = (lista, v) => (lista.find(x => x[0] === v) || [v, v || ''])[1];
+// A situação na iGreen puxa a etapa de venda junto (o licenciado não precisa mexer nas duas)
+function statusPelaSituacao(sit, status) {
+  if (sit === '100' || sit === '200') return 'fechado';
+  if (sit === '999') return 'perdido';
+  if (['033','045','058','070','078','090'].includes(sit) && ['novo','contatado','proposta'].includes(status)) return 'negociando';
+  if (sit === '010' && status === 'novo') return 'contatado';
+  return status;
+}
 const MSG_PADRAO = 'Olá, tudo bem? Aqui é {meu_nome}. Trabalho com redução na conta de energia para empresas como a {empresa}, sem obra e sem investimento. Posso te mostrar quanto daria de economia com base na sua última fatura?';
 const CONSENT = 'Autorizo o uso dos meus dados e da fatura enviada para análise de economia na conta de energia e para contato por WhatsApp, telefone ou e-mail sobre essa proposta. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).';
 
@@ -303,55 +317,120 @@ function mensagem(empresa) { return (localStorage.getItem('radar_msg') || MSG_PA
 function abrirZap(tel, empresa) { window.open(`https://wa.me/${wa(tel)}?text=${encodeURIComponent(mensagem(empresa))}`, '_blank'); }
 async function salvarLead(e, status, silencioso) {
   try {
-    ck(await sb.from('leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.whatsapp || e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: st.uf, status, consumo_estimado: e.consumo_estimado }));
+    ck(await sb.from('leads').insert({ owner: ME.id, cnpj: e.cnpj, nome: e.nome_fantasia || e.razao_social, telefone: e.whatsapp || e.telefone1 || e.telefone2, email: e.email, segmento: e.segmento, municipio: e.municipio, uf: st.uf, status, consumo_estimado: e.consumo_estimado, origem: 'base' }));
     if (!silencioso) toast('Salvo no seu CRM'); return true;
   } catch (er) { toast(er.message); return false; }
 }
 
 /* ============ CRM ============ */
 let crmFiltro = 'ativos';
+const emAberto = l => !['fechado', 'perdido'].includes(l.status);
+function filtroCRM(s, hoje) {
+  return {
+    ativos: emAberto,
+    hoje: l => l.proximo_contato && l.proximo_contato <= hoje && emAberto(l),
+    pend: l => l.pendencias > 0 && emAberto(l),
+    lic: l => l.tipo === 'licenciado',
+    capt: l => l.tipo === 'captador',
+    igreen: l => l.situacao === '100' || l.situacao === '200'
+  }[s] || (l => l.status === s);
+}
+function painelCRM(leads) {
+  const vivos = leads.filter(l => l.status !== 'perdido' && l.situacao !== '999');
+  const n = f => leads.filter(f).length;
+  const conta = leads.filter(l => l.situacao === '100').reduce((t, l) => t + Number(l.valor_fatura || 0), 0);
+  const funil = SIT.filter(([c]) => c !== '999').map(([c, nome]) => [c, nome, n(l => l.situacao === c)]);
+  const semEtapa = n(l => !l.situacao && l.status !== 'perdido');
+  const max = Math.max(1, semEtapa, ...funil.map(x => x[2]));
+  const barra = (nome, q) => `<div class="ln" style="align-items:center"><span style="flex:0 0 46%;font-size:13px">${esc(nome)}</span><span style="flex:1;background:#081a11;border-radius:6px;height:14px;overflow:hidden"><span style="display:block;height:100%;width:${Math.round(q / max * 100)}%;background:var(--neon2)"></span></span><b style="flex:0 0 34px;text-align:right">${q}</b></div>`;
+  return `<details class="card" id="painel"><summary style="cursor:pointer;font-weight:800">📊 Painel do funil iGreen</summary>
+  <div class="stat" style="margin-top:12px"><div><b>${n(l => l.tipo === 'cliente' && emAberto(l))}</b><span>clientes em andamento</span></div><div><b>${n(l => l.tipo === 'licenciado' && emAberto(l))}</b><span>candidatos a licenciado</span></div><div><b>${n(l => l.pendencias > 0 && emAberto(l))}</b><span>com pendência</span></div><div><b>${n(l => l.situacao === '100')}</b><span>clientes ativos na iGreen</span></div><div><b>${n(l => l.situacao === '200')}</b><span>licenciados ativos</span></div><div><b>${brl(conta)}</b><span>soma das faturas dos clientes ativos</span></div></div>
+  <h3 style="margin:14px 0 6px">Onde os leads estão no cadastro da iGreen</h3>
+  ${barra('Ainda sem etapa na iGreen', semEtapa)}${funil.map(([, nome, q]) => barra(nome, q)).join('')}
+  <p class="lead" style="font-size:12px;margin:8px 0 0">${vivos.length} leads ativos · ${n(l => l.tipo === 'captador')} no time de captação</p></details>`;
+}
 async function telaCRM() {
   app.innerHTML = '<h1>Meu CRM</h1><div class="spin">CARREGANDO…</div>';
   let q = sb.from('leads').select('*').order('updated_at', { ascending: false }).limit(500);
   if (ME.papel !== 'admin') q = q.eq('owner', ME.id);
   const r = await q; const leads = r.data || [];
   const hoje = new Date().toISOString().slice(0, 10);
-  const cont = s => leads.filter(l => s === 'ativos' ? !['fechado', 'perdido'].includes(l.status) : s === 'hoje' ? l.proximo_contato && l.proximo_contato <= hoje && !['fechado','perdido'].includes(l.status) : l.status === s).length;
-  const lista = leads.filter(l => crmFiltro === 'ativos' ? !['fechado', 'perdido'].includes(l.status) : crmFiltro === 'hoje' ? l.proximo_contato && l.proximo_contato <= hoje && !['fechado','perdido'].includes(l.status) : l.status === crmFiltro);
+  const cont = s => leads.filter(filtroCRM(s, hoje)).length;
+  const lista = leads.filter(filtroCRM(crmFiltro, hoje));
+  const FILTROS = [['ativos','Em andamento'],['hoje','Retornar hoje'],['pend','Com pendência'],['lic','Candidatos a licenciado'],['capt','Time de captação'],['igreen','Ativos na iGreen'], ...STATUS];
   app.innerHTML = `<h1>Meu CRM</h1><p class="lead">${leads.length} contatos${ME.papel === 'admin' ? ' (todos os licenciados)' : ''}</p>
-  <div class="tabs">${[['ativos','Em andamento'],['hoje','Retornar hoje'], ...STATUS].map(([s, n]) => `<button class="sm ${s === crmFiltro ? '' : 'alt'}" data-f="${s}">${n} (${cont(s)})</button>`).join('')}</div>
+  <div class="acts" style="margin:0 0 12px"><button class="sm" id="novo">＋ Novo lead</button><button class="sm alt" id="csv" ${leads.length ? '' : 'disabled'}>⬇️ Baixar planilha</button></div>
+  ${painelCRM(leads)}
+  <div class="tabs">${FILTROS.map(([s, n]) => `<button class="sm ${s === crmFiltro ? '' : 'alt'}" data-f="${s}">${n} (${cont(s)})</button>`).join('')}</div>
   <div id="lista">${lista.map(l => `<div class="card" data-id="${l.id}">
-    <div class="top"><div><h3>${esc(l.nome)}</h3><div class="rz">${esc([l.segmento, l.municipio && l.municipio + '/' + l.uf].filter(Boolean).join(' · '))}</div></div><span class="tag ${l.status === 'fechado' ? '' : l.status === 'perdido' ? 'r' : 'g'}">${stNome(l.status)}</span></div>
+    <div class="top"><div><h3>${esc(l.nome)}</h3><div class="rz">${esc([l.segmento, l.municipio && l.municipio + (l.uf ? '/' + l.uf : ''), l.origem && nomeDe(ORIGENS, l.origem)].filter(Boolean).join(' · '))}</div></div><span class="tag ${l.status === 'fechado' ? '' : l.status === 'perdido' ? 'r' : 'g'}">${stNome(l.status)}</span></div>
+    ${l.situacao || (l.tipo && l.tipo !== 'cliente') ? `<div class="tags">${l.situacao ? `<span class="tag ${l.situacao === '058' || l.situacao === '999' ? 'r' : l.situacao === '100' || l.situacao === '200' ? '' : 'g'}">iGreen ${l.situacao} · ${esc(nomeDe(SIT, l.situacao))}</span>` : ''}${l.tipo && l.tipo !== 'cliente' ? `<span class="tag g">${esc(nomeDe(TIPOS, l.tipo))}</span>` : ''}</div>` : ''}
     <div class="ln"><i>⚡</i><span>${l.valor_fatura ? `<span class="val">${brl(l.valor_fatura)}/mês<em>fatura real</em></span>` : l.consumo_estimado ? `<span class="val">≈ ${brl(l.consumo_estimado)}/mês<em>estimativa</em></span>` : '—'}</span></div>
+    ${l.pendencias > 0 ? `<div class="ln"><i>⚠️</i><span style="color:var(--gold);font-weight:700">${l.pendencias} ${l.pendencias > 1 ? 'pendências' : 'pendência'}${l.pendencia_texto ? ': ' + esc(l.pendencia_texto) : ''}</span></div>` : ''}
+    ${l.situacao && SIT_ACAO[l.situacao] && emAberto(l) || l.situacao === '100' || l.situacao === '200' ? `<div class="ln"><i>👉</i><span>Próximo passo: ${esc(SIT_ACAO[l.situacao] || '')}</span></div>` : ''}
     ${l.proximo_contato ? `<div class="ln"><i>📅</i><span ${l.proximo_contato <= hoje ? 'style="color:var(--gold);font-weight:700"' : ''}>Retornar em ${l.proximo_contato.split('-').reverse().join('/')}</span></div>` : ''}
     ${l.notas ? `<div class="ln"><i>📝</i><span>${esc(l.notas.slice(0, 140))}</span></div>` : ''}
-    <div class="acts">${l.telefone ? '<button class="sm" data-a="zap">💬 WhatsApp</button>' : ''}<button class="sm alt" data-a="ed">Atualizar</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve empresas pela busca ou leve captações para o CRM.</div>'}</div>`;
+    <div class="acts">${l.telefone ? '<button class="sm" data-a="zap">💬 WhatsApp</button>' : ''}<button class="sm alt" data-a="ed">Atualizar</button></div></div>`).join('') || '<div class="empty">Nada aqui ainda. Salve empresas pela busca, leve captações para o CRM ou toque em ＋ Novo lead.</div>'}</div>`;
   app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { crmFiltro = b.dataset.f; telaCRM(); });
+  $('#novo').onclick = () => editarLead(null);
+  $('#csv').onclick = () => baixarCSV(leads);
   $('#lista').onclick = ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const l = leads.find(x => x.id == b.closest('.card').dataset.id);
     if (b.dataset.a === 'zap') abrirZap(l.telefone, l.nome); else editarLead(l);
   };
 }
+function baixarCSV(leads) {
+  const cel = v => { v = String(v ?? ''); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const cab = ['Nome','Contato','Telefone','E-mail','CNPJ','Cidade','UF','Segmento','Tipo','Origem','Campanha','Situação iGreen','Etapa de venda','Pendências','O que está pendente','Conta real (R$/mês)','Conta estimada (R$/mês)','Próximo contato','Anotações','Criado em'];
+  const linhas = leads.map(l => [l.nome, l.contato, l.telefone, l.email, l.cnpj && fmtCnpj(l.cnpj), l.municipio, l.uf, l.segmento, nomeDe(TIPOS, l.tipo), l.origem && nomeDe(ORIGENS, l.origem), l.campanha, l.situacao ? l.situacao + ' ' + nomeDe(SIT, l.situacao) : '', stNome(l.status), l.pendencias || 0, l.pendencia_texto, l.valor_fatura != null ? String(l.valor_fatura).replace('.', ',') : '', l.consumo_estimado ?? '', l.proximo_contato ? l.proximo_contato.split('-').reverse().join('/') : '', l.notas, l.created_at ? new Date(l.created_at).toLocaleDateString('pt-BR') : ''].map(cel).join(';'));
+  const blob = new Blob(['\ufeff' + [cab.join(';'), ...linhas].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'radar-energia-crm-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('Planilha baixada');
+}
 function editarLead(l) {
+  const novo = !l; l = l || { status: 'novo', tipo: 'cliente', pendencias: 0 };
+  const opc = (lista, v, vazio) => (vazio ? `<option value="">${vazio}</option>` : '') + lista.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('');
   const d = $('#dlg');
-  d.innerHTML = `<h2 style="margin-top:0">${esc(l.nome)}</h2>
-  <label>Status</label><select id="es">${STATUS.map(([s, n]) => `<option value="${s}" ${s === l.status ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  d.innerHTML = `<h2 style="margin-top:0">${novo ? 'Novo lead' : esc(l.nome)}</h2>
+  ${novo ? `<p class="lead" style="font-size:13px">Para quem chegou pelo anúncio, por indicação, porta a porta ou direto no WhatsApp.</p>
+  <label>Nome *</label><input id="enm" autocomplete="off">
+  <div class="row"><div><label>Cidade</label><input id="ecd" value="${esc(l.municipio)}"></div><div style="flex:0 0 90px"><label>UF</label><input id="euf" maxlength="2" value="AL" style="text-transform:uppercase"></div></div>` : ''}
+  <label>Tipo</label><select id="etp">${opc(TIPOS, l.tipo || 'cliente')}</select>
+  <label>Situação do cadastro na iGreen</label><select id="esi">${opc(SIT.map(([c, n]) => [c, c + ' · ' + n]), l.situacao || '', '— ainda não começou —')}</select>
+  <label>Etapa de venda</label><select id="es">${STATUS.map(([s, n]) => `<option value="${s}" ${s === l.status ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <p class="lead" style="font-size:12px;margin:4px 0 0">A situação na iGreen ajusta a etapa de venda sozinha (cliente ou licenciado ativo vira Fechado).</p>
+  <div class="row"><div style="flex:0 0 110px"><label>Pendências</label><select id="epn">${[0,1,2,3,4,5].map(k => `<option value="${k}" ${k === Number(l.pendencias || 0) ? 'selected' : ''}>${k === 0 ? 'Nenhuma' : k}</option>`).join('')}</select></div><div><label>O que está pendente</label><input id="ept" value="${esc(l.pendencia_texto)}" placeholder="ex.: foto do RG, conta mais recente"></div></div>
+  <label>Origem</label><select id="eor">${opc(ORIGENS, l.origem || (novo ? 'anuncio' : ''), novo ? '' : '—')}</select>
+  <label>Campanha</label><input id="ecp" value="${esc(l.campanha)}" placeholder="nome da campanha ou do anúncio">
   <label>Nome do contato</label><input id="ec" value="${esc(l.contato)}">
   <label>Telefone / WhatsApp</label><input id="et" inputmode="tel" value="${esc(fone(l.telefone))}">
   <label>Valor real da fatura (R$/mês)</label><input id="ev" inputmode="decimal" value="${l.valor_fatura ?? ''}" placeholder="quando o cliente mostrar a conta">
   <label>Próximo contato</label><input id="ep" type="date" value="${l.proximo_contato ?? ''}">
   <label>Anotações</label><textarea id="en">${esc(l.notas)}</textarea>
   <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Salvar</button></div>
-  <p style="text-align:center;margin:12px 0 0"><button class="back" id="del" style="color:#ffb4a9">Excluir do CRM</button></p>`;
+  ${novo ? '' : '<p style="text-align:center;margin:12px 0 0"><button class="back" id="del" style="color:#ffb4a9">Excluir do CRM</button></p>'}`;
   d.showModal();
+  const sitAntes = l.situacao || '';
+  $('#esi').onchange = () => { $('#es').value = statusPelaSituacao($('#esi').value, $('#es').value); };
   $('#cx').onclick = () => d.close();
-  $('#del').onclick = async () => { if (!confirm('Excluir este contato do CRM? A empresa volta a ficar livre para outros licenciados.')) return; await sb.from('leads').delete().eq('id', l.id); d.close(); telaCRM(); };
+  if (!novo) $('#del').onclick = async () => { if (!confirm('Excluir este contato do CRM? A empresa volta a ficar livre para outros licenciados.')) return; await sb.from('leads').delete().eq('id', l.id); d.close(); telaCRM(); };
   $('#sv').onclick = async () => {
     const v = $('#ev').value.replace(/\./g, '').replace(',', '.').trim();
+    const sit = $('#esi').value || null;
+    const dados = { status: sit !== sitAntes ? statusPelaSituacao(sit, $('#es').value) : $('#es').value, tipo: $('#etp').value, situacao: sit, pendencias: Number($('#epn').value), pendencia_texto: $('#ept').value.trim() || null, origem: $('#eor').value || null, campanha: $('#ecp').value.trim() || null, contato: $('#ec').value.trim() || null, telefone: $('#et').value.replace(/\D/g, '') || null, valor_fatura: v ? Number(v) : null, proximo_contato: $('#ep').value || null, notas: $('#en').value.trim() || null };
+    if (dados.pendencias === 0) dados.pendencia_texto = null;
     try {
-      ck(await sb.from('leads').update({ status: $('#es').value, contato: $('#ec').value.trim() || null, telefone: $('#et').value.replace(/\D/g, '') || null, valor_fatura: v ? Number(v) : null, proximo_contato: $('#ep').value || null, notas: $('#en').value.trim() || null }).eq('id', l.id));
-      d.close(); toast('Atualizado'); telaCRM();
+      if (novo) {
+        const nome = $('#enm').value.trim();
+        if (!nome) { toast('Coloque o nome do lead'); $('#enm').focus(); return; }
+        ck(await sb.from('leads').insert({ ...dados, owner: ME.id, nome, municipio: $('#ecd').value.trim() || null, uf: $('#euf').value.trim().toUpperCase() || null }));
+        d.close(); toast('Lead criado'); telaCRM();
+      } else {
+        ck(await sb.from('leads').update(dados).eq('id', l.id));
+        d.close(); toast('Atualizado'); telaCRM();
+      }
     } catch (e) { toast(e.message); }
   };
 }
@@ -382,7 +461,7 @@ async function telaCaptar() {
     if (b.dataset.a === 'crm') {
       b.disabled = true;
       try {
-        ck(await sb.from('leads').insert({ owner: ME.id, cnpj: c.cnpj ? c.cnpj.replace(/[^0-9A-Z]/gi, '').toUpperCase() : null, captacao_id: c.id, nome: c.nome, telefone: c.whatsapp, email: c.email, municipio: c.cidade, uf: c.uf, valor_fatura: c.valor_fatura, status: 'novo', notas: c.distribuidora ? 'Distribuidora: ' + c.distribuidora : null }));
+        ck(await sb.from('leads').insert({ owner: ME.id, cnpj: c.cnpj ? c.cnpj.replace(/[^0-9A-Z]/gi, '').toUpperCase() : null, captacao_id: c.id, nome: c.nome, telefone: c.whatsapp, email: c.email, municipio: c.cidade, uf: c.uf, valor_fatura: c.valor_fatura, status: 'novo', origem: 'link', notas: c.distribuidora ? 'Distribuidora: ' + c.distribuidora : null }));
         await sb.from('captacoes').update({ status: 'em_atendimento' }).eq('id', c.id); toast('Levado ao CRM'); telaCaptar();
       } catch (e) { toast(e.message); b.disabled = false; }
     }
@@ -447,7 +526,7 @@ async function telaAdmin() {
   const s = res.data || {};
   const pend = (pes.data || []).filter(p => p.papel === 'pendente');
   app.innerHTML = `<h1>Administração</h1><p class="lead">Base da Receita: <b>${s.base || 'ainda não importada'}</b></p>
-  <div class="stat"><div><b>${(s.al || 0).toLocaleString('pt-BR')}</b><span>empresas em AL</span></div><div><b>${(s.pe || 0).toLocaleString('pt-BR')}</b><span>empresas em PE</span></div><div><b>${s.leads || 0}</b><span>contatos no CRM</span></div><div><b>${s.fechados || 0}</b><span>fechados</span></div><div><b>${s.captacoes || 0}</b><span>captações com fatura</span></div><div><b>${s.excluidas || 0}</b><span>exclusões LGPD</span></div></div>
+  <div class="stat"><div><b>${(s.al || 0).toLocaleString('pt-BR')}</b><span>empresas em AL</span></div><div><b>${(s.pe || 0).toLocaleString('pt-BR')}</b><span>empresas em PE</span></div><div><b>${s.leads || 0}</b><span>contatos no CRM</span></div><div><b>${s.fechados || 0}</b><span>fechados</span></div><div><b>${s.captacoes || 0}</b><span>captações com fatura</span></div><div><b>${s.excluidas || 0}</b><span>exclusões LGPD</span></div>${s.clientes_ativos != null ? `<div><b>${s.clientes_ativos}</b><span>clientes ativos na iGreen</span></div><div><b>${s.licenciados_ativos}</b><span>licenciados ativos</span></div><div><b>${s.com_pendencia}</b><span>leads com pendência</span></div>` : ''}</div>
   ${pend.length ? `<h2>Aguardando liberação (${pend.length})</h2>` : ''}
   <div id="pend">${pend.map(p => `<div class="card" data-id="${p.id}"><h3>${esc(p.nome || p.email)}</h3><div class="rz">${esc(p.email)} · ${esc(fone(p.whatsapp))}</div><div class="acts"><button class="sm" data-p="licenciado">Liberar como licenciado</button><button class="sm warn" data-p="bloqueado">Recusar</button></div></div>`).join('')}</div>
   <h2>Equipe</h2>

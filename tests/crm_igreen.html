@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="../">
+<title>Teste · CRM iGreen do Radar Energia (dados simulados)</title>
+</head>
+<body>
+<p id="aviso" style="font:14px system-ui;color:#ffd166;background:#1b170a;margin:0;padding:6px 10px">TESTE com dados simulados: nada aqui vai para o banco.</p>
+<script>
+// Supabase simulado em memória: abre o app real (index.html) sem login e sem tocar no banco.
+const UID = 'teste-0000';
+const DB = {
+  profiles: [{ id: UID, nome: 'Teste Licenciado', email: 'teste@exemplo.invalid', whatsapp: '', papel: 'admin' }],
+  leads: [
+    { id: 1, owner: UID, nome: 'Padaria Exemplo', cnpj: '12345678000190', segmento: 'Padarias', municipio: 'Maceio', uf: 'AL', status: 'contatado', tipo: 'cliente', origem: 'base', situacao: null, pendencias: 0, consumo_estimado: 5000, updated_at: '2026-12-20T10:00:00Z', created_at: '2026-12-19T10:00:00Z' },
+    { id: 2, owner: UID, nome: 'Maria (anúncio)', telefone: '82999990000', municipio: 'Maceió', uf: 'AL', status: 'negociando', tipo: 'cliente', origem: 'anuncio', campanha: 'Desconto BR', situacao: '058', pendencias: 1, pendencia_texto: 'foto do RG', valor_fatura: 320, updated_at: '2026-12-20T11:00:00Z', created_at: '2026-12-19T11:00:00Z' },
+    { id: 3, owner: UID, nome: 'João (licenciado)', telefone: '82988887777', status: 'fechado', tipo: 'licenciado', origem: 'indicacao', situacao: '200', pendencias: 0, updated_at: '2026-12-20T12:00:00Z', created_at: '2026-12-19T12:00:00Z' }
+  ],
+  captacoes: [], importacoes: [], optout: []
+};
+let seq = 100;
+function consulta(tab) {
+  const q = { filtros: [], acao: 'select', dados: null, um: false };
+  const linhas = () => (DB[tab] || []).filter(r => q.filtros.every(([c, v]) => String(r[c]) === String(v)));
+  const exec = () => {
+    if (q.acao === 'insert') { [].concat(q.dados).forEach(d => DB[tab].push({ ...d, id: ++seq, created_at: new Date().toISOString(), updated_at: new Date().toISOString() })); return { data: null, error: null }; }
+    if (q.acao === 'update') { linhas().forEach(r => Object.assign(r, q.dados, { updated_at: new Date().toISOString() })); return { data: null, error: null }; }
+    if (q.acao === 'delete') { const fora = linhas(); DB[tab] = DB[tab].filter(r => !fora.includes(r)); return { data: null, error: null }; }
+    const l = linhas(); return { data: q.um ? (l[0] || null) : l, error: null, count: l.length };
+  };
+  const b = {
+    select() { return b; }, order() { return b; }, limit() { return b; }, range() { return b; }, in() { return b; }, neq() { return b; }, gte() { return b; }, lte() { return b; }, ilike() { return b; },
+    eq(c, v) { q.filtros.push([c, v]); return b; },
+    maybeSingle() { q.um = true; return b; }, single() { q.um = true; return b; },
+    insert(d) { q.acao = 'insert'; q.dados = d; return b; }, update(d) { q.acao = 'update'; q.dados = d; return b; }, delete() { q.acao = 'delete'; return b; },
+    then(ok, erro) { return Promise.resolve(exec()).then(ok, erro); }
+  };
+  return b;
+}
+window.RADAR_CONFIG = { supabaseUrl: 'https://simulado.invalid', supabaseAnonKey: 'simulado' };
+window.supabase = { createClient: () => ({
+  auth: { getSession: async () => ({ data: { session: { user: { id: UID } } } }), onAuthStateChange() {}, signOut: async () => ({}) },
+  from: consulta,
+  rpc: async fn => ({ data: fn === 'resumo_admin' ? { al: 0, pe: 0, leads: DB.leads.length, fechados: 0, captacoes: 0, excluidas: 0, base: 'simulada', clientes_ativos: DB.leads.filter(l => l.situacao === '100').length, licenciados_ativos: DB.leads.filter(l => l.situacao === '200').length, com_pendencia: DB.leads.filter(l => l.pendencias > 0).length } : [], error: null }),
+  storage: { from: () => ({ createSignedUrl: async () => ({ data: null }) }) }
+}) };
+window.TESTE_DB = DB;
+(async () => {
+  const html = await (await fetch('index.html', { cache: 'no-store' })).text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  document.head.append(...doc.head.querySelectorAll('style'));
+  const scripts = [...doc.body.querySelectorAll('script')];
+  scripts.forEach(s => s.remove());
+  document.body.insertAdjacentHTML('beforeend', doc.body.innerHTML);
+  const codigo = scripts.filter(s => !s.src).map(s => s.textContent).join('\n');
+  if (!location.hash) location.hash = 'crm';
+  const s = document.createElement('script'); s.textContent = codigo; document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
