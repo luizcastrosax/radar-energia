@@ -407,7 +407,7 @@ function editarLead(l) {
   <label>Campanha</label><input id="ecp" value="${esc(l.campanha)}" placeholder="nome da campanha ou do anúncio">
   <label>Nome do contato</label><input id="ec" value="${esc(l.contato)}">
   <label>Telefone / WhatsApp</label><input id="et" inputmode="tel" value="${esc(fone(l.telefone))}">
-  <label>Valor real da fatura (R$/mês)</label><input id="ev" inputmode="decimal" value="${l.valor_fatura ?? ''}" placeholder="quando o cliente mostrar a conta">
+  <label>Valor real da fatura (R$/mês)</label><input id="ev" inputmode="decimal" value="${l.valor_fatura != null ? String(l.valor_fatura).replace('.', ',') : ''}" placeholder="quando o cliente mostrar a conta">
   <label>Próximo contato</label><input id="ep" type="date" value="${l.proximo_contato ?? ''}">
   <label>Anotações</label><textarea id="en">${esc(l.notas)}</textarea>
   <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Salvar</button></div>
