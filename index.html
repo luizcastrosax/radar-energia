@@ -325,18 +325,19 @@ async function salvarLead(e, status, silencioso) {
 /* ============ CRM ============ */
 let crmFiltro = 'ativos';
 const emAberto = l => !['fechado', 'perdido'].includes(l.status);
+const comPendencia = l => l.pendencias > 0 && l.status !== 'perdido' && l.situacao !== '999';
+const candidato = l => l.tipo === 'licenciado' && l.situacao !== '200' && l.situacao !== '999' && l.status !== 'perdido';
 function filtroCRM(s, hoje) {
   return {
     ativos: emAberto,
     hoje: l => l.proximo_contato && l.proximo_contato <= hoje && emAberto(l),
-    pend: l => l.pendencias > 0 && emAberto(l),
-    lic: l => l.tipo === 'licenciado',
+    pend: comPendencia,
+    lic: candidato,
     capt: l => l.tipo === 'captador',
     igreen: l => l.situacao === '100' || l.situacao === '200'
   }[s] || (l => l.status === s);
 }
 function painelCRM(leads) {
-  const vivos = leads.filter(l => l.status !== 'perdido' && l.situacao !== '999');
   const n = f => leads.filter(f).length;
   const conta = leads.filter(l => l.situacao === '100').reduce((t, l) => t + Number(l.valor_fatura || 0), 0);
   const funil = SIT.filter(([c]) => c !== '999').map(([c, nome]) => [c, nome, n(l => l.situacao === c)]);
@@ -344,10 +345,10 @@ function painelCRM(leads) {
   const max = Math.max(1, semEtapa, ...funil.map(x => x[2]));
   const barra = (nome, q) => `<div class="ln" style="align-items:center"><span style="flex:0 0 46%;font-size:13px">${esc(nome)}</span><span style="flex:1;background:#081a11;border-radius:6px;height:14px;overflow:hidden"><span style="display:block;height:100%;width:${Math.round(q / max * 100)}%;background:var(--neon2)"></span></span><b style="flex:0 0 34px;text-align:right">${q}</b></div>`;
   return `<details class="card" id="painel"><summary style="cursor:pointer;font-weight:800">📊 Painel do funil iGreen</summary>
-  <div class="stat" style="margin-top:12px"><div><b>${n(l => l.tipo === 'cliente' && emAberto(l))}</b><span>clientes em andamento</span></div><div><b>${n(l => l.tipo === 'licenciado' && emAberto(l))}</b><span>candidatos a licenciado</span></div><div><b>${n(l => l.pendencias > 0 && emAberto(l))}</b><span>com pendência</span></div><div><b>${n(l => l.situacao === '100')}</b><span>clientes ativos na iGreen</span></div><div><b>${n(l => l.situacao === '200')}</b><span>licenciados ativos</span></div><div><b>${brl(conta)}</b><span>soma das faturas dos clientes ativos</span></div></div>
+  <div class="stat" style="margin-top:12px"><div><b>${n(l => l.tipo === 'cliente' && emAberto(l))}</b><span>clientes em andamento</span></div><div><b>${n(candidato)}</b><span>candidatos a licenciado</span></div><div><b>${n(comPendencia)}</b><span>com pendência</span></div><div><b>${n(l => l.situacao === '100')}</b><span>clientes ativos na iGreen</span></div><div><b>${n(l => l.situacao === '200')}</b><span>licenciados ativos</span></div><div><b>${brl(conta)}</b><span>soma das faturas dos clientes ativos</span></div></div>
   <h3 style="margin:14px 0 6px">Onde os leads estão no cadastro da iGreen</h3>
   ${barra('Ainda sem etapa na iGreen', semEtapa)}${funil.map(([, nome, q]) => barra(nome, q)).join('')}
-  <p class="lead" style="font-size:12px;margin:8px 0 0">${vivos.length} leads ativos · ${n(l => l.tipo === 'captador')} no time de captação</p></details>`;
+  <p class="lead" style="font-size:12px;margin:8px 0 0">${leads.length} leads no total · ${n(l => l.status === 'perdido' || l.situacao === '999')} perdidos · ${n(l => l.tipo === 'captador')} no time de captação</p></details>`;
 }
 async function telaCRM() {
   app.innerHTML = '<h1>Meu CRM</h1><div class="spin">CARREGANDO…</div>';
@@ -364,7 +365,7 @@ async function telaCRM() {
   <div class="tabs">${FILTROS.map(([s, n]) => `<button class="sm ${s === crmFiltro ? '' : 'alt'}" data-f="${s}">${n} (${cont(s)})</button>`).join('')}</div>
   <div id="lista">${lista.map(l => `<div class="card" data-id="${l.id}">
     <div class="top"><div><h3>${esc(l.nome)}</h3><div class="rz">${esc([l.segmento, l.municipio && l.municipio + (l.uf ? '/' + l.uf : ''), l.origem && nomeDe(ORIGENS, l.origem)].filter(Boolean).join(' · '))}</div></div><span class="tag ${l.status === 'fechado' ? '' : l.status === 'perdido' ? 'r' : 'g'}">${stNome(l.status)}</span></div>
-    ${l.situacao || (l.tipo && l.tipo !== 'cliente') ? `<div class="tags">${l.situacao ? `<span class="tag ${l.situacao === '058' || l.situacao === '999' ? 'r' : l.situacao === '100' || l.situacao === '200' ? '' : 'g'}">iGreen ${l.situacao} · ${esc(nomeDe(SIT, l.situacao))}</span>` : ''}${l.tipo && l.tipo !== 'cliente' ? `<span class="tag g">${esc(nomeDe(TIPOS, l.tipo))}</span>` : ''}</div>` : ''}
+    ${l.situacao || candidato(l) || l.tipo === 'captador' ? `<div class="tags">${l.situacao ? `<span class="tag ${l.situacao === '058' || l.situacao === '999' ? 'r' : l.situacao === '100' || l.situacao === '200' ? '' : 'g'}">iGreen ${l.situacao} · ${esc(nomeDe(SIT, l.situacao))}</span>` : ''}${candidato(l) || l.tipo === 'captador' ? `<span class="tag g">${esc(nomeDe(TIPOS, l.tipo))}</span>` : ''}</div>` : ''}
     <div class="ln"><i>⚡</i><span>${l.valor_fatura ? `<span class="val">${brl(l.valor_fatura)}/mês<em>fatura real</em></span>` : l.consumo_estimado ? `<span class="val">≈ ${brl(l.consumo_estimado)}/mês<em>estimativa</em></span>` : '—'}</span></div>
     ${l.pendencias > 0 ? `<div class="ln"><i>⚠️</i><span style="color:var(--gold);font-weight:700">${l.pendencias} ${l.pendencias > 1 ? 'pendências' : 'pendência'}${l.pendencia_texto ? ': ' + esc(l.pendencia_texto) : ''}</span></div>` : ''}
     ${l.situacao && SIT_ACAO[l.situacao] && emAberto(l) || l.situacao === '100' || l.situacao === '200' ? `<div class="ln"><i>👉</i><span>Próximo passo: ${esc(SIT_ACAO[l.situacao] || '')}</span></div>` : ''}
@@ -401,7 +402,7 @@ function editarLead(l) {
   <label>Situação do cadastro na iGreen</label><select id="esi">${opc(SIT.map(([c, n]) => [c, c + ' · ' + n]), l.situacao || '', '— ainda não começou —')}</select>
   <label>Etapa de venda</label><select id="es">${STATUS.map(([s, n]) => `<option value="${s}" ${s === l.status ? 'selected' : ''}>${n}</option>`).join('')}</select>
   <p class="lead" style="font-size:12px;margin:4px 0 0">A situação na iGreen ajusta a etapa de venda sozinha (cliente ou licenciado ativo vira Fechado).</p>
-  <div class="row"><div style="flex:0 0 110px"><label>Pendências</label><select id="epn">${[0,1,2,3,4,5].map(k => `<option value="${k}" ${k === Number(l.pendencias || 0) ? 'selected' : ''}>${k === 0 ? 'Nenhuma' : k}</option>`).join('')}</select></div><div><label>O que está pendente</label><input id="ept" value="${esc(l.pendencia_texto)}" placeholder="ex.: foto do RG, conta mais recente"></div></div>
+  <div class="row"><div style="flex:0 0 130px"><label>Pendências</label><select id="epn">${[0,1,2,3,4,5].map(k => `<option value="${k}" ${k === Number(l.pendencias || 0) ? 'selected' : ''}>${k === 0 ? 'Nenhuma' : k}</option>`).join('')}</select></div><div><label>O que está pendente</label><input id="ept" value="${esc(l.pendencia_texto)}" placeholder="ex.: foto do RG, conta mais recente"></div></div>
   <label>Origem</label><select id="eor">${opc(ORIGENS, l.origem || (novo ? 'anuncio' : ''), novo ? '' : '—')}</select>
   <label>Campanha</label><input id="ecp" value="${esc(l.campanha)}" placeholder="nome da campanha ou do anúncio">
   <label>Nome do contato</label><input id="ec" value="${esc(l.contato)}">
