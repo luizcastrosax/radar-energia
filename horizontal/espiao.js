@@ -27,7 +27,7 @@ window.ESPIAO = (() => {
     el.innerHTML = '<div class="empty">Carregando o Espião…</div>';
     const r = await C.sb.from('hz_espiao_perfis').select('*').order('id');
     if (r.error) { el.innerHTML = `<div class="empty">Não foi possível abrir o Espião: ${esc(r.error.message)}</div>`; return; }
-    PERFIS = r.data || [];
+    PERFIS = (r.data || []).filter(x => !C.so || C.so.includes(x.id));  // C.so: o Radar Energia abre só o perfil igreen
     if (!ver || !perfil()) ver = (PERFIS.find(p => p.ativo) || PERFIS[0])?.id;
     desenhar();
   }
@@ -36,7 +36,9 @@ window.ESPIAO = (() => {
     const p = perfil(); if (!p) { el.innerHTML = '<div class="empty">Nenhum perfil cadastrado.</div>'; return; }
     const at = PERFIS.find(x => x.ativo);
     const vencido = at?.ativo_ate && at.ativo_ate < new Date().toISOString().slice(0, 10);
-    const ult = (await C.sb.from('hz_espiao_rodadas').select('perfil,resumo,moldes,roteiros,created_at').order('created_at', { ascending: false }).limit(1)).data?.[0];
+    let qr = C.sb.from('hz_espiao_rodadas').select('perfil,resumo,moldes,roteiros,created_at').order('created_at', { ascending: false }).limit(1);
+    if (C.so) qr = qr.eq('perfil', p.id);
+    const ult = (await qr).data?.[0];
     el.innerHTML = `<h1>🕵️ Espião</h1>
     <p class="lead">Engenharia reversa do que performa no nicho e roteiros novos no mesmo padrão.</p>
     <div class="chips" id="eperf">${PERFIS.map(x => `<button class="chip ${x.id === ver ? 'on' : ''}" data-p="${x.id}">${x.emoji} ${esc(x.nome)}${x.ativo ? ' <em>ativo</em>' : ''}</button>`).join('')}</div>

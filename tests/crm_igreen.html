@@ -19,7 +19,19 @@ const DB = {
     { id: 2, owner: UID, nome: 'Maria (anúncio)', telefone: '82999990000', municipio: 'Maceió', uf: 'AL', status: 'negociando', tipo: 'cliente', origem: 'anuncio', campanha: 'Desconto BR', situacao: '058', pendencias: 1, pendencia_texto: 'foto do RG', valor_fatura: 320, updated_at: '2026-12-20T11:00:00Z', created_at: '2026-12-19T11:00:00Z' },
     { id: 3, owner: UID, nome: 'João (licenciado)', telefone: '82988887777', status: 'fechado', tipo: 'licenciado', origem: 'indicacao', situacao: '200', pendencias: 0, updated_at: '2026-12-20T12:00:00Z', created_at: '2026-12-19T12:00:00Z' }
   ],
-  captacoes: [], importacoes: [], optout: []
+  captacoes: [], importacoes: [], optout: [],
+  hz_espiao_perfis: [
+    { id: 'horizontal', nome: 'T-Shirt Horizontal', emoji: '👕', ativo: true, ativo_ate: '2026-12-17', foco: [], config: { subnichos: [{ nome: 'Moda praia' }] } },
+    { id: 'igreen', nome: 'iGreen Energy', emoji: '⚡', ativo: false, ativo_ate: null, foco: [], config: { marca: 'iGreen Energy', subnichos: [{ nome: 'Alto consumo (empresas)' }, { nome: 'Residencial' }], palavras_chave: ['desconto conta de luz'], restricoes: ['Nunca prometer percentual que não seja o oficial'] } }
+  ],
+  hz_espiao_moldes: [
+    { id: 11, perfil: 'igreen', titulo: 'Conta de luz na mão em 3s', marca: 'Concorrente exemplo', subnicho: 'Residencial', fonte: 'biblioteca_anuncios', gancho: 'Mostra a fatura de R$ 480 e corta para R$ 410', status: 'novo', criado_por: 'madrugada', nota: 8, estrutura: [{ tempo: '0-3s', bloco: 'Gancho', o_que_acontece: 'fatura na mão' }], created_at: '2026-12-20T03:20:00Z' },
+    { id: 12, perfil: 'horizontal', titulo: 'Molde da Horizontal (não pode aparecer no Radar)', status: 'novo', fonte: 'web', created_at: '2026-12-20T03:20:00Z' }
+  ],
+  hz_espiao_roteiros: [
+    { id: 21, perfil: 'igreen', titulo: 'Roteiro: sua conta, 15% menor', subnicho: 'Residencial', gancho: 'Você paga R$ 400 de luz?', cenas: [{ tempo: '0-3s', fala: 'Você paga R$ 400 de luz?', tela: 'fatura', corte: 'seco' }], status: 'rascunho', created_at: '2026-12-20T03:30:00Z' }
+  ],
+  hz_espiao_rodadas: [ { perfil: 'igreen', resumo: 'varredura simulada', moldes: 1, roteiros: 1, created_at: '2026-12-20T03:40:00Z' } ]
 };
 let seq = 100;
 function consulta(tab) {
@@ -45,7 +57,8 @@ window.supabase = { createClient: () => ({
   auth: { getSession: async () => ({ data: { session: { user: { id: UID } } } }), onAuthStateChange() {}, signOut: async () => ({}) },
   from: consulta,
   rpc: async fn => ({ data: fn === 'resumo_admin' ? { al: 0, pe: 0, leads: DB.leads.length, fechados: 0, captacoes: 0, excluidas: 0, base: 'simulada', clientes_ativos: DB.leads.filter(l => l.situacao === '100').length, licenciados_ativos: DB.leads.filter(l => l.situacao === '200').length, com_pendencia: DB.leads.filter(l => l.pendencias > 0).length } : [], error: null }),
-  storage: { from: () => ({ createSignedUrl: async () => ({ data: null }) }) }
+  storage: { from: () => ({ createSignedUrl: async () => ({ data: null }) }) },
+  functions: { invoke: async () => ({ data: { ok: false, erro: 'IA simulada: no teste a IA não é chamada.' } }) }
 }) };
 window.TESTE_DB = DB;
 (async () => {
@@ -56,7 +69,7 @@ window.TESTE_DB = DB;
   scripts.forEach(s => s.remove());
   document.body.insertAdjacentHTML('beforeend', doc.body.innerHTML);
   const codigo = scripts.filter(s => !s.src).map(s => s.textContent).join('\n');
-  if (!location.hash) location.hash = 'crm';
+  if (!location.hash && !new URLSearchParams(location.search).has('captar')) location.hash = 'crm';
   const s = document.createElement('script'); s.textContent = codigo; document.body.appendChild(s);
 })();
 </script>

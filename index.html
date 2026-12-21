@@ -73,6 +73,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <button data-r="buscar"><span>🔎</span>Buscar</button>
   <button data-r="crm"><span>📋</span>CRM</button>
   <button data-r="captar"><span>🧾</span>Captar</button>
+  <button data-r="espiao"><span>🕵️</span>Espião</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
   <button data-r="conta"><span>👤</span>Conta</button>
 </nav>
@@ -149,7 +150,7 @@ function rota() {
   const r = (location.hash.slice(1) || 'buscar').split('/')[0];
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
   window.scrollTo(0, 0);
-  ({buscar: telaBuscar, crm: telaCRM, captar: telaCaptar, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({buscar: telaBuscar, crm: telaCRM, captar: telaCaptar, espiao: telaEspiao, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
 
@@ -468,12 +469,29 @@ async function telaCaptar() {
     }
   };
 }
+// Simulador de economia (trazido do site iGreen Energia): mesmo "até 15%" do site.
+const ECON_PCT = 0.15;
+function simuladorHTML() {
+  return `<div class="card" id="sim"><h3>Quanto você pode economizar?</h3>
+  <label for="simv" style="margin-top:10px">Sua conta de luz por mês: <b id="simr" style="color:var(--ink)"></b></label>
+  <input type="range" id="simv" min="100" max="10000" step="50" value="400" style="min-height:0;padding:0;border:0;background:none;accent-color:var(--neon)">
+  <div class="stat" style="margin-top:10px"><div><b id="simm"></b><span>de economia por mês</span></div><div><b id="sima"></b><span>de economia por ano</span></div></div>
+  <p class="lead" style="font-size:12px;margin:8px 0 0">Estimativa com desconto de até 15%. O percentual real varia por estado e distribuidora, e sai na simulação feita com a sua conta.</p></div>`;
+}
+function ligarSimulador(campo) {
+  const r = $('#simv'); if (!r) return;
+  const at = () => { const v = Number(r.value); $('#simr').textContent = brl(v); $('#simm').textContent = brl(Math.round(v * ECON_PCT)); $('#sima').textContent = brl(Math.round(v * ECON_PCT * 12)); };
+  r.oninput = () => { at(); if (campo && !campo.dataset.mexeu) campo.value = String(r.value); };
+  if (campo) campo.addEventListener('input', () => { campo.dataset.mexeu = '1'; });
+  at();
+}
 async function telaCaptacaoPublica(ref) {
   $('#bar').hidden = true;
   let quem = '';
   if (ref && /^[0-9a-f-]{36}$/i.test(ref)) { const r = await sb.rpc('nome_licenciado', { p_id: ref }); quem = r.data || ''; if (!quem) ref = null; } else ref = null;
   $('#who').innerHTML = quem ? `Consultor<b>${esc(quem)}</b>` : '';
   app.innerHTML = `<h1>Economize na conta de luz</h1><p class="lead">Envie sua última conta de energia e receba a simulação de economia${quem ? ' com ' + esc(quem) : ''}.</p>
+  ${simuladorHTML()}
   <form id="f">
     <label>Você é</label><div class="chips" id="tp"><button type="button" class="chip on" data-t="PJ">Empresa</button><button type="button" class="chip" data-t="PF">Pessoa física</button></div>
     <label>Nome${' '}<span id="nmLbl">da empresa</span></label><input id="nm" required>
@@ -489,6 +507,7 @@ async function telaCaptacaoPublica(ref) {
     <button style="width:100%">Enviar para simulação</button>
   </form>
   <p class="lead" style="margin-top:14px;font-size:12px">Seus dados são usados só para essa proposta. Para pedir exclusão, <a href="?sair">clique aqui</a>.</p>`;
+  ligarSimulador($('#vl'));
   let tipo = 'PJ';
   app.querySelectorAll('#tp .chip').forEach(b => b.onclick = () => { tipo = b.dataset.t; app.querySelectorAll('#tp .chip').forEach(x => x.classList.toggle('on', x === b)); $('#cnpjBox').hidden = tipo === 'PF'; $('#nmLbl').textContent = tipo === 'PF' ? 'completo' : 'da empresa'; });
   $('#f').onsubmit = async e => {
@@ -517,6 +536,19 @@ function telaOptout() {
     if (!cn && !tl && !em) return msg('Preencha pelo menos um campo.', 'err');
     try { ck(await sb.from('optout').insert({ cnpj: cn || null, telefone: tl || null, email: em || null, motivo: $('#mt').value.trim() || null })); app.innerHTML = '<h1>Pronto ✅</h1><p class="lead">Seus dados foram retirados da base de prospecção.</p>'; } catch (er) { msg(er.message, 'err'); }
   };
+}
+
+/* ============ ESPIÃO (perfil iGreen) ============ */
+// Usa o mesmo Espião do Radar Horizontal (horizontal/espiao.js), aberto só no perfil igreen.
+async function telaEspiao() {
+  app.innerHTML = '<h1>🕵️ Espião</h1><div class="spin">CARREGANDO…</div>';
+  if (!window.ESPIAO) {
+    try {
+      await new Promise((ok, falha) => { const s = document.createElement('script'); s.src = 'horizontal/espiao.js?v=igreen1'; s.onload = ok; s.onerror = falha; document.head.appendChild(s); });
+    } catch { app.innerHTML = '<h1>🕵️ Espião</h1><div class="empty">Não foi possível abrir o Espião. Verifique a internet e tente de novo.</div>'; return; }
+  }
+  if (location.hash.slice(1).split('/')[0] !== 'espiao') return;
+  window.ESPIAO.tela(app, { sb, ME, toast, so: ['igreen'] });
 }
 
 /* ============ ADMIN ============ */
