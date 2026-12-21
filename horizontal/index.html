@@ -574,7 +574,12 @@ const nomeBonito = n => { n = String(n || '').trim(); if (!n || /[a-zà-ú]/.tes
     .replace(/ (De|Da|Do|Das|Dos|E|Em|Para|A|O|As|Os)(?= )/g, m => m.toLowerCase())
     .replace(/[\s\-,.]+(Ltda|Me|Epp|Eireli|S\/a|Sa)\.?$/i, ''); };
 const meuNome = () => String(ME?.nome || '').trim().replace(/\s+/g, ' ');
-const linkConversa = token => token ? location.origin + location.pathname + '?chat=' + token : '';
+// Links que vão para o cliente (catálogo, orçamento, conversa, grade) usam o endereço da marca;
+// a equipe continua entrando pelo github.io. Fora do ar oficial (teste local), usa o próprio endereço.
+const BASE_PUBLICA = /(^|\.)github\.io$|horizontalmodapraia\.com$/.test(location.hostname) ? 'https://catalogo.horizontalmodapraia.com/' : location.origin + location.pathname;
+const linkPublico = q => BASE_PUBLICA + '?' + q;
+window.linkPublico = linkPublico;
+const linkConversa = token => token ? linkPublico('chat=' + token) : '';
 function mensagem(empresa, segmento, token) {
   let t = localStorage.getItem('hz_msg') || MSG_PADRAO;
   const link = linkConversa(token);
@@ -972,7 +977,7 @@ function telaEnvioPDF(l, blob, o) {
 }
 
 /* ============ GRADE DE TAMANHOS ============ */
-function linkGrade(l) { return location.origin + location.pathname + '?grade=' + l.token; }
+function linkGrade(l) { return linkPublico('grade=' + l.token); }
 function tabelaGrade(g) {
   return (g || []).map(i => {
     const t = Object.entries(i.tamanhos || {}).filter(([, v]) => v > 0);
@@ -1337,7 +1342,7 @@ const LINK_SEGURO = '🔒 É o link oficial da T-Shirt Horizontal: abre direto n
 window.LINK_SEGURO = LINK_SEGURO;
 const textoPedido = (link, contato) => `Olá${contato ? ', ' + String(contato).trim().split(/\s+/)[0] : ''}! Aqui é ${meuNome() || 'a equipe'}, da T-Shirt Horizontal. 👕\n\nPara eu montar o seu orçamento certinho, preencha por este link as peças, as quantidades e a data em que você precisa. Se tiver a arte ou a logo, já pode anexar:\n${link}\n\n${LINK_SEGURO} Leva uns 2 minutos.\n\nAssim que chegar, eu te chamo aqui com os valores. Qualquer dúvida, é só me responder.`;
 async function telaOrcamentos() {
-  const link = location.origin + location.pathname + '?ref=' + ME.id;
+  const link = linkPublico('ref=' + ME.id);
   app.innerHTML = `<h1>Pedidos de orçamento</h1><div id="catCard"></div><p class="lead">Link direto do formulário: a igreja, a escola, o organizador da corrida ou a empresa preenche quantidade, modelo e data, manda a arte e autoriza o contato.</p>
   <div class="link">${esc(link)}</div>
   <div class="acts"><button class="sm" id="zpl">💬 Enviar pelo WhatsApp</button><button class="sm alt" id="cp">Copiar mensagem</button><button class="sm alt" id="sh">Compartilhar</button></div>

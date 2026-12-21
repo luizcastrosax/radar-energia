@@ -1,0 +1,70 @@
+{
+  "redirects": [
+    {
+      "source": "/fabrica/:path*",
+      "destination": "https://luizcastrosax.github.io/radar-energia/fabrica/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "query",
+          "key": "catalogo"
+        },
+        {
+          "type": "query",
+          "key": "ref"
+        },
+        {
+          "type": "query",
+          "key": "chat"
+        },
+        {
+          "type": "query",
+          "key": "grade"
+        },
+        {
+          "type": "query",
+          "key": "sair"
+        },
+        {
+          "type": "query",
+          "key": "code"
+        },
+        {
+          "type": "query",
+          "key": "error"
+        },
+        {
+          "type": "query",
+          "key": "orcamento"
+        }
+      ],
+      "destination": "https://horizontalmodapraia.com",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "https://luizcastrosax.github.io/radar-energia/horizontal/index.html"
+    },
+    {
+      "source": "/config.js",
+      "destination": "https://luizcastrosax.github.io/radar-energia/config.js"
+    },
+    {
+      "source": "/supabase.js",
+      "destination": "https://luizcastrosax.github.io/radar-energia/supabase.js"
+    },
+    {
+      "source": "/data/:path*",
+      "destination": "https://luizcastrosax.github.io/radar-energia/data/:path*"
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://luizcastrosax.github.io/radar-energia/horizontal/:path*"
+    }
+  ]
+}

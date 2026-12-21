@@ -6,7 +6,7 @@
 'use strict';
 window.CONVERSA = (() => {
   const VAPID_PUB = 'BEK2OarXGef_h50WSyPIPpAYBk0lyktrjP-iTQ5gFXQ_h-9cqYIZWjieJUDZsDEGku80zWyhQoO3UK7BpOzRFcU';
-  const linkChat = l => location.origin + location.pathname + '?chat=' + l.token;
+  const linkChat = l => window.linkPublico ? window.linkPublico('chat=' + l.token) : location.origin + location.pathname + '?chat=' + l.token;
   const primeiro = n => String(n || '').trim().split(/\s+/)[0] || 'Equipe';
   const hora = iso => { const d = new Date(iso); const hoje = new Date().toDateString() === d.toDateString(); return hoje ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
   const quebra = t => esc(t).replace(/\n/g, '<br>');

@@ -32,7 +32,7 @@ window.CATALOGO = (() => {
   const zapUrl = (tel, txt) => { let d = digitos(tel); if (d && !d.startsWith('55')) d = '55' + d; return `https://wa.me/${d}?text=${encodeURIComponent(txt)}`; };
   const ehRef = r => r && /^[0-9a-f-]{36}$/i.test(r);
   const ativos = lista => (Array.isArray(lista) && lista.length ? lista : PADRAO).filter(i => i && i.ativo !== false && i.nome);
-  const linkCatalogo = id => location.origin + location.pathname + '?catalogo=' + id;
+  const linkCatalogo = id => window.linkPublico ? window.linkPublico('catalogo=' + id) : location.origin + location.pathname + '?catalogo=' + id;
   const linkPeca = (ref, i) => '?' + new URLSearchParams({ ...(ref ? { ref } : { orcamento: '1' }), ...(i.peca ? { peca: i.peca } : {}), ...(i.tipo ? { tipo: i.tipo } : {}), item: i.nome }).toString();
 
   const CSS = `<style>
