@@ -1,0 +1,29 @@
+{
+ "base_ref": "2026-12",
+ "total": 106909,
+ "partes": 8,
+ "gerado_em": "2026-12-23T17:47:12Z",
+ "por_uf": {
+  "AL": 25382,
+  "PE": 81527
+ },
+ "por_segmento": {
+  "Igrejas e ministérios": 7565,
+  "Escolas e colégios": 7512,
+  "Faculdades e cursos": 3390,
+  "Órgãos públicos e secretarias": 4238,
+  "Corridas e eventos esportivos": 1072,
+  "Organizadores de eventos e festas": 9812,
+  "Agências de promoção e publicidade": 27586,
+  "Clubes e associações esportivas": 910,
+  "Academias e estúdios fitness": 3554,
+  "Associações, sindicatos e ONGs": 20888,
+  "Segurança, limpeza e terceirização": 545,
+  "Construção civil": 4549,
+  "Saúde (hospitais, clínicas e laboratórios)": 5123,
+  "Restaurantes, hotéis e turismo": 3187,
+  "Supermercados, farmácias e varejo": 4383,
+  "Transporte e logística": 2340,
+  "Usinas e indústria": 255
+ }
+}
