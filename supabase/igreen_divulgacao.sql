@@ -121,3 +121,15 @@ on conflict (id) do nothing;
 alter table public.leads drop constraint if exists leads_origem_chk;
 alter table public.leads add constraint leads_origem_chk
   check (origem is null or origem in ('base', 'link', 'documentos', 'whatsapp', 'anuncio', 'google', 'indicacao', 'portaporta'));
+
+-- Correção (24/12/2026): cadastro público sem login voltou a funcionar.
+-- A regra antiga consultava "profiles", cuja leitura exige is_admin(), que o visitante não pode executar.
+create or replace function public.ref_valido(p_ref uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p_ref is null or exists(select 1 from profiles where id = p_ref and papel in ('licenciado','admin'));
+$$;
+revoke execute on function public.ref_valido(uuid) from public;
+grant execute on function public.ref_valido(uuid) to anon, authenticated;
+drop policy if exists capt_ins on public.captacoes;
+create policy capt_ins on public.captacoes for insert to anon, authenticated
+  with check (consentimento = true and status = 'nova' and public.ref_valido(ref));
