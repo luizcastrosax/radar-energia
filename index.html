@@ -581,7 +581,7 @@ const preencher = (t, c) => String(t || '').replaceAll('{data}', dataCurta(c.eve
 async function copiar(t) { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { prompt('Copie:', t); } }
 async function carregarPlanos() {
   if (window.PLANOS) return;
-  await new Promise((ok, falha) => { const s = document.createElement('script'); s.src = 'divulgacao/planos.js?v=1'; s.onload = ok; s.onerror = falha; document.head.appendChild(s); });
+  await new Promise((ok, falha) => { const s = document.createElement('script'); s.src = 'divulgacao/planos.js?v=2'; s.onload = ok; s.onerror = falha; document.head.appendChild(s); });
 }
 async function telaDivulgar() {
   app.innerHTML = '<h1>📣 Divulgação</h1><div class="spin">CARREGANDO…</div>';

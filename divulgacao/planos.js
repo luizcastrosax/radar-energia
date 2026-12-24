@@ -18,7 +18,7 @@ window.PLANOS = {
       titulo: 'iGreen Summit Maceió · {data}',
       botao: 'Enviar mensagem (WhatsApp)',
       cuidado: 'Não prometa ganhos nem valores de renda no anúncio: o Meta reprova promessas de renda. Fale do evento e do que a pessoa vai conhecer.',
-      verba: 'Sugestão: R$ 20/dia até a véspera do evento, depois pausar. A cada mês, trocar a arte e a data.'
+      verba: 'Aprovado: verba mínima de teste, cerca de R$ 6/dia (o mínimo que o Meta aceita na conta), até a véspera do evento. A cada mês, trocar a arte e a data.'
     },
     google: {
       tipo: 'Rede de Pesquisa · local',
@@ -27,7 +27,7 @@ window.PLANOS = {
       negativas: ['vaga', 'emprego', 'curso gratuito', 'concurso', 'golpe', 'reclame aqui', 'login', 'escritório virtual'],
       titulos: ['iGreen Summit Maceió', 'Evento Presencial em Maceió', 'Conheça a iGreen de Perto', 'Garanta Sua Vaga', 'Energia, Telecom e Negócios', 'Confirme Pelo WhatsApp', 'Vagas Limitadas'],
       descricoes: ['Encontro presencial da iGreen em Maceió. Conheça as soluções e a oportunidade.', 'Confirme sua presença em poucos segundos. Check-in a partir das 14h.'],
-      verba: 'Sugestão: R$ 10/dia (o volume de buscas locais é pequeno; o Meta deve trazer a maior parte).'
+      verba: 'Aprovado: verba mínima de teste, R$ 5/dia.'
     }
   },
   telecom: {
@@ -45,7 +45,7 @@ window.PLANOS = {
       titulo: 'Mude de plano. Mantenha seu número.',
       botao: 'Enviar mensagem (WhatsApp)',
       cuidado: 'Não cite TIM, Claro ou Vivo nos textos do anúncio (marcas de terceiros). Só fale em preço se tiver a tabela oficial da iGreen Telecom.',
-      verba: 'Sugestão: R$ 15/dia para testar por 7 dias.'
+      verba: 'Aprovado: verba mínima de teste, cerca de R$ 6/dia (o mínimo que o Meta aceita na conta), por 7 dias.'
     },
     google: {
       tipo: 'Rede de Pesquisa · Brasil',
@@ -54,7 +54,7 @@ window.PLANOS = {
       negativas: ['recarga', 'segunda via', '2 via', 'cancelar', 'reclamação', 'anatel', 'consultar portabilidade', 'chip grátis', 'vaga', 'emprego', 'loja'],
       titulos: ['Mude de Plano', 'Mantenha Seu Número', 'iGreen Telecom', 'Compare Pelo WhatsApp', 'Portabilidade Sem Complicação', 'Fale com um Consultor', 'Compare Antes de Trocar'],
       descricoes: ['Troque de operadora e continue com o mesmo número. Compare seu plano com a iGreen.', 'Atendimento pelo WhatsApp. Você compara e só troca se valer a pena.'],
-      verba: 'Sugestão: R$ 20/dia; acompanhar o custo por contato na primeira semana.'
+      verba: 'Aprovado: verba mínima de teste, R$ 5/dia; acompanhar o custo por contato na primeira semana.'
     }
   },
   energia: {
@@ -73,7 +73,7 @@ window.PLANOS = {
       titulo: 'Quanto dá pra economizar na conta de luz?',
       botao: 'Enviar mensagem (WhatsApp)',
       cuidado: 'Não prometa um percentual fixo de desconto: ele depende da distribuidora e do consumo. Use "análise gratuita".',
-      verba: 'Sugestão: R$ 25/dia para testar por 7 dias.'
+      verba: 'Aprovado: verba mínima de teste, cerca de R$ 6/dia (o mínimo que o Meta aceita na conta), por 7 dias.'
     },
     google: {
       tipo: 'Rede de Pesquisa · Brasil',
@@ -82,7 +82,7 @@ window.PLANOS = {
       negativas: ['tarifa social', 'cadúnico', 'cad único', 'baixa renda', 'bolsa família', 'bpc', 'loas', 'idoso', 'segunda via', '2 via', 'religação', 'falta de energia', 'kit', 'placa solar preço', 'instalar placa', 'vaga', 'emprego'],
       titulos: ['Desconto na Conta de Luz', 'Análise Gratuita da Conta', 'Sem Obra e Sem Instalação', 'iGreen Energy', 'Mande Sua Conta de Luz', 'Economize Todo Mês', 'Fale Pelo WhatsApp'],
       descricoes: ['Envie sua última conta de luz e receba uma análise gratuita do desconto possível.', 'Sem obra, sem instalar placa e sem investimento. Atendimento pelo WhatsApp.'],
-      verba: 'Sugestão: R$ 30/dia; as negativas evitam pagar por quem procura a Tarifa Social do governo.'
+      verba: 'Aprovado: verba mínima de teste, R$ 5/dia; as negativas evitam pagar por quem procura a Tarifa Social do governo.'
     }
   }
 };
