@@ -92,6 +92,40 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .cvq{font-size:11px;color:var(--mute);margin-bottom:3px;font-weight:600}.cvcard small{display:block;color:var(--mute);margin-top:4px}.cvcard details{margin-top:4px}
 .cvit{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-top:1px solid var(--line);padding:4px 0}.cvit span:last-child{white-space:nowrap}
 .gravando{display:flex;gap:8px;align-items:center;background:var(--card,#0b1640);border:1px solid #ff6b6b;border-radius:14px;padding:10px 12px;margin-top:4px}.gravando .rec{color:#ff5050;animation:pisca 1s infinite}.gravando .tempo{font-variant-numeric:tabular-nums;min-width:38px}@keyframes pisca{50%{opacity:.2}}.cvtx{margin-top:6px;font-size:13px;line-height:1.4;border-top:1px dashed rgba(255,255,255,.2);padding-top:6px}.chatbox{display:flex;gap:8px;align-items:flex-end}.chatbox textarea{flex:1;min-height:46px;margin:0}.chatbox button{flex:none}
+
+/* ===== Páginas do cliente (catálogo, pedido, conversa, grade): visual claro, o mesmo do site horizontalmodapraia.com ===== */
+body.cliente{color-scheme:light;--bg:#F4F0E7;--card:#FBF9F4;--card2:#EFEADD;--line:rgba(19,39,44,.14);--ink:#13272C;--mute:#5E6B66;--neon:#B5643B;--neon2:#9A5230;--gold:#B5643B;--coral:#C0533A;--azul:#26403F;font-family:'Geist',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body.cliente a{color:var(--neon)}
+body.cliente header{background:rgba(244,240,231,.9);border-bottom:1px solid rgba(19,39,44,.09)}
+body.cliente .logo{box-shadow:none;border-radius:10px}
+body.cliente .brand b{letter-spacing:.28em;font-weight:600;font-size:14px}
+body.cliente .brand small{font-family:'Geist Mono',ui-monospace,monospace;letter-spacing:.3em;font-size:10px}
+body.cliente .brand .who b{color:var(--neon)}
+body.cliente h1{text-transform:none;font-weight:500;font-size:30px;letter-spacing:-.02em;line-height:1.08}
+body.cliente h2{font-weight:500;letter-spacing:-.01em}
+body.cliente .lead{color:var(--mute);font-weight:300;font-size:15px}
+body.cliente .hero{display:none}
+body.cliente button{background:var(--ink);color:#F4F0E7;border-radius:4px;font-weight:600}
+body.cliente button:hover:enabled{background:var(--neon)}
+body.cliente button.alt,body.cliente a.btn{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px}
+body.cliente input,body.cliente select,body.cliente textarea{background:#fff;border:1px solid var(--line);border-radius:4px;color:var(--ink)}
+body.cliente label{color:var(--mute);font-family:'Geist Mono',ui-monospace,monospace;font-weight:500;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+body.cliente .check{color:var(--ink)}
+body.cliente .card{border-radius:6px;box-shadow:0 1px 0 rgba(19,39,44,.04)}
+body.cliente .chip{background:transparent;border-color:var(--line);color:var(--ink);border-radius:999px}
+body.cliente .chip.on{background:var(--ink);color:#F4F0E7;border-color:var(--ink);box-shadow:none}
+body.cliente .note{background:var(--card2);border:1px dashed rgba(19,39,44,.25);color:var(--mute)}
+body.cliente .note.gold{background:#F6E9DF;border-color:#E2C2AD;color:#6B3A22}
+body.cliente .link,body.cliente .chat{background:#fff;border-color:var(--line)}
+body.cliente .cvb.eu{background:#F6E9DF;border-color:#E2C2AD}
+body.cliente .cvb.ele{background:var(--card);border-color:var(--line)}
+body.cliente .toast{background:var(--ink);color:#F4F0E7;border-color:var(--ink)}
+body.cliente .msg.err{color:#B3261E}.cliente .msg.ok{color:#2E7D4F}
+body.cliente .spin:before{border-color:rgba(19,39,44,.15);border-top-color:var(--neon)}
+body.cliente footer{color:var(--mute)}
+body.cliente dialog::backdrop{background:rgba(19,39,44,.45)}
+body.cliente .gravando{background:var(--card)}
+body.cliente .cat-it a.btn{background:var(--ink);color:#F4F0E7;border:0}
 </style>
 </head>
 <body>
@@ -110,6 +144,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <button data-r="custos"><span>🧮</span>Custos</button>
   <button data-r="espiao" hidden><span>🕵️</span>Espião</button>
   <button data-r="fabrica" hidden><span>🏭</span>Fábrica</button>
+  <button data-r="loja" hidden><span>🛍️</span>Loja</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
   <button data-r="mais" id="navMais" hidden><span>☰</span>Mais</button>
 </nav>
@@ -198,6 +233,7 @@ const MODULOS = [
   ['custos', '🧮 Custos', 'Mostra custos e margens da fábrica'],
   ['espiao', '🕵️ Espião', 'Moldes de vídeos e anúncios que performam e roteiros no mesmo padrão (menu Mais)'],
   ['fabrica', '🏭 Fábrica', 'App da produção: pedidos fechados, etapas, costura, metas e equipe (abre o Horizontal Fábrica)'],
+  ['loja', '🛍️ Loja virtual', 'Loja da Nuvemshop: link para o cliente e, para o admin, atalhos de produtos, vendas e layout'],
 ];
 const PRESETS = { producao: ['fabrica'], vendedor: ['buscar', 'crm', 'orcamentos', 'treinamento'], licitante: ['buscar', 'crm', 'orcamentos', 'treinamento', 'licitacoes', 'secretaria', 'guia'] };
 const verComo = () => { try { return ME?.papel === 'admin' && sessionStorage.getItem('hz_vercomo') === '1'; } catch (_) { return false; } };
@@ -212,7 +248,7 @@ function pode(r) {
 // Barra de baixo: no máximo 5 botões cabem no celular. Se houver mais abas, as menos usadas vão para "Mais".
 const NAV_FIXOS = ['buscar', 'crm', 'orcamentos', 'licitacoes'];   // ordem do trabalho: achar o cliente → atender → orçar
 function navVisiveis() { return [...document.querySelectorAll('nav.bar button')].map(b => b.dataset.r).filter(r => r !== 'mais' && pode(r)); }
-const NAV_SO_MAIS = ['espiao', 'fabrica'];   // abas que ficam sempre dentro do "Mais"
+const NAV_SO_MAIS = ['espiao', 'fabrica', 'loja'];   // abas que ficam sempre dentro do "Mais"
 function navNoMais() {
   const v = navVisiveis(), sempre = v.filter(r => NAV_SO_MAIS.includes(r)), resto = v.filter(r => !NAV_SO_MAIS.includes(r));
   if (resto.length + (sempre.length ? 1 : 0) <= 5) return sempre;
@@ -294,12 +330,12 @@ function rota() {
       <iframe id="fabFrame" src="../fabrica/?embed=1${location.hash.split('/')[1] ? '#' + location.hash.split('/').slice(1).join('/') : ''}" title="Fábrica" style="width:100%;height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:14px;background:var(--bg,#03072a)"></iframe>`;
     return;
   }
-  ({buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, catalogo: () => window.CATALOGO.editor(app), admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({loja: telaLoja, buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, catalogo: () => window.CATALOGO.editor(app), admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => b.dataset.r === 'mais' ? menuMais() : ir(b.dataset.r));
 function menuMais() {
   const NOMES = { secretaria: ['🤖', 'Secretária', 'IA que lê o edital'], treinamento: ['🎓', 'Treinamento', 'Marca, tecidos e estamparia'], custos: ['🧮', 'Custos', 'Calculadora têxtil'], precos: ['💲', 'Tabela de preços', 'Enviar preços ao cliente (WhatsApp ou PDF)'], guia: ['📘', 'Guia de licitações', 'Do fisco ao jurídico'], espiao: ['🕵️', 'Espião', 'Moldes do que viraliza e roteiros (Horizontal, iGreen, Evolução)'],
-    admin: ['🛡️', 'Admin', 'Equipe, convidar funcionário, Pix, IA'], fabrica: ['🏭', 'Fábrica', 'Abre o app da produção: pedidos, etapas, costura e metas'], buscar: ['🔎', 'Buscar', ''], licitacoes: ['🏛️', 'Licitações', ''], crm: ['📋', 'CRM', ''], orcamentos: ['🧾', 'Orçamentos', ''] };
+    admin: ['🛡️', 'Admin', 'Equipe, convidar funcionário, Pix, IA'], fabrica: ['🏭', 'Fábrica', 'Abre o app da produção: pedidos, etapas, costura e metas'], loja: ['🛍️', 'Loja virtual', 'Nuvemshop: link para o cliente, produtos e vendas'], buscar: ['🔎', 'Buscar', ''], licitacoes: ['🏛️', 'Licitações', ''], crm: ['📋', 'CRM', ''], orcamentos: ['🧾', 'Orçamentos', ''] };
   const d = $('#dlg'); d.oninput = null;
   d.innerHTML = `<h2 style="margin-top:0">Mais</h2>${navNoMais().map(r => `<button class="alt" data-m="${r}" style="width:100%;text-align:left;margin-bottom:8px;display:flex;gap:12px;align-items:center"><span style="font-size:24px">${NOMES[r][0]}</span><span><b>${NOMES[r][1]}</b>${NOMES[r][2] ? `<br><small style="color:var(--mute);font-weight:500">${NOMES[r][2]}</small>` : ''}</span></button>`).join('')}
     <button class="back" id="fm" style="width:100%">Fechar</button>`;
@@ -1338,7 +1374,40 @@ function ligarInstalar() { const b = $('#instBtn'); if (b) b.onclick = async () 
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // Páginas que o cliente vê: só a marca, sem o nome interno do radar
-function modoCliente() { $('#marca').textContent = 'T-SHIRT HORIZONTAL'; $('#sub').textContent = 'CAMISAS · FARDAMENTO'; document.title = 'T-Shirt Horizontal · Orçamento de camisas'; }
+function modoCliente() {
+  document.body.classList.add('cliente');
+  if (!document.getElementById('fonteCliente')) { const l = document.createElement('link'); l.id = 'fonteCliente'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap'; document.head.appendChild(l); }
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#F4F0E7');
+  $('#marca').textContent = 'HORIZONTAL'; $('#sub').textContent = 'MODA PRAIA · CAMISARIA'; document.title = 'T-Shirt Horizontal · Orçamento de camisas'; }
+
+
+/* ============ LOJA VIRTUAL (Nuvemshop) ============ */
+// A loja roda na Nuvemshop (carrinho, frete, Pix). Aqui ficam o link para mandar ao cliente e,
+// para o admin, os atalhos do painel da loja (o painel da Nuvemshop não abre dentro de outro app: abre em nova aba).
+function telaLoja() {
+  const url = (CONFIG.loja_url || '').replace(/\/+$/, '');
+  if (!url) { app.innerHTML = `<h1>🛍️ Loja virtual</h1><div class="empty">${ME.papel === 'admin' ? 'Cadastre o endereço da loja em Admin → dados da empresa → "Loja virtual (Nuvemshop)".' : 'A loja virtual ainda não foi cadastrada pelo admin.'}</div>`; return; }
+  const adm = p => url + '/admin/' + p;
+  const atalho = (ic, t, d, p) => `<a class="btn" href="${esc(adm(p))}" target="_blank" rel="noopener" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:12px;min-height:72px"><b>${ic} ${t}</b><small style="color:var(--mute);font-weight:500">${d}</small></a>`;
+  const txt = `Olá! Aqui é ${meuNome() || 'a equipe'}, da Horizontal. 👙👕\n\nConheça a nossa loja virtual: moda praia, fitness e camisaria direto da fábrica, com compra pelo site, Pix e entrega.\n\n🛍️ ${url}/\n\n${LINK_SEGURO}`;
+  app.innerHTML = `<h1>🛍️ Loja virtual</h1><p class="lead">A loja da Horizontal na Nuvemshop: o cliente escolhe, põe no carrinho e paga (Pix ou cartão), sem precisar de orçamento.</p>
+    <div class="card" style="border-color:var(--gold)"><h3 style="margin:0 0 6px">Link da loja para o cliente</h3><div class="link">${esc(url)}/</div>
+      <div class="acts"><button class="sm" id="ljZap">💬 Mandar no WhatsApp</button><button class="sm alt" id="ljCp">Copiar mensagem</button><a class="btn" href="${esc(url)}/" target="_blank" rel="noopener">Ver a loja</a></div></div>
+    ${ME.papel === 'admin' ? `<h2>Painel da loja</h2><p class="lead" style="margin-top:-4px">Abre o painel da Nuvemshop numa nova aba (precisa estar logado na conta da loja).</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px">
+      ${atalho('🏠', 'Início', 'Passos e resumo da loja', 'dashboard')}
+      ${atalho('🏷️', 'Produtos', 'Cadastrar e editar peças, preços e fotos', 'products')}
+      ${atalho('🧾', 'Vendas', 'Pedidos da loja, pagamento e envio', 'orders?page=1&perPage=50')}
+      ${atalho('👥', 'Clientes', 'Quem comprou na loja', 'customers')}
+      ${atalho('🎨', 'Layout', 'Cores, logo, banners e páginas', 'themes')}
+      ${atalho('🚚', 'Envios', 'Frete e Nuvem Envio', 'apps/nuvemenvio')}
+      ${atalho('🏷️', 'Descontos', 'Cupons e promoções', 'coupons')}
+      ${atalho('📈', 'Estatísticas', 'Visitas e vendas', 'stats/v2/general')}
+      ${atalho('📷', 'Instagram e Facebook', 'Catálogo e anúncios na Meta', 'social/meta/#/')}
+    </div>` : ''}`;
+  $('#ljZap').onclick = () => abrirWhats(null, txt);
+  $('#ljCp').onclick = async () => { try { await navigator.clipboard.writeText(assinar(txt)); toast('Mensagem da loja copiada'); } catch (_) { prompt('Copie a mensagem:', txt); } };
+}
 
 /* ============ ORÇAMENTOS (link público com consentimento) ============ */
 // Texto que acompanha o link: explica o que é, que é oficial e seguro, e o que acontece depois
