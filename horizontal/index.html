@@ -144,6 +144,7 @@ body.cliente .cat-it a.btn{background:var(--ink);color:#F4F0E7;border:0}
   <button data-r="custos"><span>🧮</span>Custos</button>
   <button data-r="espiao" hidden><span>🕵️</span>Espião</button>
   <button data-r="fabrica" hidden><span>🏭</span>Fábrica</button>
+  <button data-r="zapdesk" hidden><span>💬</span>ZapDesk</button>
   <button data-r="loja" hidden><span>🛍️</span>Loja</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
   <button data-r="mais" id="navMais" hidden><span>☰</span>Mais</button>
@@ -233,6 +234,7 @@ const MODULOS = [
   ['custos', '🧮 Custos', 'Mostra custos e margens da fábrica'],
   ['espiao', '🕵️ Espião', 'Moldes de vídeos e anúncios que performam e roteiros no mesmo padrão (menu Mais)'],
   ['fabrica', '🏭 Fábrica', 'App da produção: pedidos fechados, etapas, costura, metas e equipe (abre o Horizontal Fábrica)'],
+  ['zapdesk', '💬 ZapDesk', 'Atendimento no WhatsApp: conversas, atendentes e a Mayara (a pessoa também precisa de login no ZapDesk)'],
   ['loja', '🛍️ Loja virtual', 'Loja da Nuvemshop: link para o cliente e, para o admin, atalhos de produtos, vendas e layout'],
 ];
 const PRESETS = { producao: ['fabrica'], vendedor: ['buscar', 'crm', 'orcamentos', 'treinamento'], licitante: ['buscar', 'crm', 'orcamentos', 'treinamento', 'licitacoes', 'secretaria', 'guia'] };
@@ -248,7 +250,7 @@ function pode(r) {
 // Barra de baixo: no máximo 5 botões cabem no celular. Se houver mais abas, as menos usadas vão para "Mais".
 const NAV_FIXOS = ['buscar', 'crm', 'orcamentos', 'licitacoes'];   // ordem do trabalho: achar o cliente → atender → orçar
 function navVisiveis() { return [...document.querySelectorAll('nav.bar button')].map(b => b.dataset.r).filter(r => r !== 'mais' && pode(r)); }
-const NAV_SO_MAIS = ['espiao', 'fabrica', 'loja'];   // abas que ficam sempre dentro do "Mais"
+const NAV_SO_MAIS = ['zapdesk', 'espiao', 'fabrica', 'loja'];   // abas que ficam sempre dentro do "Mais"
 function navNoMais() {
   const v = navVisiveis(), sempre = v.filter(r => NAV_SO_MAIS.includes(r)), resto = v.filter(r => !NAV_SO_MAIS.includes(r));
   if (resto.length + (sempre.length ? 1 : 0) <= 5) return sempre;
@@ -330,14 +332,20 @@ function rota() {
       <iframe id="fabFrame" src="../fabrica/?embed=1${location.hash.split('/')[1] ? '#' + location.hash.split('/').slice(1).join('/') : ''}" title="Fábrica" style="width:100%;height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:14px;background:var(--bg,#03072a)"></iframe>`;
     return;
   }
+  if (r === 'zapdesk') {   // o ZapDesk (atendimento no WhatsApp) abre aqui dentro, com o login próprio dele
+    const u = 'https://luizcastrosax.github.io/zapdesk/';
+    app.innerHTML = `<div class="pessoa" style="display:flex;justify-content:space-between;align-items:center;margin:-4px 0 6px"><h1 style="margin:0;font-size:20px">💬 ZapDesk</h1><a class="back" href="${u}" target="_blank" rel="noopener" style="font-size:13px">abrir em tela cheia ↗</a></div>
+      <iframe id="zapFrame" src="${u}" title="ZapDesk" style="width:100%;height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:14px;background:#eef1f0"></iframe>`;
+    return;
+  }
   ({loja: telaLoja, buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, catalogo: () => window.CATALOGO.editor(app), admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => b.dataset.r === 'mais' ? menuMais() : ir(b.dataset.r));
 function menuMais() {
   const NOMES = { secretaria: ['🤖', 'Secretária', 'IA que lê o edital'], treinamento: ['🎓', 'Treinamento', 'Marca, tecidos e estamparia'], custos: ['🧮', 'Custos', 'Calculadora têxtil'], precos: ['💲', 'Tabela de preços', 'Enviar preços ao cliente (WhatsApp ou PDF)'], guia: ['📘', 'Guia de licitações', 'Do fisco ao jurídico'], espiao: ['🕵️', 'Espião', 'Moldes do que viraliza e roteiros (Horizontal, iGreen, Evolução)'],
-    admin: ['🛡️', 'Admin', 'Equipe, convidar funcionário, Pix, IA'], fabrica: ['🏭', 'Fábrica', 'Abre o app da produção: pedidos, etapas, costura e metas'], loja: ['🛍️', 'Loja virtual', 'Nuvemshop: link para o cliente, produtos e vendas'], buscar: ['🔎', 'Buscar', ''], licitacoes: ['🏛️', 'Licitações', ''], crm: ['📋', 'CRM', ''], orcamentos: ['🧾', 'Orçamentos', ''] };
+    admin: ['🛡️', 'Admin', 'Equipe, convidar funcionário, Pix, IA'], zapdesk: ['💬', 'ZapDesk', 'Atendimento no WhatsApp e a Mayara'], fabrica: ['🏭', 'Fábrica', 'Abre o app da produção: pedidos, etapas, costura e metas'], loja: ['🛍️', 'Loja virtual', 'Nuvemshop: link para o cliente, produtos e vendas'], buscar: ['🔎', 'Buscar', ''], licitacoes: ['🏛️', 'Licitações', ''], crm: ['📋', 'CRM', ''], orcamentos: ['🧾', 'Orçamentos', ''] };
   const d = $('#dlg'); d.oninput = null;
-  d.innerHTML = `<h2 style="margin-top:0">Mais</h2>${navNoMais().map(r => `<button class="alt" data-m="${r}" style="width:100%;text-align:left;margin-bottom:8px;display:flex;gap:12px;align-items:center"><span style="font-size:24px">${NOMES[r][0]}</span><span><b>${NOMES[r][1]}</b>${NOMES[r][2] ? `<br><small style="color:var(--mute);font-weight:500">${NOMES[r][2]}</small>` : ''}</span></button>`).join('')}
+  d.innerHTML = `<h2 style="margin-top:0">Mais</h2>${navNoMais().sort((a, b) => (b === 'zapdesk') - (a === 'zapdesk')).map(r => `<button class="alt" data-m="${r}" style="width:100%;text-align:left;margin-bottom:8px;display:flex;gap:12px;align-items:center"><span style="font-size:24px">${NOMES[r][0]}</span><span><b>${NOMES[r][1]}</b>${NOMES[r][2] ? `<br><small style="color:var(--mute);font-weight:500">${NOMES[r][2]}</small>` : ''}</span></button>`).join('')}
     <button class="back" id="fm" style="width:100%">Fechar</button>`;
   d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { d.close(); ir(b.dataset.m); });
   $('#fm').onclick = () => d.close(); d.showModal();
