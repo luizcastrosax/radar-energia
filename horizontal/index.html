@@ -579,8 +579,9 @@ const meuNome = () => String(ME?.nome || '').trim().replace(/\s+/g, ' ');
 const BASE_PUBLICA = /(^|\.)github\.io$|horizontalmodapraia\.com$/.test(location.hostname) ? 'https://atendimento.horizontalmodapraia.com/' : location.origin + location.pathname;
 const linkPublico = q => BASE_PUBLICA + '?' + q;
 window.linkPublico = linkPublico;
-// Site oficial da marca (horizontalmodapraia.com). Com ?v=<vendedor>, os botões do site levam o cliente ao catálogo e ao orçamento desse vendedor.
-const linkSite = id => 'https://horizontalmodapraia.com/' + (id ? '?v=' + id : '');
+// Loja virtual da marca (Nuvemshop). O endereço fica em Admin → dados da empresa (hz_config.loja_url).
+// Sem loja cadastrada, cai no site horizontalmodapraia.com (com ?v=<vendedor>).
+const linkSite = id => CONFIG.loja_url || ('https://horizontalmodapraia.com/' + (id ? '?v=' + id : ''));
 window.linkSite = linkSite;
 const linkConversa = token => token ? linkPublico('chat=' + token) : '';
 function mensagem(empresa, segmento, token) {
@@ -1505,6 +1506,7 @@ async function telaAdmin() {
     <label>Chave Pix</label><input name="pix_chave" value="${esc(CONFIG.pix_chave)}" placeholder="CNPJ, CPF, e-mail, telefone (+55…) ou chave aleatória">
     <div class="row"><div><label>Nome do favorecido</label><input name="pix_nome" value="${esc(CONFIG.pix_nome)}" maxlength="25"></div><div style="flex:.7"><label>Cidade (Pix)</label><input name="pix_cidade" value="${esc(CONFIG.pix_cidade)}" maxlength="15"></div></div>
     <div class="row"><div><label>Telefone</label><input name="telefone" value="${esc(CONFIG.telefone)}"></div><div><label>Instagram</label><input name="instagram" value="${esc(CONFIG.instagram)}"></div></div>
+    <label>Loja virtual (Nuvemshop) · link que os vendedores mandam ao cliente</label><input name="loja_url" type="url" placeholder="https://horizontal.lojavirtualnuvem.com.br" value="${esc(CONFIG.loja_url || '')}">
     <label>E-mail</label><input name="email" value="${esc(CONFIG.email)}">
     <div class="row"><div><label>Cidade (rodapé)</label><input name="cidade" value="${esc(CONFIG.cidade)}"></div><div><label>Validade (dias)</label><input name="validade_dias" inputmode="numeric" value="${esc(CONFIG.validade_dias)}"></div><div><label>Entrada (%)</label><input name="entrada_pct" inputmode="numeric" value="${esc(CONFIG.entrada_pct)}"></div></div>
     <label>Condições padrão do orçamento</label><textarea name="condicoes">${esc(CONFIG.condicoes)}</textarea>

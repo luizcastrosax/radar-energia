@@ -112,16 +112,16 @@ window.CONVERSA = (() => {
   function dialogSite(l, depois) {
     const dono = l.owner || ME.id;
     const cat = window.CATALOGO.linkCatalogo(dono), site = window.linkSite(dono);
-    const txt = `Para você conhecer melhor a Horizontal: 🌐 ${site}\n\nNosso catálogo, com o botão "Quero orçamento" em cada peça: 📖 ${cat}`;
+    const txt = `Nossa loja virtual, para comprar direto pelo site: 🛍️ ${site}\n\nNosso catálogo, com o botão "Quero orçamento" em cada peça: 📖 ${cat}`;
     const d = document.createElement('dialog');
-    d.innerHTML = `<h3 style="margin:0 0 6px">🌐 Site e catálogo</h3><p class="lead" style="margin:0 0 8px;font-size:13px">O site e o catálogo vão com o link do consultor deste cliente: o que ele pedir por lá volta para esta carteira.</p>
+    d.innerHTML = `<h3 style="margin:0 0 6px">🛍️ Loja virtual e catálogo</h3><p class="lead" style="margin:0 0 8px;font-size:13px">A loja virtual é para comprar direto, com carrinho e Pix. O catálogo vai com o link do consultor: o orçamento pedido por ele volta para esta carteira.</p>
       <div class="link">${esc(site)}</div><div class="link" style="margin-top:6px">${esc(cat)}</div>
       <div class="acts" style="margin-top:10px;flex-wrap:wrap"><button class="sm" data-s="conv">💬 Mandar nesta conversa</button><button class="sm alt" data-s="zap">WhatsApp</button><button class="sm alt" data-s="x">Fechar</button></div>`;
     document.body.appendChild(d); d.showModal();
     d.onclose = () => d.remove();
     d.onclick = async e => {
       const s = e.target.closest('[data-s]')?.dataset.s; if (!s) return;
-      if (s === 'conv') { if (await postar(l, 'texto', txt)) { toast('Site e catálogo enviados na conversa'); depois && depois(); } }
+      if (s === 'conv') { if (await postar(l, 'texto', txt)) { toast('Loja e catálogo enviados na conversa'); depois && depois(); } }
       if (s === 'zap') abrirWhats(l.telefone || null, window.CATALOGO.textoSite(site, cat));
       d.close();
     };
@@ -143,7 +143,7 @@ window.CONVERSA = (() => {
       <div class="acts" id="cvacts" style="flex-wrap:wrap">
         <button class="sm alt" data-c="precos">💲 Tabela de preços</button><button class="sm" data-c="orc">🧾 Enviar orçamento</button><button class="sm alt" data-c="pix">💠 Pix</button>
         <button class="sm alt" data-c="grade">📏 Grade</button><button class="sm alt" data-c="arte">🎨 Arte</button>
-        <button class="sm alt" data-c="fabrica">🏭 Pedir à fábrica</button><button class="sm alt" data-c="site">🌐 Site e catálogo</button>
+        <button class="sm alt" data-c="fabrica">🏭 Pedir à fábrica</button><button class="sm alt" data-c="site">🛍️ Loja e catálogo</button>
         <button class="sm alt" data-c="link">🔗 Link da conversa</button><button class="sm alt" data-c="baixar">⬇️ Baixar conversa (PDF)</button></div>
       <div id="cvfab"></div>
       <div id="cvmsgs" class="chat"></div>

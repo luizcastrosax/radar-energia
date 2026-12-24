@@ -89,16 +89,16 @@ window.CATALOGO = (() => {
 
   // ---------- bloco do vendedor (aba Orçamentos) ----------
   const textoCatalogo = link => `Olá! Aqui é ${meuNome() || 'a equipe'}, da T-Shirt Horizontal. 👕\n\nSegue o nosso catálogo digital: camisas para eventos, fardamento, polos, moda praia e fitness, direto da fábrica. Escolha a peça e toque em "Quero orçamento", que o pedido chega direto para mim.\n\n${link}\n\n${LINK_SEGURO}`;
-  const textoSite = (site, cat) => `Olá! Aqui é ${meuNome() || 'a equipe'}, da Horizontal. 👕\n\nConheça a nossa fábrica (moda praia, fitness, camisaria, eventos e fardamento):\n${site}\n\nE o catálogo digital, com o botão "Quero orçamento" em cada peça, que o pedido chega direto para mim:\n${cat}\n\n${LINK_SEGURO}`;
+  const textoSite = (site, cat) => `Olá! Aqui é ${meuNome() || 'a equipe'}, da Horizontal. 👕\n\nConheça a nossa loja virtual (moda praia, fitness e camisaria, com compra pelo site):\n${site}\n\nE o catálogo digital, com o botão "Quero orçamento" em cada peça, que o pedido chega direto para mim:\n${cat}\n\n${LINK_SEGURO}`;
   function cartao(el) {
     const link = linkCatalogo(ME.id);
     const site = window.linkSite ? window.linkSite(ME.id) : 'https://horizontalmodapraia.com/';
-    el.innerHTML = `<div class="card" style="border-color:var(--gold)"><h3 style="margin:0 0 4px">📖 Catálogo digital e 🌐 site</h3>
-      <p class="lead" style="margin:0 0 8px;font-size:13px">Mande primeiro o catálogo. Cada peça tem o botão "Quero orçamento", que traz o pedido para você aqui no Radar. O site da marca também vai com o seu link: quem pedir orçamento por ele cai na sua carteira.</p>
+    el.innerHTML = `<div class="card" style="border-color:var(--gold)"><h3 style="margin:0 0 4px">📖 Catálogo digital e 🛍️ loja virtual</h3>
+      <p class="lead" style="margin:0 0 8px;font-size:13px">Mande primeiro o catálogo. Cada peça tem o botão "Quero orçamento", que traz o pedido para você aqui no Radar. A loja virtual (Nuvemshop) é para quem quer comprar direto, com carrinho e Pix.</p>
       <div class="link">${esc(link)}</div>
       <div class="acts"><button class="sm" data-k="zap">💬 Catálogo no WhatsApp</button><button class="sm alt" data-k="cp">Copiar mensagem</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Ver catálogo</a></div>
       <div class="link" style="margin-top:10px">${esc(site)}</div>
-      <div class="acts"><button class="sm" data-k="szap">🌐 Site + catálogo no WhatsApp</button><button class="sm alt" data-k="scp">Copiar mensagem</button><a class="btn" href="${esc(site)}" target="_blank" rel="noopener">Ver site</a></div></div>`;
+      <div class="acts"><button class="sm" data-k="szap">🛍️ Loja + catálogo no WhatsApp</button><button class="sm alt" data-k="scp">Copiar mensagem</button><a class="btn" href="${esc(site)}" target="_blank" rel="noopener">Ver loja</a></div></div>`;
     el.onclick = async e => {
       const b = e.target.closest('[data-k]'); if (!b) return;
       const k = b.dataset.k, txt = k[0] === 's' ? textoSite(site, link) : textoCatalogo(link);
