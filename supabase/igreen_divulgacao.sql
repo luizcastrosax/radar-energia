@@ -133,3 +133,14 @@ grant execute on function public.ref_valido(uuid) to anon, authenticated;
 drop policy if exists capt_ins on public.captacoes;
 create policy capt_ins on public.captacoes for insert to anon, authenticated
   with check (consentimento = true and status = 'nova' and public.ref_valido(ref));
+
+-- Aba Condomínios: cidades com contagem só do segmento escolhido
+create or replace function public.municipios_segmento(p_uf text, p_segmento text)
+returns table(municipio text, total bigint)
+language sql stable security invoker set search_path = public as $$
+  select municipio, count(*) from empresas
+  where uf = p_uf and segmento = p_segmento and not excluida
+  group by municipio order by count(*) desc;
+$$;
+revoke execute on function public.municipios_segmento(text, text) from public, anon;
+grant execute on function public.municipios_segmento(text, text) to authenticated;

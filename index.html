@@ -72,6 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <footer id="rodape"></footer>
 <nav class="bar" id="bar" hidden>
   <button data-r="buscar"><span>🔎</span>Buscar</button>
+  <button data-r="condos" style="flex-basis:76px"><span>🏢</span>Condomínios</button>
   <button data-r="crm"><span>📋</span>CRM</button>
   <button data-r="captar"><span>🧾</span>Captar</button>
   <button data-r="espiao"><span>🕵️</span>Espião</button>
@@ -152,7 +153,7 @@ function rota() {
   const r = (location.hash.slice(1) || 'buscar').split('/')[0];
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
   window.scrollTo(0, 0);
-  ({buscar: telaBuscar, crm: telaCRM, captar: telaCaptar, espiao: telaEspiao, divulgar: telaDivulgar, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({buscar: telaBuscar, condos: telaCondos, crm: telaCRM, captar: telaCaptar, espiao: telaEspiao, divulgar: telaDivulgar, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
 
@@ -556,6 +557,106 @@ async function telaEspiao() {
 }
 
 const so = t => String(t || '').replace(/\D/g, '');
+/* ============ CONDOMÍNIOS ============ */
+const MSG_CONDO = 'Olá, tudo bem? Aqui é {meu_nome}, da iGreen Energy. Falo com o síndico ou com a administração do {condominio}? Trabalhamos com redução na conta de luz das áreas comuns do condomínio, sem obra, sem instalar nada e sem investimento, e o mesmo benefício pode ser oferecido aos moradores. Posso enviar uma simulação com base na última conta de luz do condomínio?';
+const MAIL_CONDO = 'Prezado(a) síndico(a),\n\nSou {meu_nome}, da iGreen Energy. Trabalhamos com redução na conta de luz das áreas comuns de condomínios, sem obra, sem instalação e sem investimento, e o benefício também pode ser oferecido aos moradores.\n\nSe me enviar a última conta de luz do {condominio}, preparo uma simulação gratuita.\n\nFico à disposição pelo WhatsApp.\n\nAtenciosamente,\n{meu_nome}';
+const cd = { uf: 'AL', mun: 'Maceio', bairro: '', ct: 1, cont: {}, pag: 0, total: 0, itens: [], donos: {} };
+const msgCondo = (nome, modelo) => (localStorage.getItem(modelo === 'mail' ? 'radar_mail_condo' : 'radar_msg_condo') || (modelo === 'mail' ? MAIL_CONDO : MSG_CONDO))
+  .replaceAll('{meu_nome}', (ME?.nome || '').split(' ')[0]).replaceAll('{condominio}', nome || 'condomínio');
+const tituloBR = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (m, e, l) => e + l.toUpperCase()).replace(/\s(Do|Da|De|Dos|Das|E)(?=\s)/g, m => m.toLowerCase());
+const nomeCondo = e => { let n = (e.nome_fantasia || e.razao_social || '').replace(/\s+/g, ' ').trim(); if (n === n.toUpperCase()) n = tituloBR(n); return n.replace(/^Condominio\s+(do\s+|da\s+|de\s+)?Edificio\s+/i, 'Edifício ').replace(/^Condominio\b/i, 'Condomínio').replace(/\bResidencial\b/i, 'Residencial'); };
+async function telaCondos() {
+  app.innerHTML = `<h1>🏢 Condomínios</h1>
+  <p class="lead">Condomínios ativos na Receita Federal. A conta das áreas comuns (elevador, bombas, iluminação) é a porta de entrada; depois, os moradores.</p>
+  <div class="row"><div style="flex:.5"><label>Estado</label><select id="cuf">${Object.entries(UFS).map(([s, n]) => `<option value="${s}" ${s === cd.uf ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div><label>Cidade</label><select id="cmu"><option value="">Todas</option></select></div></div>
+  <label>Bairro (opcional)</label><input id="cba" value="${esc(cd.bairro)}" placeholder="ex.: Ponta Verde, Jatiúca, Boa Viagem">
+  <button style="width:100%;margin-top:12px" id="cbs">🔎 Buscar condomínios</button>
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">✍️ Mensagens prontas (WhatsApp e e-mail)</summary>
+    <label>WhatsApp</label><textarea id="cmw" style="min-height:140px">${esc(localStorage.getItem('radar_msg_condo') || MSG_CONDO)}</textarea>
+    <label>E-mail</label><textarea id="cme" style="min-height:160px">${esc(localStorage.getItem('radar_mail_condo') || MAIL_CONDO)}</textarea>
+    <p class="lead" style="font-size:12px;margin:6px 0">Use {meu_nome} e {condominio}: o app troca sozinho.</p>
+    <div class="row"><button class="alt sm" id="crp">Restaurar padrão</button><button class="sm" id="csv">Salvar mensagens</button></div>
+  </details>
+  <div id="cres"></div>`;
+  const carregarCidades = async () => {
+    const r = await sb.rpc('municipios_segmento', { p_uf: cd.uf, p_segmento: 'Condomínios' });
+    const s = $('#cmu'); if (!s) return;
+    s.innerHTML = '<option value="">Todas</option>' + (r.data || []).map(m => `<option value="${esc(m.municipio)}" ${m.municipio === cd.mun ? 'selected' : ''}>${esc(m.municipio)} (${m.total})</option>`).join('');
+  };
+  $('#cuf').onchange = () => { cd.uf = $('#cuf').value; cd.mun = cd.uf === 'AL' ? 'Maceio' : 'Recife'; carregarCidades(); };
+  $('#cbs').onclick = () => { cd.mun = $('#cmu').value; cd.bairro = $('#cba').value.trim(); buscarCondos(true); };
+  $('#csv').onclick = () => { localStorage.setItem('radar_msg_condo', $('#cmw').value.trim() || MSG_CONDO); localStorage.setItem('radar_mail_condo', $('#cme').value.trim() || MAIL_CONDO); toast('Mensagens salvas'); };
+  $('#crp').onclick = () => { $('#cmw').value = MSG_CONDO; $('#cme').value = MAIL_CONDO; };
+  await carregarCidades();
+  if (cd.itens.length) renderCondos(); else buscarCondos(true);
+}
+async function contarCondos() {
+  cd.cont = {};
+  const base = () => { let x = sb.from('empresas').select('cnpj', { count: 'exact', head: true }).eq('segmento', 'Condomínios').eq('uf', cd.uf).eq('excluida', false); if (cd.mun) x = x.eq('municipio', cd.mun); if (cd.bairro) x = x.ilike('bairro', '%' + cd.bairro + '%'); return x; };
+  const rs = await Promise.all([1, 2, 3].map(t => base().eq('tipo_contato', t)));
+  rs.forEach((r, i) => cd.cont[i + 1] = r.count || 0);
+  const el = $('#cabas'); if (el) { el.outerHTML = abasCondo(); ligarAbasCondo(); }
+}
+const abasCondo = () => `<div class="tabs" id="cabas">${[[1, '💬 WhatsApp'], [2, '📞 Ligação'], [3, '✉️ E-mail / endereço']].map(([i, n]) => `<button class="sm ${i === cd.ct ? '' : 'alt'}" data-t="${i}">${n}${cd.cont[i] != null ? ' (' + cd.cont[i].toLocaleString('pt-BR') + ')' : ''}</button>`).join('')}</div>`;
+function ligarAbasCondo() { document.querySelectorAll('#cabas button').forEach(b => b.onclick = () => { if (+b.dataset.t !== cd.ct) { cd.ct = +b.dataset.t; buscarCondos('aba'); } }); }
+async function buscarCondos(novo) {
+  const res = $('#cres'); if (!res) return;
+  if (novo === true) { cd.ct = 1; contarCondos(); }
+  if (novo) { cd.pag = 0; cd.itens = []; cd.donos = {}; res.innerHTML = '<div class="spin">PROCURANDO CONDOMÍNIOS…</div>'; }
+  let q = sb.from('empresas').select('cnpj,razao_social,nome_fantasia,segmento,porte,municipio,bairro,logradouro,numero,complemento,cep,telefone1,telefone2,whatsapp,tipo_contato,email,consumo_estimado,data_inicio', novo ? { count: 'exact' } : {})
+    .eq('segmento', 'Condomínios').eq('uf', cd.uf).eq('excluida', false).eq('tipo_contato', cd.ct);
+  if (cd.mun) q = q.eq('municipio', cd.mun);
+  if (cd.bairro) q = q.ilike('bairro', '%' + cd.bairro + '%');
+  const r = await q.order('bairro').order('cnpj').range(cd.pag * POR_PAG, cd.pag * POR_PAG + POR_PAG - 1);
+  if (r.error) { res.innerHTML = `<div class="empty">Erro: ${esc(tr(r.error.message))}</div>`; return; }
+  if (novo) cd.total = r.count || 0;
+  cd.itens.push(...r.data);
+  const cn = r.data.map(x => x.cnpj);
+  if (cn.length) { const d = await sb.rpc('cnpjs_em_atendimento', { p_cnpjs: cn }); (d.data || []).forEach(x => cd.donos[x.cnpj] = x.meu ? 'meu' : 'outro'); }
+  renderCondos();
+}
+function cardCondo(e) {
+  const nome = nomeCondo(e), dono = cd.donos[e.cnpj];
+  const end = [e.logradouro && e.logradouro + (e.numero ? ', ' + e.numero : ''), e.bairro, e.municipio + '/' + cd.uf].filter(Boolean).join(' · ');
+  const tel = e.whatsapp || e.telefone1 || e.telefone2;
+  return `<div class="card" data-c="${e.cnpj}"><h3>${esc(nome)}</h3>${e.nome_fantasia && e.razao_social ? `<div class="rz">${esc(e.razao_social)}</div>` : ''}
+    <div class="tags"><span class="tag">Condomínio</span>${dono === 'meu' ? '<span class="tag">No seu CRM</span>' : dono === 'outro' ? '<span class="tag r">Em atendimento</span>' : ''}</div>
+    <div class="ln"><i>📍</i><span>${esc(end)}</span></div>
+    ${tel ? `<div class="ln"><i>${e.whatsapp ? '💬' : '📞'}</i><span>${fone(tel)}${e.whatsapp ? ' <em style="font-style:normal;color:var(--mute);font-size:12px">celular</em>' : ''}</span></div>` : ''}
+    ${e.email ? `<div class="ln"><i>✉️</i><span>${esc(e.email)}</span></div>` : ''}
+    <div class="acts">
+      ${e.whatsapp ? `<button class="sm" data-a="zap" ${dono === 'outro' ? 'disabled' : ''}>💬 Mensagem ao síndico</button>` : ''}
+      ${!e.whatsapp && tel ? `<button class="sm" data-a="tel" ${dono === 'outro' ? 'disabled' : ''}>📞 Ligar</button>` : ''}
+      ${!tel && e.email ? `<button class="sm" data-a="mail" ${dono === 'outro' ? 'disabled' : ''}>✉️ E-mail</button>` : ''}
+      ${!tel ? '<button class="sm alt" data-a="map">📍 Mapa</button>' : ''}
+      <button class="sm alt" data-a="crm" ${dono ? 'disabled' : ''}>${dono === 'meu' ? '✓ No CRM' : '+ CRM'}</button>
+    </div></div>`;
+}
+function renderCondos() {
+  const res = $('#cres'); if (!res) return;
+  res.innerHTML = `<h2>${cd.total.toLocaleString('pt-BR')} ${cd.total === 1 ? 'condomínio' : 'condomínios'}</h2>${abasCondo()}
+  <div class="note">${cd.ct === 1 ? '💬 Celular cadastrado na Receita: quase sempre tem WhatsApp.' : cd.ct === 2 ? '📞 Só telefone fixo: ligue e peça para falar com o síndico.' : '✉️ Sem telefone: e-mail ou visita à portaria.'} O contato costuma ser da administradora ou do síndico da época do cadastro.</div>
+  <div id="clista">${cd.itens.map(cardCondo).join('') || '<div class="empty">Nenhum condomínio com esses filtros.</div>'}</div>
+  ${cd.itens.length < cd.total ? '<button class="alt" style="width:100%" id="cmais">Carregar mais</button>' : ''}`;
+  ligarAbasCondo();
+  if ($('#cmais')) $('#cmais').onclick = () => { const y = scrollY; cd.pag++; buscarCondos(false).then(() => scrollTo(0, y)); };
+  $('#clista').onclick = async ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const e = cd.itens.find(x => x.cnpj === b.closest('.card').dataset.c), nome = nomeCondo(e), a = b.dataset.a;
+    if (a === 'map') return window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([e.logradouro, e.numero, e.bairro, e.municipio, cd.uf].filter(Boolean).join(', ')), '_blank');
+    if (a === 'zap') window.open(`https://wa.me/${e.whatsapp}?text=${encodeURIComponent(msgCondo(nome))}`, '_blank');
+    if (a === 'tel') location.href = 'tel:+' + wa(e.telefone1 || e.telefone2);
+    if (a === 'mail') location.href = 'mailto:' + e.email + '?subject=' + encodeURIComponent('Redução na conta de luz do ' + nome) + '&body=' + encodeURIComponent(msgCondo(nome, 'mail'));
+    if (cd.donos[e.cnpj]) return;
+    b.disabled = true;
+    try {
+      ck(await sb.from('leads').insert({ owner: ME.id, cnpj: e.cnpj, nome, telefone: e.whatsapp || e.telefone1 || e.telefone2, email: e.email, segmento: 'Condomínios', municipio: e.municipio, uf: cd.uf, status: a === 'crm' ? 'novo' : 'contatado', consumo_estimado: e.consumo_estimado, origem: 'base', tipo: 'cliente', notas: 'Condomínio: falar com o síndico ou a administradora.' }));
+      cd.donos[e.cnpj] = 'meu'; if (a === 'crm') toast('Salvo no seu CRM'); renderCondos();
+    } catch (er) { toast(er.message); b.disabled = false; }
+  };
+}
+
 /* ============ DIVULGAÇÃO (Google Ads e Meta Ads) ============ */
 const PRODUTOS = { summit: 'iGreen Summit', telecom: 'Telecom · portabilidade', energia: 'Energia · desconto' };
 const ST_ADS = [['nao_criada', 'Não criada'], ['rascunho', 'Rascunho (pausada)'], ['ativa', 'Rodando'], ['pausada', 'Pausada'], ['encerrada', 'Encerrada']];
