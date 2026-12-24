@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "https://luizcastrosax.github.io/radar-energia/site/index.html" },
+    { "source": "/:path*", "destination": "https://luizcastrosax.github.io/radar-energia/site/:path*" }
+  ]
+}

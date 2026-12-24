@@ -576,9 +576,12 @@ const nomeBonito = n => { n = String(n || '').trim(); if (!n || /[a-zà-ú]/.tes
 const meuNome = () => String(ME?.nome || '').trim().replace(/\s+/g, ' ');
 // Links que vão para o cliente (catálogo, orçamento, conversa, grade) usam o endereço da marca;
 // a equipe continua entrando pelo github.io. Fora do ar oficial (teste local), usa o próprio endereço.
-const BASE_PUBLICA = /(^|\.)github\.io$|horizontalmodapraia\.com$/.test(location.hostname) ? 'https://catalogo.horizontalmodapraia.com/' : location.origin + location.pathname;
+const BASE_PUBLICA = /(^|\.)github\.io$|horizontalmodapraia\.com$/.test(location.hostname) ? 'https://atendimento.horizontalmodapraia.com/' : location.origin + location.pathname;
 const linkPublico = q => BASE_PUBLICA + '?' + q;
 window.linkPublico = linkPublico;
+// Site oficial da marca (horizontalmodapraia.com). Com ?v=<vendedor>, os botões do site levam o cliente ao catálogo e ao orçamento desse vendedor.
+const linkSite = id => 'https://horizontalmodapraia.com/' + (id ? '?v=' + id : '');
+window.linkSite = linkSite;
 const linkConversa = token => token ? linkPublico('chat=' + token) : '';
 function mensagem(empresa, segmento, token) {
   let t = localStorage.getItem('hz_msg') || MSG_PADRAO;

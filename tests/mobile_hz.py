@@ -612,7 +612,7 @@ def main():
         VEND["modulos"] = ["buscar", "crm", "orcamentos", "treinamento"]
         pg.click("#verVend"); pg.wait_for_selector("#vercomo")
         vis = [x for x in pg.eval_on_selector_all("nav.bar button", "bs => bs.filter(b => !b.hidden).map(b => b.dataset.r)")]
-        assert vis == ["buscar", "crm", "orcamentos", "treinamento", "precos"], vis
+        assert vis == ["buscar", "crm", "orcamentos", "precos", "treinamento"], vis
         pg.screenshot(path=f"{SHOTS}/21_ver_como_vendedor.png")
         pg.click("#sairVer"); pg.wait_for_timeout(300)
         # app do vendedor de verdade
@@ -622,7 +622,7 @@ def main():
         vp.goto(base); vp.evaluate("s => localStorage.setItem('radar-horizontal-auth', s)", sessao(VID))
         vp.goto(base + "?v=1#admin"); vp.wait_for_selector("text=Quem compra camisa?")
         vis = vp.eval_on_selector_all("nav.bar button", "bs => bs.filter(b => !b.hidden).map(b => b.dataset.r)")
-        assert vis == ["buscar", "crm", "orcamentos", "treinamento", "precos"], vis
+        assert vis == ["buscar", "crm", "orcamentos", "precos", "treinamento"], vis
         # vendedor: aba Preços mostra só a tabela escolhida pela gerência (sem custo), envia por WhatsApp e PDF
         aba(vp, "precos"); vp.wait_for_selector("#prlista >> text=Camiseta dry fit DTF")
         assert "custo" not in vp.inner_text("#prlista").lower() and "52,00" in vp.text_content("#prlista")
