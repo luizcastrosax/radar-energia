@@ -48,7 +48,8 @@ h1{font-size:26px;margin:4px 0 4px;letter-spacing:-.01em;text-transform:uppercas
 .stat{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{display:block;font-size:22px;color:var(--neon)}.stat span{font-size:12px;color:var(--mute)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}.tabs button{white-space:nowrap}
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#081a11f2;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
-nav.bar button{flex:1;max-width:150px;background:none;color:var(--mute);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;min-height:52px}
+nav.bar{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}nav.bar::-webkit-scrollbar{display:none}
+nav.bar button{flex:1 0 58px;max-width:150px;background:none;color:var(--mute);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;min-height:52px}
 nav.bar button span{font-size:20px;line-height:1}nav.bar button.on{color:var(--neon)}
 .spin{display:grid;place-items:center;padding:34px 10px;color:var(--neon);font-weight:800;letter-spacing:.06em;text-align:center}
 .spin:before{content:"";width:34px;height:34px;border-radius:50%;border:3px solid #1d4a31;border-top-color:var(--neon);animation:g 1s linear infinite;margin-bottom:10px}@keyframes g{to{transform:rotate(360deg)}}
@@ -74,6 +75,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <button data-r="crm"><span>📋</span>CRM</button>
   <button data-r="captar"><span>🧾</span>Captar</button>
   <button data-r="espiao"><span>🕵️</span>Espião</button>
+  <button data-r="divulgar"><span>📣</span>Divulgar</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
   <button data-r="conta"><span>👤</span>Conta</button>
 </nav>
@@ -106,7 +108,7 @@ const stNome = s => (STATUS.find(x => x[0] === s) || [s, s])[1];
 const SIT = [['001','Contato recebido'],['010','Em atendimento'],['033','Link enviado'],['045','Capturando documentos'],['058','Documento ilegível'],['070','Análise da iGreen'],['078','Reanálise'],['090','Cadastro aprovado'],['100','Cliente ativo'],['200','Licenciado ativo'],['999','Perdido']];
 const SIT_ACAO = {'001':'Retomar a conversa','010':'Responder no WhatsApp','033':'Acompanhar o acesso ao link','045':'Acompanhar o envio dos documentos','058':'Pedir nova foto do documento','070':'Aguardar a análise da iGreen','078':'Aguardar a reanálise','090':'Confirmar com o cliente','100':'Pedir indicações','200':'Treinar e acompanhar'};
 const TIPOS = [['cliente','Cliente (desconto)'],['licenciado','Candidato a licenciado'],['captador','Time de captação']];
-const ORIGENS = [['base','Base da Receita'],['link','Link de captação'],['documentos','Enviou documentos'],['whatsapp','WhatsApp direto'],['anuncio','Anúncio Meta'],['indicacao','Indicação'],['portaporta','Porta a porta']];
+const ORIGENS = [['base','Base da Receita'],['link','Link de captação'],['documentos','Enviou documentos'],['whatsapp','WhatsApp direto'],['anuncio','Anúncio Meta'],['google','Anúncio Google'],['indicacao','Indicação'],['portaporta','Porta a porta']];
 const nomeDe = (lista, v) => (lista.find(x => x[0] === v) || [v, v || ''])[1];
 // A situação na iGreen puxa a etapa de venda junto (o licenciado não precisa mexer nas duas)
 function statusPelaSituacao(sit, status) {
@@ -150,7 +152,7 @@ function rota() {
   const r = (location.hash.slice(1) || 'buscar').split('/')[0];
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
   window.scrollTo(0, 0);
-  ({buscar: telaBuscar, crm: telaCRM, captar: telaCaptar, espiao: telaEspiao, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({buscar: telaBuscar, crm: telaCRM, captar: telaCaptar, espiao: telaEspiao, divulgar: telaDivulgar, admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
 
@@ -451,9 +453,11 @@ async function telaCaptar() {
   const r = await q; const caps = r.data || [];
   $('#lista').innerHTML = caps.map(c => `<div class="card" data-id="${c.id}">
     <div class="top"><div><h3>${esc(c.nome)}</h3><div class="rz">${c.tipo === 'PJ' ? 'Empresa' : 'Pessoa física'}${c.cidade ? ' · ' + esc(c.cidade) + (c.uf ? '/' + c.uf : '') : ''} · ${new Date(c.created_at).toLocaleDateString('pt-BR')}</div></div><span class="tag ${c.status === 'nova' ? 'g' : ''}">${c.status.replace('_', ' ')}</span></div>
+    ${c.campanha ? `<div class="tags"><span class="tag">📣 ${esc(nomeCampanha(c.campanha))}</span>${c.utm_source ? `<span class="tag g">${esc(c.utm_source)}</span>` : ''}</div>` : ''}
     <div class="ln"><i>📞</i><a href="tel:+${wa(c.whatsapp)}">${fone(c.whatsapp)}</a></div>
+    ${c.detalhe && Object.keys(c.detalhe).length ? `<div class="ln"><i>📝</i><span>${esc(detalheTexto(c.detalhe))}</span></div>` : ''}
     ${c.distribuidora ? `<div class="ln"><i>🏭</i><span>${esc(c.distribuidora)}</span></div>` : ''}
-    <div class="ln"><i>⚡</i><span class="val">${brl(c.valor_fatura)}/mês<em>informado pelo cliente</em></span></div>
+    ${!c.produto || c.produto === 'energia' ? `<div class="ln"><i>⚡</i><span class="val">${brl(c.valor_fatura)}/mês<em>informado pelo cliente</em></span></div>` : ''}
     <div class="acts">${c.fatura_path ? '<button class="sm alt" data-a="fat">🧾 Ver fatura</button>' : ''}<button class="sm alt" data-a="zap">💬 WhatsApp</button>${c.status === 'nova' ? '<button class="sm" data-a="crm">→ Levar ao CRM</button>' : ''}</div></div>`).join('') || '<div class="empty">Nenhuma ainda. Envie seu link para os clientes.</div>';
   $('#lista').onclick = async ev => {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
@@ -463,7 +467,7 @@ async function telaCaptar() {
     if (b.dataset.a === 'crm') {
       b.disabled = true;
       try {
-        ck(await sb.from('leads').insert({ owner: ME.id, cnpj: c.cnpj ? c.cnpj.replace(/[^0-9A-Z]/gi, '').toUpperCase() : null, captacao_id: c.id, nome: c.nome, telefone: c.whatsapp, email: c.email, municipio: c.cidade, uf: c.uf, valor_fatura: c.valor_fatura, status: 'novo', origem: 'link', notas: c.distribuidora ? 'Distribuidora: ' + c.distribuidora : null }));
+        ck(await sb.from('leads').insert({ owner: ME.id, cnpj: c.cnpj ? c.cnpj.replace(/[^0-9A-Z]/gi, '').toUpperCase() : null, captacao_id: c.id, nome: c.nome, telefone: c.whatsapp, email: c.email, municipio: c.cidade, uf: c.uf, valor_fatura: c.valor_fatura, status: 'novo', origem: c.utm_source === 'google' ? 'google' : (c.utm_source === 'meta' ? 'anuncio' : 'link'), campanha: c.campanha || null, tipo: c.produto === 'summit' ? 'licenciado' : 'cliente', notas: [c.distribuidora && 'Distribuidora: ' + c.distribuidora, c.detalhe && Object.keys(c.detalhe).length && detalheTexto(c.detalhe)].filter(Boolean).join(' · ') || null }));
         await sb.from('captacoes').update({ status: 'em_atendimento' }).eq('id', c.id); toast('Levado ao CRM'); telaCaptar();
       } catch (e) { toast(e.message); b.disabled = false; }
     }
@@ -549,6 +553,141 @@ async function telaEspiao() {
   }
   if (location.hash.slice(1).split('/')[0] !== 'espiao') return;
   window.ESPIAO.tela(app, { sb, ME, toast, so: ['igreen'] });
+}
+
+const so = t => String(t || '').replace(/\D/g, '');
+/* ============ DIVULGAÇÃO (Google Ads e Meta Ads) ============ */
+const PRODUTOS = { summit: 'iGreen Summit', telecom: 'Telecom · portabilidade', energia: 'Energia · desconto' };
+const ST_ADS = [['nao_criada', 'Não criada'], ['rascunho', 'Rascunho (pausada)'], ['ativa', 'Rodando'], ['pausada', 'Pausada'], ['encerrada', 'Encerrada']];
+function nomeCampanha(c) { const id = String(c || '').split('-')[0]; return (PRODUTOS[id] || c) + (String(c).includes('-') ? ' · ' + String(c).slice(id.length + 1) : ''); }
+function detalheTexto(d) {
+  const p = [];
+  if (d.operadora) p.push('Operadora: ' + d.operadora);
+  if (d.linhas) p.push(d.linhas + (d.linhas > 1 ? ' linhas' : ' linha'));
+  if (d.valor_atual) p.push('Paga ' + brl(d.valor_atual) + '/mês');
+  if (d.acompanhantes != null) p.push(d.acompanhantes ? 'Leva +' + d.acompanhantes : 'Vai sozinho');
+  if (d.ja_licenciado != null) p.push(d.ja_licenciado ? 'Já é licenciado' : 'Ainda não é licenciado');
+  return p.join(' · ');
+}
+function linkCampanha(c, canal) {
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '') + 'divulgacao/?c=' + c.id;
+  const camp = c.id + (c.criativo_ref && c.criativo_ref !== 'base' ? '-' + c.criativo_ref : '');
+  if (canal === 'meta') return base + '&utm_source=meta&utm_medium=pago&utm_campaign=' + camp;
+  if (canal === 'google') return base + '&utm_source=google&utm_medium=cpc&utm_campaign=' + camp;
+  return base + '&ref=' + ME.id + '&utm_source=indicacao&utm_campaign=' + camp;
+}
+const dataCurta = d => d ? d.split('-').reverse().slice(0, 2).join('/') : '';
+const preencher = (t, c) => String(t || '').replaceAll('{data}', dataCurta(c.evento_data) || '[data]').replaceAll('{inicio}', (c.evento_inicio || '').toLowerCase() || '[horário]');
+async function copiar(t) { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { prompt('Copie:', t); } }
+async function carregarPlanos() {
+  if (window.PLANOS) return;
+  await new Promise((ok, falha) => { const s = document.createElement('script'); s.src = 'divulgacao/planos.js?v=1'; s.onload = ok; s.onerror = falha; document.head.appendChild(s); });
+}
+async function telaDivulgar() {
+  app.innerHTML = '<h1>📣 Divulgação</h1><div class="spin">CARREGANDO…</div>';
+  try { await carregarPlanos(); } catch { app.innerHTML = '<h1>📣 Divulgação</h1><div class="empty">Não foi possível abrir. Verifique a internet.</div>'; return; }
+  const [rc, rr, rm] = await Promise.all([sb.from('campanhas').select('*').order('ordem'), sb.rpc('resumo_divulgacao', { p_dias: 30 }), sb.from('marketing_config').select('*').eq('id', 1).maybeSingle()]);
+  if (location.hash.slice(1).split('/')[0] !== 'divulgar') return;
+  const camps = rc.data || [], res = rr.data || [], cfg = rm.data || {}, adm = ME.papel === 'admin';
+  const conta = (id, dias7) => res.filter(x => x.campanha.split('-')[0] === id).reduce((a, x) => a + Number(dias7 ? x.ultimos7 : x.total), 0);
+  const porCanal = id => { const m = {}; res.filter(x => x.campanha.split('-')[0] === id).forEach(x => m[x.canal] = (m[x.canal] || 0) + Number(x.total)); return Object.entries(m).map(([k, v]) => `${k}: ${v}`).join(' · '); };
+  app.innerHTML = `<h1>📣 Divulgação</h1><p class="lead">Anúncios no Google e no Meta (Facebook e Instagram) levam para a página da campanha. Cada contato chega em <b>Captar</b> com a campanha e o canal de origem.</p>
+  <div class="stat">${camps.map(c => `<div><b>${conta(c.id)}</b><span>${esc(PRODUTOS[c.id] || c.nome)}<br>contatos em 30 dias · ${conta(c.id, true)} nesta semana</span></div>`).join('')}</div>
+  ${adm ? `<div class="card" style="margin-top:12px"><h3>Conexões das contas de anúncio</h3>
+    <div class="ln"><i>Ⓜ️</i><span>Meta Ads: as campanhas ficam prontas para subir na conta da iGreen assim que ela estiver liberada para o Claude.</span></div>
+    <div class="ln"><i>🅖</i><span>Google Ads: conectar a conta do Google Ads para o Claude montar as campanhas.</span></div>
+    <label>Pixel do Meta (número)</label><input id="px" inputmode="numeric" value="${esc(cfg.meta_pixel_id || '')}" placeholder="ex.: 123456789012345">
+    <label>Tag do Google Ads</label><input id="gt" value="${esc(cfg.google_tag_id || '')}" placeholder="AW-123456789">
+    <label>Rótulo da conversão "Lead" do Google</label><input id="gl" value="${esc(cfg.google_conversao_label || '')}" placeholder="ex.: AbCdEfGhIj">
+    <div class="acts"><button class="sm" id="svcfg">Salvar rastreio</button></div>
+    <p class="lead" style="font-size:12px;margin:6px 0 0">Com o Pixel e a tag preenchidos, a página de captura avisa o Meta e o Google a cada cadastro, e os anúncios aprendem a achar mais gente parecida.</p></div>` : ''}
+  <div id="camps">${camps.map(c => cardCampanha(c, adm, conta(c.id), porCanal(c.id))).join('')}</div>`;
+  if (adm) $('#svcfg').onclick = async () => {
+    const px = so($('#px').value), gt = $('#gt').value.trim().toUpperCase(), gl = $('#gl').value.trim();
+    if (gt && !/^(AW|G)-[A-Z0-9]+$/.test(gt)) return toast('A tag do Google começa com AW-');
+    const r = await sb.from('marketing_config').update({ meta_pixel_id: px || null, google_tag_id: gt || null, google_conversao_label: gl || null, updated_at: new Date().toISOString() }).eq('id', 1);
+    toast(r.error ? tr(r.error.message) : 'Rastreio salvo');
+  };
+  $('#camps').onclick = async ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const c = camps.find(x => x.id === b.closest('.card').dataset.id);
+    const a = b.dataset.a;
+    if (a.startsWith('lk-')) return copiar(linkCampanha(c, a.slice(3)));
+    if (a === 'abrir') return window.open(linkCampanha(c, 'meu'), '_blank');
+    if (a === 'share') { const u = linkCampanha(c, 'meu'); return navigator.share ? navigator.share({ title: c.nome, text: c.titulo, url: u }).catch(() => {}) : copiar(u); }
+    if (a === 'cp') return copiar(b.dataset.t);
+    if (a === 'cpg') { const g = PLANOS[c.id].google; return copiar(['PALAVRAS-CHAVE (frase):', ...g.palavras, '', 'NEGATIVAS:', ...g.negativas, '', 'TÍTULOS:', ...g.titulos, '', 'DESCRIÇÕES:', ...g.descricoes].join('\n')); }
+    if (a === 'ed') return editarCampanha(c);
+  };
+}
+function cardCampanha(c, adm, total, canais) {
+  const pl = PLANOS[c.id] || {}, m = pl.meta || {}, g = pl.google || {};
+  const arte = /^https?:/.test(c.criativo_url || '') ? c.criativo_url : (c.criativo_url || '');
+  const st = (v) => (ST_ADS.find(x => x[0] === v) || ST_ADS[0])[1];
+  return `<div class="card" data-id="${c.id}" style="margin-top:12px">
+  <div class="row" style="align-items:flex-start;gap:12px"><img src="${esc(arte)}" alt="" style="flex:0 0 96px;width:96px;aspect-ratio:4/5;object-fit:cover;border-radius:12px;border:1px solid var(--line)">
+    <div><h3>${esc(c.nome)}</h3><div class="rz">${esc(c.regiao || '')}${c.produto === 'summit' && c.evento_data ? ' · ' + dataCurta(c.evento_data) + ' · ' + esc(c.evento_local || '') : ''}</div>
+    <div class="tags"><span class="tag ${c.ativa ? '' : 'r'}">${c.ativa ? 'Página ativa' : 'Página pausada'}</span><span class="tag g">Meta: ${st(c.meta_status)}</span><span class="tag g">Google: ${st(c.google_status)}</span></div>
+    <div class="rz">${total} contatos em 30 dias${canais ? ' · ' + esc(canais) : ''}</div></div></div>
+  <p class="lead" style="margin:10px 0 0;font-size:13px">${esc(pl.resumo || '')}</p>
+  <div class="acts"><button class="sm" data-a="share">Compartilhar meu link</button><button class="sm alt" data-a="abrir">Ver página</button>${adm ? '<button class="sm alt" data-a="ed">Editar</button>' : ''}</div>
+  ${adm ? `<div class="acts"><button class="sm alt" data-a="lk-meta">Copiar link p/ Meta</button><button class="sm alt" data-a="lk-google">Copiar link p/ Google</button></div>` : ''}
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Ⓜ️ Plano no Meta (Facebook e Instagram)</summary>
+    <div class="ln"><i>🎯</i><span><b>Objetivo:</b> ${esc(m.objetivo || '')}</span></div>
+    ${(m.publico || []).map(p => `<div class="ln"><i>👥</i><span>${esc(p)}</span></div>`).join('')}
+    <div class="ln"><i>📱</i><span>${esc(m.posicionamentos || '')}</span></div>
+    ${(m.textos || []).map(t => `<div class="note" style="margin:8px 0 4px">${esc(preencher(t, c))}</div><button class="sm alt" data-a="cp" data-t="${esc(preencher(t, c))}">Copiar texto</button>`).join('')}
+    <div class="ln"><i>🏷️</i><span><b>Título:</b> ${esc(preencher(m.titulo, c))} · <b>Botão:</b> ${esc(m.botao || '')}</span></div>
+    <div class="note gold">⚠️ ${esc(m.cuidado || '')}</div><div class="ln"><i>💰</i><span>${esc(m.verba || '')}</span></div>
+  </details>
+  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">🅖 Plano no Google Ads</summary>
+    <div class="ln"><i>🎯</i><span><b>${esc(g.tipo || '')}</b> · ${esc(g.local || '')}</span></div>
+    <div class="ln"><i>🔑</i><span><b>Palavras-chave:</b> ${esc((g.palavras || []).join(', '))}</span></div>
+    <div class="ln"><i>🚫</i><span><b>Negativas:</b> ${esc((g.negativas || []).join(', '))}</span></div>
+    <div class="ln"><i>📰</i><span><b>Títulos:</b> ${esc((g.titulos || []).join(' | '))}</span></div>
+    <div class="ln"><i>📝</i><span><b>Descrições:</b> ${esc((g.descricoes || []).join(' | '))}</span></div>
+    <div class="ln"><i>💰</i><span>${esc(g.verba || '')}</span></div>
+    <button class="sm alt" data-a="cpg">Copiar plano do Google</button>
+  </details></div>`;
+}
+function editarCampanha(c) {
+  const d = $('#dlg');
+  const sel = (id, v) => `<select id="${id}">${ST_ADS.map(([k, n]) => `<option value="${k}" ${k === (v || 'nao_criada') ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  d.innerHTML = `<h2 style="margin-top:0">${esc(c.nome)}</h2>
+  <label>Página de captura</label><select id="cat"><option value="1" ${c.ativa ? 'selected' : ''}>Ativa</option><option value="0" ${c.ativa ? '' : 'selected'}>Pausada</option></select>
+  <label>Trocar a arte (imagem 4:5, até 10 MB)</label><input id="car" type="file" accept="image/jpeg,image/png,image/webp">
+  ${c.produto === 'summit' ? `<label>Mês da arte</label><input id="cref" type="month" value="${esc(c.criativo_ref && c.criativo_ref !== 'base' ? c.criativo_ref : '')}">
+    <label>Data do Summit</label><input id="cdt" type="date" value="${esc(c.evento_data || '')}">
+    <label>Horário</label><input id="cin" value="${esc(c.evento_inicio || '')}">
+    <label>Local</label><input id="clo" value="${esc(c.evento_local || '')}">` : ''}
+  <label>Título da página</label><input id="cti" value="${esc(c.titulo || '')}">
+  <label>Texto da página</label><textarea id="csu">${esc(c.subtitulo || '')}</textarea>
+  <label>Texto do botão</label><input id="cct" value="${esc(c.cta || '')}">
+  <label>WhatsApp que recebe os contatos</label><input id="czp" inputmode="tel" value="${esc(fone(c.whatsapp))}" placeholder="(82) 99999-9999">
+  <label>Mensagem que já vem escrita no WhatsApp</label><input id="cmg" value="${esc(c.mensagem_whatsapp || '')}">
+  <div class="row"><div><label>Meta</label>${sel('cms', c.meta_status)}</div><div><label>Google</label>${sel('cgs', c.google_status)}</div></div>
+  <div class="msg" id="msg"></div>
+  <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="sv">Salvar</button></div>`;
+  d.showModal();
+  $('#cx').onclick = () => d.close();
+  $('#sv').onclick = async () => {
+    const b = $('#sv'); b.disabled = true;
+    try {
+      const z = so($('#czp').value);
+      const dados = { ativa: $('#cat').value === '1', titulo: $('#cti').value.trim(), subtitulo: $('#csu').value.trim(), cta: $('#cct').value.trim(), whatsapp: z ? (z.length <= 11 ? '55' + z : z) : null, mensagem_whatsapp: $('#cmg').value.trim() || null, meta_status: $('#cms').value, google_status: $('#cgs').value };
+      if (c.produto === 'summit') Object.assign(dados, { criativo_ref: $('#cref').value || c.criativo_ref, evento_data: $('#cdt').value || null, evento_inicio: $('#cin').value.trim() || null, evento_local: $('#clo').value.trim() || null });
+      const arq = $('#car').files[0];
+      if (arq) {
+        if (arq.size > 10 * 1024 * 1024) throw new Error('A arte passa de 10 MB.');
+        const ext = (arq.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+        const path = `${c.id}/${(dados.criativo_ref || new Date().toISOString().slice(0, 7))}-${Date.now()}.${ext}`;
+        ck(await sb.storage.from('criativos').upload(path, arq, { contentType: arq.type, upsert: true }));
+        dados.criativo_url = sb.storage.from('criativos').getPublicUrl(path).data.publicUrl;
+      }
+      ck(await sb.from('campanhas').update(dados).eq('id', c.id));
+      d.close(); toast('Campanha atualizada'); telaDivulgar();
+    } catch (e) { $('#msg').textContent = e.message; $('#msg').className = 'msg err'; b.disabled = false; }
+  };
 }
 
 /* ============ ADMIN ============ */

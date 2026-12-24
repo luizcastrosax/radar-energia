@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a3d1f">
+<title>iGreen</title>
+<meta name="description" content="Fale com um consultor iGreen pelo WhatsApp.">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#06140d;--card:#0c2418;--line:#1f4630;--ink:#f1fbf4;--mute:#a7c7b3;--lime:#b6f03c;--g:#2ee57a}
+*{box-sizing:border-box}html,body{margin:0;background:linear-gradient(180deg,#0a3d1f,#06140d 40%);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--lime)}[hidden]{display:none!important}button,input,select{font:inherit;color:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 34px}
+.arte{width:100%;border-radius:22px;display:block;box-shadow:0 18px 40px #0009;aspect-ratio:4/5;object-fit:cover;background:#0c2418}
+h1{font-size:28px;line-height:1.15;margin:20px 0 8px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 14px}
+.evento{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 14px}
+.evento b{display:block;font-size:20px;color:var(--lime)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 5px}
+input,select{width:100%;background:#07170f;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.chips{display:flex;gap:8px}.chips button{flex:1;background:#07170f;border:1px solid var(--line);border-radius:12px;min-height:44px;font-weight:700;cursor:pointer}
+.chips button.on{border-color:var(--lime);color:var(--lime)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#d3e9db;margin:14px 0}.check input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--lime)}
+.cta{width:100%;border:0;border-radius:999px;min-height:56px;background:var(--lime);color:#0b2410;font-weight:900;font-size:18px;cursor:pointer;margin-top:6px;box-shadow:0 8px 24px #b6f03c33}
+.cta:disabled{opacity:.6}
+.zap{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:#25d366;color:#05210f;border-radius:999px;min-height:56px;font-weight:900;font-size:18px;margin-top:14px}
+.msg{font-size:14px;margin-top:10px}.err{color:#ffb4a9}
+.ok{text-align:center;padding:10px 4px}.ok h2{margin:6px 0}
+.rod{font-size:12px;color:#7fa08c;text-align:center;margin-top:18px}
+.spin{text-align:center;padding:60px 0;color:var(--lime);font-weight:800}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="spin">Carregando…</div></div>
+<script src="../supabase.js"></script>
+<script src="../config.js"></script>
+<script>
+'use strict';
+const C = window.RADAR_CONFIG, sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const so = t => String(t || '').replace(/\D/g, '');
+const P = new URLSearchParams(location.search);
+const ID = (P.get('c') || 'energia').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+const REF = /^[0-9a-f-]{36}$/i.test(P.get('ref') || '') ? P.get('ref') : null;
+const UTM = { utm_source: P.get('utm_source'), utm_medium: P.get('utm_medium'), utm_campaign: P.get('utm_campaign'), utm_content: P.get('utm_content'), utm_term: P.get('utm_term'), clique_id: P.get('gclid') || P.get('fbclid') || P.get('wbraid') || P.get('gbraid') };
+const CONSENT = {
+  energia: 'Autorizo o uso dos meus dados e da conta de luz enviada para a análise de desconto na energia e para contato por WhatsApp, telefone ou e-mail sobre essa proposta. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).',
+  telecom: 'Autorizo o uso dos meus dados para comparar meu plano de celular com a iGreen Telecom e para contato por WhatsApp, telefone ou e-mail sobre essa proposta. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).',
+  summit: 'Autorizo o uso dos meus dados para a inscrição no iGreen Summit e para contato por WhatsApp, telefone ou e-mail sobre o evento. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).'
+};
+const dataBR = d => { if (!d) return ''; const [a, m, dd] = d.split('-').map(Number); const dt = new Date(a, m - 1, dd); return dt.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' }) + ' · ' + dt.toLocaleDateString('pt-BR', { weekday: 'long' }); };
+
+// Rastreio: só carrega se o administrador cadastrou o Pixel / a tag do Google
+function rastreio(cfg) {
+  if (cfg?.meta_pixel_id && /^\d{6,20}$/.test(cfg.meta_pixel_id)) {
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', cfg.meta_pixel_id); fbq('track', 'PageView');
+  }
+  if (cfg?.google_tag_id && /^(AW|G)-[A-Z0-9]+$/.test(cfg.google_tag_id)) {
+    const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + cfg.google_tag_id; document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', cfg.google_tag_id);
+  }
+}
+function converteu(cfg, camp) {
+  try { if (window.fbq) fbq('track', 'Lead', { content_name: camp.id }); } catch {}
+  try { if (window.gtag && cfg?.google_tag_id && cfg?.google_conversao_label) gtag('event', 'conversion', { send_to: cfg.google_tag_id + '/' + cfg.google_conversao_label }); } catch {}
+}
+
+async function iniciar() {
+  const [r, m] = await Promise.all([sb.from('campanhas').select('*').eq('id', ID).maybeSingle(), sb.from('marketing_config').select('*').eq('id', 1).maybeSingle()]);
+  const c = r.data, cfg = m.data;
+  if (!c || !c.ativa) { app.innerHTML = '<h1>Campanha encerrada</h1><p class="sub">Esta página não está mais ativa.</p>'; return; }
+  rastreio(cfg);
+  document.title = c.nome;
+  const arte = /^https?:/.test(c.criativo_url || '') ? c.criativo_url : '../' + (c.criativo_url || '');
+  const tipoEscolha = c.produto !== 'summit';
+  app.innerHTML = `
+  <img class="arte" src="${esc(arte)}" alt="${esc(c.nome)}">
+  <h1>${esc(c.titulo)}</h1><p class="sub">${esc(c.subtitulo)}</p>
+  ${c.produto === 'summit' ? `<div class="evento"><b>📅 ${esc(dataBR(c.evento_data))}</b>${esc(c.evento_inicio || '')}<br>📍 ${esc(c.evento_local || 'Local a definir')}</div>` : ''}
+  <form class="card" id="f">
+    ${tipoEscolha ? `<label>Você é</label><div class="chips" id="tp"><button type="button" class="on" data-t="PF">Pessoa física</button><button type="button" data-t="PJ">Empresa</button></div>` : ''}
+    <label for="nm">Nome</label><input id="nm" required autocomplete="name">
+    <label for="zp">WhatsApp</label><input id="zp" inputmode="tel" required placeholder="(82) 99999-9999" autocomplete="tel">
+    <label for="cd">Cidade</label><input id="cd" required autocomplete="address-level2" value="${c.produto === 'summit' ? 'Maceió' : ''}">
+    <label for="uf">Estado</label><select id="uf">${['AL','AC','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].map(u => `<option>${u}</option>`).join('')}</select>
+    ${c.produto === 'energia' ? `<label for="vl">Valor médio da conta de luz (R$/mês)</label><input id="vl" inputmode="decimal" placeholder="ex.: 350">
+      <label for="fa">Foto ou PDF da conta (opcional)</label><input id="fa" type="file" accept="image/*,application/pdf">` : ''}
+    ${c.produto === 'telecom' ? `<label for="op">Operadora atual</label><select id="op"><option value="">Escolha</option><option>Claro</option><option>TIM</option><option>Vivo</option><option>Oi</option><option>Outra</option></select>
+      <label for="ln">Quantas linhas?</label><input id="ln" inputmode="numeric" value="1">
+      <label for="vt">Quanto paga hoje (R$/mês)</label><input id="vt" inputmode="decimal" placeholder="opcional">` : ''}
+    ${c.produto === 'summit' ? `<label for="ac">Vai levar alguém?</label><select id="ac"><option value="0">Só eu</option><option value="1">Eu + 1</option><option value="2">Eu + 2</option><option value="3">Eu + 3 ou mais</option></select>
+      <label for="jl">Já é licenciado iGreen?</label><select id="jl"><option value="nao">Não</option><option value="sim">Sim</option></select>` : ''}
+    <label class="check"><input type="checkbox" id="ok" required><span>${esc(CONSENT[c.produto] || CONSENT.energia)}</span></label>
+    <div class="msg" id="msg"></div>
+    <button class="cta">${esc(c.cta || 'Enviar')}</button>
+  </form>
+  <div class="rod">iGreen · <a href="../?sair">Pedir exclusão dos meus dados</a></div>`;
+  let tipo = c.produto === 'summit' ? 'PF' : 'PF';
+  document.querySelectorAll('#tp button').forEach(b => b.onclick = () => { tipo = b.dataset.t; document.querySelectorAll('#tp button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter || $('#f .cta'); const msg = $('#msg'); msg.textContent = ''; msg.className = 'msg';
+    const zap = so($('#zp').value);
+    if (zap.length < 10) { msg.textContent = 'Confira o WhatsApp com DDD.'; msg.className = 'msg err'; return; }
+    b.disabled = true; b.textContent = 'Enviando…';
+    try {
+      const num = s => { const v = String(s || '').replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''); return v ? Number(v) : null; };
+      let path = null, valor = null, detalhe = {};
+      if (c.produto === 'energia') {
+        valor = num($('#vl').value);
+        const arq = $('#fa').files[0];
+        if (arq) {
+          if (arq.size > 5 * 1024 * 1024) throw new Error('O arquivo passa de 5 MB. Tire uma foto com menos resolução.');
+          const ext = (arq.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+          path = `${REF || 'geral'}/${crypto.randomUUID()}.${ext}`;
+          const up = await sb.storage.from('faturas').upload(path, arq, { contentType: arq.type || 'application/octet-stream' });
+          if (up.error) throw up.error;
+        }
+      }
+      if (c.produto === 'telecom') detalhe = { operadora: $('#op').value || null, linhas: Number($('#ln').value) || 1, valor_atual: num($('#vt').value) };
+      if (c.produto === 'summit') detalhe = { acompanhantes: Number($('#ac').value), ja_licenciado: $('#jl').value === 'sim', evento: c.evento_data };
+      const r = await sb.from('captacoes').insert({
+        ref: REF, tipo, nome: $('#nm').value.trim(), whatsapp: zap, cidade: $('#cd').value.trim(), uf: $('#uf').value,
+        valor_fatura: valor, fatura_path: path, consentimento: $('#ok').checked, consentimento_texto: CONSENT[c.produto] || CONSENT.energia,
+        campanha: c.id + (c.criativo_ref && c.criativo_ref !== 'base' ? '-' + c.criativo_ref : ''), produto: c.produto, detalhe, ...UTM
+      });
+      if (r.error) throw r.error;
+      converteu(cfg, c);
+      const texto = (c.mensagem_whatsapp || 'Olá!') + ' Meu nome é ' + $('#nm').value.trim().split(' ')[0] + '.';
+      app.innerHTML = `<img class="arte" src="${esc(arte)}" alt="" style="max-height:220px;object-fit:cover">
+        <div class="ok"><h2>Recebido! ✅</h2><p class="sub">${c.produto === 'summit' ? 'Sua inscrição no iGreen Summit foi registrada. Vamos te chamar no WhatsApp com os detalhes do local.' : 'Um consultor iGreen vai te chamar no WhatsApp.'}</p>
+        ${c.whatsapp ? `<a class="zap" href="https://wa.me/${so(c.whatsapp)}?text=${encodeURIComponent(texto)}">💬 Falar agora no WhatsApp</a>` : ''}</div>`;
+    } catch (er) { msg.textContent = 'Não foi possível enviar: ' + (er.message || er); msg.className = 'msg err'; b.disabled = false; b.textContent = c.cta || 'Enviar'; }
+  };
+}
+iniciar().catch(e => { app.innerHTML = `<p class="err">Erro ao carregar: ${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>
