@@ -146,6 +146,7 @@ body.cliente .cat-it a.btn{background:var(--ink);color:#F4F0E7;border:0}
   <button data-r="fabrica" hidden><span>🏭</span>Fábrica</button>
   <button data-r="zapdesk" hidden><span>💬</span>ZapDesk</button>
   <button data-r="loja" hidden><span>🛍️</span>Loja</button>
+  <button data-r="financeiro" hidden><span>💰</span>Financeiro</button>
   <button data-r="admin" id="navAdmin" hidden><span>🛡️</span>Admin</button>
   <button data-r="mais" id="navMais" hidden><span>☰</span>Mais</button>
 </nav>
@@ -155,6 +156,7 @@ body.cliente .cat-it a.btn{background:var(--ink);color:#F4F0E7;border:0}
 <script src="jspdf.umd.min.js?v=20261225e"></script>
 <script src="guia.js?v=20261225e"></script>
 <script src="custos.js?v=20261225e"></script>
+<script src="financeiro.js?v=20261225e"></script>
 <script src="jszip.min.js?v=20261225e"></script>
 <script src="secretaria.js?v=20261225e"></script>
 <script src="treino.js?v=20261225e"></script>
@@ -243,14 +245,14 @@ function pode(r) {
   if (r === 'conta') return true;
   if (r === 'conversa') return pode('crm');
   if (r === 'precos') return pode('orcamentos') || pode('crm');
-  if (r === 'admin' || r === 'catalogo') return ME?.papel === 'admin' && !verComo();
+  if (r === 'admin' || r === 'catalogo' || r === 'financeiro') return ME?.papel === 'admin' && !verComo();
   if (ME?.papel === 'admin' && !verComo()) return true;
   return (verComo() ? PRESETS.vendedor : (ME?.modulos || [])).includes(r);
 }
 // Barra de baixo: no máximo 5 botões cabem no celular. Se houver mais abas, as menos usadas vão para "Mais".
 const NAV_FIXOS = ['buscar', 'crm', 'orcamentos', 'licitacoes'];   // ordem do trabalho: achar o cliente → atender → orçar
 function navVisiveis() { return [...document.querySelectorAll('nav.bar button')].map(b => b.dataset.r).filter(r => r !== 'mais' && pode(r)); }
-const NAV_SO_MAIS = ['zapdesk', 'espiao', 'fabrica', 'loja'];   // abas que ficam sempre dentro do "Mais"
+const NAV_SO_MAIS = ['zapdesk', 'espiao', 'fabrica', 'loja', 'financeiro'];   // abas que ficam sempre dentro do "Mais"
 function navNoMais() {
   const v = navVisiveis(), sempre = v.filter(r => NAV_SO_MAIS.includes(r)), resto = v.filter(r => !NAV_SO_MAIS.includes(r));
   if (resto.length + (sempre.length ? 1 : 0) <= 5) return sempre;
@@ -343,12 +345,12 @@ function rota() {
     if (!window.__zapOuvindo) { window.__zapOuvindo = true; window.addEventListener('message', e => { if (e.origin === 'https://luizcastrosax.github.io' && e.data?.tipo === 'zapdesk-pronto') document.getElementById('zapFrame') && (async () => { const { data: { session } } = await sb.auth.getSession(); const f = document.getElementById('zapFrame'); if (session && f?.contentWindow) f.contentWindow.postMessage({ tipo: 'radar-sessao', access_token: session.access_token }, 'https://luizcastrosax.github.io'); })(); }); }
     return;
   }
-  ({loja: telaLoja, buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, catalogo: () => window.CATALOGO.editor(app), admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
+  ({loja: telaLoja, buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, financeiro: () => window.FINANCEIRO.tela(app, { sb, toast }), guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, catalogo: () => window.CATALOGO.editor(app), admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
 }
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => b.dataset.r === 'mais' ? menuMais() : ir(b.dataset.r));
 function menuMais() {
   const NOMES = { secretaria: ['🤖', 'Secretária', 'IA que lê o edital'], treinamento: ['🎓', 'Treinamento', 'Marca, tecidos e estamparia'], custos: ['🧮', 'Custos', 'Calculadora têxtil'], precos: ['💲', 'Tabela de preços', 'Enviar preços ao cliente (WhatsApp ou PDF)'], guia: ['📘', 'Guia de licitações', 'Do fisco ao jurídico'], espiao: ['🕵️', 'Espião', 'Moldes do que viraliza e roteiros (Horizontal, iGreen, Evolução)'],
-    admin: ['🛡️', 'Admin', 'Equipe, convidar funcionário, Pix, IA'], zapdesk: ['💬', 'ZapDesk', 'Atendimento no WhatsApp e a Mayara'], fabrica: ['🏭', 'Fábrica', 'Abre o app da produção: pedidos, etapas, costura e metas'], loja: ['🛍️', 'Loja virtual', 'Nuvemshop: link para o cliente, produtos e vendas'], buscar: ['🔎', 'Buscar', ''], licitacoes: ['🏛️', 'Licitações', ''], crm: ['📋', 'CRM', ''], orcamentos: ['🧾', 'Orçamentos', ''] };
+    admin: ['🛡️', 'Admin', 'Equipe, convidar funcionário, Pix, IA'], zapdesk: ['💬', 'ZapDesk', 'Atendimento no WhatsApp e a Mayara'], fabrica: ['🏭', 'Fábrica', 'Abre o app da produção: pedidos, etapas, costura e metas'], loja: ['🛍️', 'Loja virtual', 'Nuvemshop: link para o cliente, produtos e vendas'], financeiro: ['💰', 'Financeiro', 'Faturamento, custos, lucro bruto e líquido por mês, ano ou período'], buscar: ['🔎', 'Buscar', ''], licitacoes: ['🏛️', 'Licitações', ''], crm: ['📋', 'CRM', ''], orcamentos: ['🧾', 'Orçamentos', ''] };
   const d = $('#dlg'); d.oninput = null;
   d.innerHTML = `<h2 style="margin-top:0">Mais</h2>${navNoMais().sort((a, b) => (b === 'zapdesk') - (a === 'zapdesk')).map(r => `<button class="alt" data-m="${r}" style="width:100%;text-align:left;margin-bottom:8px;display:flex;gap:12px;align-items:center"><span style="font-size:24px">${NOMES[r][0]}</span><span><b>${NOMES[r][1]}</b>${NOMES[r][2] ? `<br><small style="color:var(--mute);font-weight:500">${NOMES[r][2]}</small>` : ''}</span></button>`).join('')}
     <button class="back" id="fm" style="width:100%">Fechar</button>`;
