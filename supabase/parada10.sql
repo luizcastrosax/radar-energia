@@ -453,7 +453,7 @@ begin
 end $$;
 
 create or replace function parada10.a_equipe_salvar(u parada10.usuarios, p jsonb) returns jsonb language plpgsql set search_path='' as $$
-declare i bigint := nullif(p->>'id','')::bigint; lg text := lower(regexp_replace(coalesce(p->>'login',''),'[^A-Za-z0-9._-]','','g')); alvo parada10.usuarios; s text := coalesce(p->>'senha','');
+declare i bigint := nullif(p->>'id','')::bigint; lg text := lower(regexp_replace(coalesce(p->>'login',''),'[^A-Za-z0-9._@+-]','','g')); alvo parada10.usuarios; s text := coalesce(p->>'senha','');
 begin
   if i is not null then
     select * into alvo from parada10.usuarios where id=i;
@@ -534,7 +534,7 @@ begin
   elsif acao='ativar' then
     select * into c from parada10.config for update;
     if c.ativacao_hash is null or c.ativacao_hash<>parada10.sha(coalesce(p->>'codigo','')) then return jsonb_build_object('erro','Este link de ativação já foi usado ou não vale mais.'); end if;
-    lg := lower(regexp_replace(coalesce(p->>'login',''),'[^A-Za-z0-9._-]','','g'));
+    lg := lower(regexp_replace(coalesce(p->>'login',''),'[^A-Za-z0-9._@+-]','','g'));
     if length(lg)<3 or trim(coalesce(p->>'nome',''))='' then raise exception 'Informe o nome e um usuário com 3 letras ou mais.'; end if;
     insert into parada10.usuarios(nome,login,senha_hash,papel) values (left(trim(p->>'nome'),60),lg,parada10.senha_ok('admin',p->>'senha'),'admin')
       on conflict (login) do update set nome=excluded.nome,senha_hash=excluded.senha_hash,papel='admin',ativo=true,tentativas=0,bloqueado_ate=null returning * into u;

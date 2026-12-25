@@ -27,7 +27,7 @@ ganchos.sair = () => { sessao.define(null); S.dados = null; S.teste = S.comoOper
 function telaLogin() {
   pintado = ''; const cod = /^#ativar=(.+)$/.exec(location.hash)?.[1];
   raiz.innerHTML = `<div class="entrada"><div class="entrada-marca"><img src="icone.svg" alt="" width="88" height="88"><h1>Estacionamento<br>Parada 10</h1></div>
-  <form class="cartao" data-f="${cod ? 'ativar' : 'entrar'}">${cod ? `<h2>Crie o seu acesso de administrador</h2>${campo('Seu nome', 'nome', '', 'autocomplete="name" maxlength="60" required')}${campo('Usuário', 'login', '', 'autocapitalize="none" autocomplete="username" maxlength="30" required', 'Sem espaço nem acento. Ex.: luiz')}${campo('Senha', 'senha', '', 'type="password" autocomplete="new-password" minlength="8" required', '8 caracteres ou mais.')}<button class="bt largo">Criar acesso e entrar</button>`
+  <form class="cartao" data-f="${cod ? 'ativar' : 'entrar'}">${cod ? `<h2>Crie o seu acesso de administrador</h2>${campo('Seu nome', 'nome', '', 'autocomplete="name" maxlength="60" required')}${campo('Usuário', 'login', '', 'autocapitalize="none" autocomplete="username" maxlength="80" required', 'Pode ser o seu e-mail.')}${campo('Senha', 'senha', '', 'type="password" autocomplete="new-password" minlength="8" required', '8 caracteres ou mais.')}<button class="bt largo">Criar acesso e entrar</button>`
     : `${campo('Usuário', 'login', sessao.login(), 'autocapitalize="none" autocomplete="username" required')}${campo('PIN ou senha', 'senha', '', 'type="password" autocomplete="current-password" required')}<button class="bt largo">Entrar</button><p class="nota">Esqueceu? Peça ao administrador para criar um novo PIN.</p>`}</form></div>`;
 }
 async function ir(tela) {
@@ -75,7 +75,7 @@ const ENVIO = {
   periodo: async p => { if (p.de > p.ate) throw new Error('A data inicial vem depois da final.'); await G.carregaPainel(p.de, p.ate); desenhar(true); },
   precos: async p => { const t = {}; for (const [k, v] of Object.entries(p)) if (k.includes('.')) { const [c, n] = k.split('.'); (t[c] ||= { categoria: c })[n] = B.numero(v); } S.dados = await api('ajustes', { tolerancia: p.tolerancia, tarifas: Object.values(t) }); desenhar(true); aviso('Preços salvos.'); },
   'servico-salvar': async (p, d) => { S.dados = await api('ajustes', { servico: { id: d.id, nome: p.nome, preco: B.numero(p.preco) } }); fecharFolha(); desenhar(true); aviso('Serviço salvo.'); },
-  equipe: async p => { S.cache.equipe = await api('equipe_salvar', p); desenhar(true); G.verEquipe(S.cache.equipe.find(e => e.nome === p.nome.trim() && e.login === p.login.toLowerCase().replace(/[^a-z0-9._-]/g, '')).id); aviso('Acesso criado.'); },
+  equipe: async p => { S.cache.equipe = await api('equipe_salvar', p); desenhar(true); G.verEquipe(S.cache.equipe.find(e => e.nome === p.nome.trim() && e.login === p.login.toLowerCase().replace(/[^a-z0-9._@+-]/g, '')).id); aviso('Acesso criado.'); },
   'equipe-senha': async (p, d) => { S.cache.equipe = await api('equipe_salvar', { id: d.id, senha: p.senha }); fecharFolha(); aviso('Senha trocada. A pessoa precisa entrar de novo.'); },
   config: async p => { S.dados = await api('ajustes', { config: { ...p, desconto_operador: !!p.desconto_operador } }); desenhar(true); aviso('Ajustes salvos.'); },
   senha: async p => { await api('trocar_senha', p); fecharFolha(); aviso('Senha trocada.'); },
@@ -86,6 +86,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 document.addEventListener('submit', e => { const f = e.target.closest('[data-f]'); if (!f) return; e.preventDefault(); const p = Object.fromEntries(new FormData(f)); roda(() => ENVIO[f.dataset.f](p, { ...f.dataset }), f.querySelector('button:not([type=button]):not([data-a])')); });
 document.addEventListener('input', e => { const i = e.target; if (i.id === 'busca') { S.busca = i.value; document.getElementById('lista').innerHTML = P.lista(); } else if (i.name === 'placa' && i.form?.id === 'f-entrada') P.placaDigitada(i); else if ('placa' in i.dataset) i.value = B.limpaPlaca(i.value); else if (i.form?.id === 'f-entrada') P.resumoPreco(); else if (i.form?.id === 'f-saida') P.conta(); else if (i.name === 'servico') { const v = i.selectedOptions[0].dataset.preco, c = i.form.preco; c.disabled = v !== ''; c.value = ''; } });
 async function comeca() { S.tela = 'patio'; await atualizar(); desenhar(true); }
+addEventListener('hashchange', () => { if (!S.dados && location.hash.startsWith('#ativar=')) telaLogin(); });
 let puxando = false;
 async function puxa() { if (puxando || document.hidden || !S.dados) return; puxando = true; try { await atualizar(); } catch { /* tenta na próxima rodada */ } finally { puxando = false; } }
 setInterval(puxa, 10000); document.addEventListener('visibilitychange', puxa);
