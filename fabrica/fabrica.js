@@ -127,14 +127,15 @@ async function telaPainel() {
     sb.from('hz_fab_solicitacoes').select('*').in('status', ['aberta', 'andamento']).order('criado_em')]);
   const ops = ro.data || [], hoje = rp.data || [], sols = rs.data || [];
   const conta = e => ops.filter(o => o.etapa === e).length;
+  const artes = sols.filter(x => x.tipo === 'mockup' || x.tipo === 'ajuste_arte');   // pedidos do comercial ainda na arte (antes de virar OP)
   const atrasadas = ops.filter(o => o.entrega_prevista && o.etapa !== 'pronto' && diasAte(o.entrega_prevista) < 0);
   const semana = ops.filter(o => o.entrega_prevista && o.etapa !== 'pronto' && diasAte(o.entrega_prevista) >= 0 && diasAte(o.entrega_prevista) <= 3);
   const pecasAndamento = ops.filter(o => ATIVAS.includes(o.etapa)).reduce((a, o) => a + (o.total_pecas || 0), 0);
   const porPessoa = {}; hoje.forEach(x => { if (x.pessoa_id) porPessoa[x.pessoa_id] = (porPessoa[x.pessoa_id] || 0) + x.quantidade; });
   const totalHoje = hoje.reduce((a, x) => a + x.quantidade, 0);
   const comMeta = PESSOAS.filter(p => p.ativo && (p.meta_dia || porPessoa[p.id]));
-  app.innerHTML = `<h1>Painel da fábrica</h1><p class="lead">${num(ops.length)} pedidos na fábrica · ${num(pecasAndamento)} peças em produção · hoje: <b>${num(totalHoje)}</b> peças lançadas</p>
-  <div class="kpis">${ETAPAS.slice(0, 6).map(([k, i, n]) => `<button data-e="${k}"><b>${conta(k)}</b>${i} ${n}</button>`).join('')}
+  app.innerHTML = `<h1>Painel da fábrica</h1><p class="lead">${num(ops.length)} pedidos na fábrica${artes.length ? ` · ${num(artes.length)} na arte` : ''} · ${num(pecasAndamento)} peças em produção · hoje: <b>${num(totalHoje)}</b> peças lançadas</p>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><button data-arte="1"><b>${artes.length}</b>🖌️ Arte / mockup</button>${ETAPAS.slice(0, 6).map(([k, i, n]) => `<button data-e="${k}"><b>${conta(k)}</b>${i} ${n}</button>`).join('')}
     <button data-e="atrasadas" class="${atrasadas.length ? 'alerta' : ''}"><b>${atrasadas.length}</b>⚠️ Atrasados</button><button data-e="semana"><b>${semana.length}</b>📅 Entregam em 3 dias</button></div>
   ${sols.length ? `<h2>📥 Pedidos do comercial (${sols.length})</h2>${sols.map(cardSolicitacao).join('')}` : ''}
   ${atrasadas.length ? `<h2>⚠️ Atrasados</h2>${atrasadas.map(cardMini).join('')}` : ''}
@@ -144,6 +145,7 @@ async function telaPainel() {
     : `<div class="empty">Cadastre a equipe em <b>👥 Equipe</b> com a meta por dia e lance a produção em <b>✂️ Lançar</b>.</div>`}
   <div class="acts"><button id="lc">✂️ Lançar produção</button><button class="alt" id="nv">+ Pedido avulso</button></div>`;
   app.querySelectorAll('[data-e]').forEach(b => b.onclick = () => ir('ops/' + b.dataset.e));
+  app.querySelector('[data-arte]').onclick = () => ir('design');
   app.querySelectorAll('[data-op]').forEach(c => c.onclick = () => ir('op/' + c.dataset.op));
   $('#lc').onclick = () => ir('lancar'); $('#nv').onclick = () => dialogNovaOP();
   ligarSolicitacoes(sols, telaPainel);
