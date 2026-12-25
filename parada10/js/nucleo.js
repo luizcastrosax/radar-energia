@@ -1,6 +1,6 @@
 // Estado, chamadas ao servidor, folha (janela) e avisos. Compartilhado por todas as telas.
 import { rpc, esc } from './base.js';
-export const S = { dados: null, tela: 'patio', teste: false, comoOperador: false, busca: '', cache: {} };
+export const S = { dados: null, tela: 'inicio', teste: false, comoOperador: false, busca: '', cache: {} };
 const mem = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* navegador sem armazenamento */ } } };
 let token = mem.get('p10_token');
 export const sessao = { tem: () => !!token, define: t => { token = t; mem.set('p10_token', t); }, login: () => mem.get('p10_login') || '', lembra: l => mem.set('p10_login', l) };
@@ -39,4 +39,10 @@ export const fecharFolha = () => { const d = el('folha'); if (d.open) d.close();
 export const campo = (rot, nome, val = '', extra = '', dica = '') => `<label class="campo"><span>${rot}</span><input name="${nome}" value="${esc(val)}" ${extra}>${dica ? `<small>${dica}</small>` : ''}</label>`;
 export const dinheiro = (rot, nome, val = '', extra = '', dica = '') => campo(rot, nome, val, `inputmode="decimal" placeholder="0,00" autocomplete="off" ${extra}`, dica);
 export const escolha = (rot, nome, ops, sel) => `<fieldset class="escolha"><legend>${rot}</legend><div>${ops.map(([v, t]) => `<label><input type="radio" name="${nome}" value="${v}" ${v === sel ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
+export const ops = () => S.dados?.config.ops || {};
+export const pode = k => admin() || !!ops()[k];
+export const local = mem;
+export const regraDe = cat => { const c = S.dados.config, t = S.dados.tarifas.find(x => x.categoria === cat) || {}; return { ...t, modelo: c.modelo, n: c.n_horas, tol: c.tolerancia, sem_tol: ops().sem_tolerancia, faixas: (c.faixas || []).filter(f => f[cat] != null).map(f => ({ ate: Number(f.ate), valor: f[cat] })).sort((a, b) => a.ate - b.ate) }; };
+export const marcar = (rot, nome, on, dica = '') => `<label class="chave"><span><strong>${rot}</strong>${dica ? `<small>${dica}</small>` : ''}</span><input type="checkbox" role="switch" name="${nome}" ${on ? 'checked' : ''}></label>`;
+export const selecao = (rot, nome, itens, sel = '') => `<label class="campo"><span>${rot}</span><select name="${nome}">${itens.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(sel ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 export const vazio = (t, s = '') => `<div class="vazio"><strong>${t}</strong><p>${s}</p></div>`;
