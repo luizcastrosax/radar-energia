@@ -62,6 +62,16 @@ footer{padding:26px 0 40px;color:#7fa08c;font-size:12px;text-align:center;border
 .consultor{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:16px}
 .consultor .av{width:44px;height:44px;border-radius:50%;background:var(--lime);color:#0b2410;font-weight:900;display:grid;place-items:center;flex:none}
 .consultor span{font-size:13px;color:var(--mute)}
+
+.video{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000 center/cover;border:1px solid var(--line);margin:4px 0 0;cursor:pointer}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video .play{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#0006,#000a)}
+.video .play span{width:70px;height:70px;border-radius:50%;background:var(--lime);display:grid;place-items:center;box-shadow:0 8px 30px #b6f03c66}
+.video .play span:before{content:"";border-left:22px solid #0b2410;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:6px}
+.video .rot{position:absolute;left:12px;bottom:10px;right:12px;font-weight:800;font-size:14px;text-shadow:0 1px 6px #000}
+.deps{display:grid;gap:12px}
+.confia{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.confia span{font-size:12px;font-weight:700;color:#d8f0e0;background:#ffffff10;border:1px solid #ffffff1f;border-radius:999px;padding:5px 10px}
 </style>
 </head>
 <body>
@@ -71,7 +81,14 @@ footer{padding:26px 0 40px;color:#7fa08c;font-size:12px;text-align:center;border
   <p class="sub">Como licenciado iGreen, você atende clientes com desconto na conta de luz, plano de celular e seguro de carro, serviços que eles já pagam todo mês, e recebe comissão enquanto cada cliente continuar ativo. No seu ritmo, junto com o que você já faz.</p>
   <a class="cta" href="#licenca">Quero ser licenciado</a>
   <div class="consultor"><div class="av">LC</div><div><b>Luiz Castro</b><br><span>Licenciado iGreen · Maceió/AL · te acompanho até o seu primeiro cliente</span></div></div>
+  <div class="confia"><span>⚡ +1 milhão de clientes</span><span>🤝 Sócia: Vibra Energia, via Comerc</span><span>📍 21 estados</span></div>
 </div></header>
+
+<div class="wrap"><section style="border-top:0;padding-top:22px">
+  <p class="kick">Assista antes de decidir</p>
+  <h2 id="vtit">Conheça a iGreen em poucos minutos</h2>
+  <div class="video" id="vprin" role="button" tabindex="0" aria-label="Assistir vídeo"><div class="play"><span></span></div><div class="rot" id="vrot">Vídeo oficial iGreen Energy</div></div>
+</section></div>
 
 <main class="wrap">
 <section>
@@ -157,6 +174,13 @@ footer{padding:26px 0 40px;color:#7fa08c;font-size:12px;text-align:center;border
   </div>
 </section>
 
+<section id="secdep" hidden>
+  <p class="kick">Quem já está na iGreen</p>
+  <h2>Histórias reais</h2>
+  <p class="lead">Depoimentos dos canais oficiais da iGreen.</p>
+  <div class="deps" id="deps"></div>
+</section>
+
 <section>
   <p class="kick">Ao vivo em Maceió</p>
   <h2>Conheça pessoalmente</h2>
@@ -207,13 +231,31 @@ const CONSENT = $('#ok').nextElementSibling.textContent;
 let ZAP = '5582996212238';
 const so = t => String(t || '').replace(/\D/g, '');
 
+const ytId = u => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : null; };
+const UPLOADS = 'UUZblgN1AH0XSiFFYgqTCJ6Q'; // envios do canal oficial @igreenenergy
+function video(el, id, titulo) {
+  if (id) el.style.backgroundImage = `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`;
+  const src = id ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1` : `https://www.youtube-nocookie.com/embed/videoseries?list=${UPLOADS}&autoplay=1&rel=0&playsinline=1`;
+  if (titulo) { const r = el.querySelector('.rot'); if (r) r.textContent = titulo; }
+  const abrir = () => { el.innerHTML = `<iframe src="${src}" title="${(titulo || 'Vídeo iGreen').replace(/"/g, '')}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; el.onclick = null; };
+  el.onclick = abrir; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } };
+}
 (async () => {
+  let V = {};
   try {
-    const [m, c] = await Promise.all([sb.from('marketing_config').select('link_igreen_licenciado').eq('id', 1).maybeSingle(), sb.from('campanhas').select('whatsapp').eq('id', 'summit').maybeSingle()]);
+    const [m, c] = await Promise.all([sb.from('marketing_config').select('link_igreen_licenciado,videos_licenciado').eq('id', 1).maybeSingle(), sb.from('campanhas').select('whatsapp').eq('id', 'summit').maybeSingle()]);
     const link = m.data?.link_igreen_licenciado || '';
     if (/^https:\/\/[a-z0-9.-]*igreenenergy\.com\.br\//i.test(link)) { $('#ativar').href = link; $('#ativar').target = '_blank'; $('#ativar').rel = 'noopener'; }
     if (c.data?.whatsapp) ZAP = so(c.data.whatsapp);
+    V = m.data?.videos_licenciado || {};
   } catch {}
+  video($('#vprin'), ytId(V.principal), V.principal_titulo || '');
+  const deps = (Array.isArray(V.depoimentos) ? V.depoimentos : []).map(d => ({ id: ytId(d.url || d), t: d.titulo || '' })).filter(d => d.id).slice(0, 4);
+  if (deps.length) {
+    $('#secdep').hidden = false;
+    $('#deps').innerHTML = deps.map((d, i) => `<div class="video" data-i="${i}" role="button" tabindex="0" aria-label="Assistir depoimento"><div class="play"><span></span></div><div class="rot"></div></div>`).join('');
+    document.querySelectorAll('#deps .video').forEach((el, i) => video(el, deps[i].id, deps[i].t || 'Depoimento'));
+  }
   const qs = location.search; if (qs) $('#summit').href = '../divulgacao/' + (qs.includes('c=') ? qs : qs.replace('?', '?c=summit&'));
 })();
 

@@ -462,6 +462,13 @@ async function telaCaptar() {
   <p class="lead"><b>Apresentação para consultores:</b> página que explica a iGreen, os serviços, a comissão oficial e o credenciamento (licença Connect), e termina no botão de ativação. Mande para clientes, inscritos do Summit e contatos.</p>
   <div class="link">${esc(linkApres)}</div>
   <div class="acts"><button class="sm" id="cpa">Copiar</button><button class="sm alt" id="sha">Compartilhar</button><button class="sm alt" id="msga">Mensagem</button></div>
+  ${ME.papel === 'admin' ? `<details class="card" style="margin-top:12px"><summary><b>🎬 Vídeos da apresentação</b></summary>
+    <p class="lead" style="font-size:13px">Cole links do YouTube (canal oficial iGreen ou depoimentos). Sem vídeo principal, a página mostra os vídeos mais recentes do canal oficial.</p>
+    <label>Vídeo principal</label><input id="vp" placeholder="https://youtu.be/...">
+    <label>Depoimento 1</label><input id="vd1" placeholder="https://youtu.be/...">
+    <label>Depoimento 2</label><input id="vd2" placeholder="https://youtu.be/...">
+    <label>Depoimento 3</label><input id="vd3" placeholder="https://youtu.be/...">
+    <div class="acts"><button class="sm" id="svv">Salvar vídeos</button></div></details>` : ''}
   ${lic ? `<p class="lead" style="margin-top:12px">Link direto de ativação (para quem já decidiu):</p><div class="link">${esc(lic)}</div><div class="acts"><button class="sm alt" id="cpl">Copiar link de ativação</button></div>` : ''}
   <h2>Recebidas</h2><div id="lista"><div class="spin">CARREGANDO…</div></div>`;
   $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
@@ -471,6 +478,16 @@ async function telaCaptar() {
   $('#sha').onclick = () => navigator.share ? navigator.share({ title: 'Seja consultor iGreen', text: 'Dá uma olhada em como funciona ser consultor iGreen:', url: linkApres }).catch(() => {}) : $('#cpa').click();
   $('#msga').onclick = () => copia(`Oi! Tudo bem? Você já conhece o desconto na conta de luz da iGreen. Estou abrindo espaço para novos consultores atenderem clientes de energia, celular e seguro, com comissão todo mês. Separei uma apresentação curta de como funciona: ${linkApres}`, 'Mensagem copiada: cole no WhatsApp');
   if (lic) $('#cpl').onclick = () => copia(lic, 'Link de ativação copiado');
+  if ($('#svv')) {
+    sb.from('marketing_config').select('videos_licenciado').eq('id', 1).maybeSingle().then(r => { const v = r.data?.videos_licenciado || {}; $('#vp').value = v.principal || ''; (v.depoimentos || []).forEach((d, i) => { const el = $('#vd' + (i + 1)); if (el) el.value = d.url || d || ''; }); });
+    $('#svv').onclick = async () => {
+      const ok = u => !u || /(youtu\.be\/|youtube\.com\/)/i.test(u);
+      const vals = ['#vp', '#vd1', '#vd2', '#vd3'].map(q => $(q).value.trim());
+      if (!vals.every(ok)) { toast('Use links do YouTube'); return; }
+      const r = await sb.from('marketing_config').update({ videos_licenciado: { principal: vals[0] || null, depoimentos: vals.slice(1).filter(Boolean).map(url => ({ url })) }, updated_at: new Date().toISOString() }).eq('id', 1);
+      toast(r.error ? r.error.message : 'Vídeos salvos');
+    };
+  }
   if (ig) {
     $('#cpi').onclick = async () => { try { await navigator.clipboard.writeText(ig); toast('Link iGreen copiado'); } catch { prompt('Copie o link:', ig); } };
     $('#shi').onclick = () => navigator.share ? navigator.share({ title: 'Desconto na conta de luz', text: 'Envie sua conta de luz por aqui e receba seu desconto na energia:', url: ig }).catch(() => {}) : $('#cpi').click();
