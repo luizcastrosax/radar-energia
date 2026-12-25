@@ -1,4 +1,4 @@
-/* Radar Horizontal · Tabela de preços do vendedor
+/* Horizontal Company · Tabela de preços do vendedor
    Mostra só o que o admin escolheu em Custos para cada peça (Mercado, Piso, Margem, R$ 10 ou Premium) —
    nome da peça e preço por faixa de quantidade, NUNCA o custo (vem de hz_precos_sugeridos()).
    O vendedor marca as peças e envia ao cliente: texto no WhatsApp ou PDF com a marca.

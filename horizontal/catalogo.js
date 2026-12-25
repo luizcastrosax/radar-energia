@@ -1,4 +1,4 @@
-/* Radar Horizontal · Catálogo digital
+/* Horizontal Company · Catálogo digital
    - publico(ref): página que o cliente abre sem login (horizontal/?catalogo=ID_DO_VENDEDOR).
      Cada peça leva ao pedido de orçamento já preenchido (?ref=…&peca=…&tipo=…), que vira a conversa com o
      vendedor no Radar; de lá o vendedor pede à fábrica e o cliente acompanha a produção pela mesma conversa.

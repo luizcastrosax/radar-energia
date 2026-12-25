@@ -132,7 +132,7 @@ def main():
         pg.on("pageerror", lambda e: erros.append(str(e)))
         pg.on("console", lambda c: c.type == "error" and erros.append(c.text))
         # sem login: tela de entrar
-        pg.goto(base); pg.wait_for_selector("text=Use o mesmo e-mail e senha do Radar")
+        pg.goto(base); pg.wait_for_selector("text=Use o mesmo e-mail e senha do Horizontal Company")
         pg.evaluate("s => localStorage.setItem('radar-horizontal-auth', s)", sessao())
         # 1. painel
         pg.goto(base); pg.wait_for_selector("text=Painel da fábrica")

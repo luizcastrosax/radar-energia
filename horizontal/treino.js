@@ -1,4 +1,4 @@
-/* Radar Horizontal · Treinamento da equipe (aba "Treino")
+/* Horizontal Company · Treinamento da equipe (aba "Treino")
    Aulas curtas sobre a marca, fibras, malhas, estamparia, camisaria, modelagem e venda consultiva,
    cada uma com quiz. O texto "Nossa marca" é editável pelo admin (hz_config.marca_texto). */
 'use strict';

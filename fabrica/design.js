@@ -225,7 +225,7 @@
 
     async function escolherCliente() {
       const dl = $('#dlg');
-      dl.innerHTML = `<h2 style="margin-top:0">Cliente que vai aprovar</h2><p class="lead">Clientes do CRM do Radar. O mockup vai para a conversa dele.</p>
+      dl.innerHTML = `<h2 style="margin-top:0">Cliente que vai aprovar</h2><p class="lead">Clientes do CRM. O mockup vai para a conversa dele.</p>
         <input id="bq" placeholder="Buscar pelo nome"><div id="bl" style="max-height:50vh;overflow:auto;margin-top:8px"></div>
         <div class="row" style="margin-top:12px"><button class="alt" id="cx">Fechar</button></div>`;
       dl.showModal(); $('#cx').onclick = () => dl.close();

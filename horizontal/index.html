@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#03072a">
-<title>Radar Horizontal · Camisaria e fardamento</title>
+<title>Horizontal Company</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -129,7 +129,7 @@ body.cliente .cat-it a.btn{background:var(--ink);color:#F4F0E7;border:0}
 </style>
 </head>
 <body>
-<header><div class="brand"><img class="logo" src="logo-96.png" alt="T-Shirt Horizontal"><div><b id="marca">RADAR HORIZONTAL</b><small id="sub">CAMISARIA · FARDAMENTO</small></div><button class="who" id="who" type="button" aria-label="Minha conta"></button></div></header>
+<header><div class="brand"><img class="logo" src="logo-96.png" alt="T-Shirt Horizontal"><div><b id="marca">HORIZONTAL COMPANY</b><small id="sub">📡 RADAR · COMERCIAL</small></div><button class="who" id="who" type="button" aria-label="Minha conta"></button></div></header>
 <main id="app"><div class="spin">CARREGANDO…</div></main>
 <footer id="rodape"></footer>
 <nav class="bar" id="bar" hidden>
@@ -235,8 +235,8 @@ const MODULOS = [
   ['guia', '📘 Guia de licitações', 'Passo a passo, fisco e jurídico'],
   ['custos', '🧮 Custos', 'Mostra custos e margens da fábrica'],
   ['espiao', '🕵️ Espião', 'Moldes de vídeos e anúncios que performam e roteiros no mesmo padrão (menu Mais)'],
-  ['fabrica', '🏭 Fábrica', 'App da produção: pedidos fechados, etapas, costura, metas e equipe (abre o Horizontal Fábrica)'],
-  ['zapdesk', '💬 ZapDesk', 'Atendimento no WhatsApp: conversas, atendentes e a Mayara (entra com o mesmo login do Radar)'],
+  ['fabrica', '🏭 Fábrica', 'App da produção: pedidos fechados, etapas, costura, metas e equipe (módulo Fábrica do Horizontal Company)'],
+  ['zapdesk', '💬 ZapDesk', 'Atendimento no WhatsApp: conversas, atendentes e a Mayara (entra com o mesmo login do Horizontal Company)'],
   ['loja', '🛍️ Loja virtual', 'Loja da Nuvemshop: link para o cliente e, para o admin, atalhos de produtos, vendas e layout'],
 ];
 const PRESETS = { producao: ['fabrica'], vendedor: ['buscar', 'crm', 'orcamentos', 'treinamento'], licitante: ['buscar', 'crm', 'orcamentos', 'treinamento', 'licitacoes', 'secretaria', 'guia'] };
@@ -328,6 +328,7 @@ function rota() {
   const rr = r === 'conversa' ? 'crm' : r === 'catalogo' ? 'admin' : r;
   document.querySelectorAll('nav.bar button').forEach(b => b.classList.toggle('on', b.dataset.r === rr || (b.dataset.r === 'mais' && navNoMais().includes(rr))));
   window.scrollTo(0, 0);
+  { const sub = document.getElementById('sub'); if (sub) sub.textContent = ({ fabrica: '🏭 FÁBRICA', zapdesk: '💬 ZAPDESK · ATENDIMENTO', catalogo: '📚 CATÁLOGO · SITE', loja: '🛍️ LOJA VIRTUAL', financeiro: '💰 FINANCEIRO', admin: '⚙️ ADMINISTRAÇÃO', conta: 'MINHA CONTA' })[r] || '📡 RADAR · COMERCIAL'; }
   if (r === 'conversa') return window.CONVERSA.tela(Number(location.hash.split('/')[1]));
   if (r === 'fabrica') {   // a Fábrica abre aqui dentro do Radar (mesmo login); o menu de baixo continua sendo o do Radar
     app.innerHTML = `<div class="pessoa" style="display:flex;justify-content:space-between;align-items:center;margin:-4px 0 6px"><h1 style="margin:0;font-size:20px">🏭 Fábrica</h1><a class="back" href="../fabrica/" target="_blank" rel="noopener" style="font-size:13px">abrir em tela cheia ↗</a></div>

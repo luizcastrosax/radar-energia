@@ -1,4 +1,4 @@
-/* Radar Horizontal · Espião de conteúdo (menu "Mais")
+/* Horizontal Company · Espião de conteúdo (menu "Mais")
    Um só Espião com perfis de configuração (horizontal, igreen, evolucao) em hz_espiao_perfis.
    - Perfil ATIVO: o que o turno da madrugada (Claude, tarefa agendada) varre até a data "ativo_ate".
    - Moldes (hz_espiao_moldes): engenharia reversa do que performa — gancho, ritmo, cores, cortes, estrutura.

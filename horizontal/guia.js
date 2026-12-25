@@ -1,4 +1,4 @@
-/* Radar Horizontal · Guia de licitações (aba "Guia")
+/* Horizontal Company · Guia de licitações (aba "Guia")
    Conteúdo didático do início ao pagamento, com olhar de contador.
    Base: Lei 14.133/2021, LC 123/2006 (arts. 42–49), Decreto 12.807/2025 (valores de 2026),
    IN RFB 1.234/2012 (retenções) e orientações do TCU. O edital de cada licitação sempre prevalece. */

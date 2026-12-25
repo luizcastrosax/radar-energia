@@ -1,4 +1,4 @@
-/* Radar Horizontal · Financeiro (só administrador)
+/* Horizontal Company · Financeiro (só administrador)
    Faturamento, custo das vendas, lucro bruto, despesas e lucro líquido, com filtro por mês, ano ou período livre.
    Fontes: vendas fechadas do CRM (hz_fin_vendas: valor do pedido, entrada, peças, custo informado ou estimado
    pela ficha de custo das peças), lançamentos avulsos de despesa e receita (hz_fin_lancamentos).

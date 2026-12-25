@@ -1,4 +1,4 @@
-// Radar Horizontal · service worker: permite instalar o app e receber avisos no celular.
+// Horizontal Company · service worker: permite instalar o app e receber avisos no celular.
 // Não guarda cache (os dados mudam o tempo todo); tudo vai direto para a rede.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -7,8 +7,8 @@ self.addEventListener('fetch', () => {});
 // Aviso chegou (enviado pela função push-hz): mostra a notificação
 self.addEventListener('push', e => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'Radar Horizontal', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Radar Horizontal', {
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'Horizontal Company', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Horizontal Company', {
     body: d.body || '', tag: d.tag, renotify: !!d.tag, icon: 'icon-192.png', badge: 'logo-96.png',
     data: { url: new URL(d.url || './', self.registration.scope).href },
   }));

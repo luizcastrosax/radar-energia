@@ -1,4 +1,4 @@
-/* Radar Horizontal · Conversa com o cliente dentro do app + avisos no celular
+/* Horizontal Company · Conversa com o cliente dentro do app + avisos no celular
    - Equipe: #conversa/<id do cliente no CRM> (vendedor vê os clientes dele; admin vê todos, com o nome de quem atende)
    - Cliente: ?chat=<token> — página pública, sem login. Vê orçamento, Pix, grade e artes; aprova a arte; responde.
    - Avisos (Web Push): cada aparelho se inscreve em hz_push; quem dispara é o banco (função push-hz).

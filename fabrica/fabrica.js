@@ -1,5 +1,5 @@
 /* Horizontal Fábrica · gestão da produção (etapa 1)
-   - Mesmo login e mesmo banco do Radar Horizontal (sessão compartilhada no mesmo endereço).
+   - Mesmo login e mesmo banco do Horizontal Company (sessão compartilhada no mesmo endereço).
    - Ordem de produção (OP) nasce sozinha quando o vendedor marca "Fechou" no CRM do Radar.
    - Painel por etapa, onde está cada pedido, lançamento de produção por pessoa/setor, metas e relatório de pagamento por peça.
    Acesso: administrador ou quem tem o módulo "fabrica" (liberado no Admin do Radar). */
@@ -56,8 +56,8 @@ async function iniciar() {
   }
   if (!ok) {
     $('#bar').hidden = true;
-    app.innerHTML = `<h1>Sem acesso à Fábrica</h1><p class="lead">Seu usuário ainda não tem a Fábrica liberada. Peça ao administrador: no Radar Horizontal, em Admin → Equipe → "Nome e acessos", marcar <b>🏭 Fábrica</b>.</p>
-      <div class="acts"><a class="btn" href="../horizontal/">Abrir o Radar Horizontal</a><button class="alt sm" id="sx">Sair</button></div>`;
+    app.innerHTML = `<h1>Sem acesso à Fábrica</h1><p class="lead">Seu usuário ainda não tem a Fábrica liberada. Peça ao administrador: no Horizontal Company, em Admin → Equipe → "Nome e acessos", marcar <b>🏭 Fábrica</b>.</p>
+      <div class="acts"><a class="btn" href="../horizontal/">Abrir o Horizontal Company</a><button class="alt sm" id="sx">Sair</button></div>`;
     $('#sx').onclick = sair; return;
   }
   $('#bar').hidden = false;
@@ -67,7 +67,7 @@ async function iniciar() {
 async function sair() { if (!confirm('Sair da conta?')) return; await sb.auth.signOut(); location.reload(); }
 function telaLogin() {
   $('#bar').hidden = true;
-  app.innerHTML = `<h1>Entrar</h1><p class="lead">Use o mesmo e-mail e senha do Radar Horizontal.</p>
+  app.innerHTML = `<h1>Entrar</h1><p class="lead">Use o mesmo e-mail e senha do Horizontal Company.</p>
   <form id="f"><label>E-mail</label><input id="em" type="email" autocomplete="username" required>
   <label>Senha</label><input id="pw" type="password" autocomplete="current-password" required>
   <button style="width:100%;margin-top:16px">Entrar</button><div class="msg err" id="m"></div></form>`;

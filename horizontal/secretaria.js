@@ -1,4 +1,4 @@
-/* Radar Horizontal · Secretária de licitações (aba "Secretária")
+/* Horizontal Company · Secretária de licitações (aba "Secretária")
    1) busca os arquivos da licitação no PNCP (ou recebe PDFs/ZIP enviados), 2) extrai o texto no próprio celular,
    3) a função secretaria-hz pede à IA o dossiê, 4) o dossiê fica salvo em hz_dossies para a equipe. */
 'use strict';

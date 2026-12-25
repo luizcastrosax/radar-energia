@@ -1,4 +1,4 @@
-/* Radar Horizontal · Custos operacionais: calculadora têxtil (aba "Custos")
+/* Horizontal Company · Custos operacionais: calculadora têxtil (aba "Custos")
    Calcula o custo de um pedido de confecção etapa por etapa: tecido (com perda de corte), ribana,
    aviamentos, personalização, corte, costura, acabamento, embalagem, frete do tecido e da entrega,
    custos fixos, impostos e margem. Os modelos (presets) ficam em hz_config.custos_modelos (admin edita).
