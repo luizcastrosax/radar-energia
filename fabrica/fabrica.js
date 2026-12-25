@@ -169,10 +169,22 @@ function ligarSolicitacoes(sols, recarregar) {
   });
 }
 // ----- conversa do cliente (só leitura, sem valores) e aviso de produção -----
-async function conversaHTML(leadId) {
-  const r = await sb.rpc('hz_fab_conversa', { p_lead: leadId });
+// Histórico do WhatsApp (ZapDesk) do mesmo cliente, pelo telefone; valores aparecem mascarados para a fábrica.
+async function whatsHTML(leadId) {
+  const r = await sb.rpc('hz_whats_historico', { p_lead: leadId });
   const ms = r.data || [];
-  if (!ms.length) return '<div class="lead">Ainda não há conversa com este cliente.</div>';
+  if (!ms.length) return '';
+  const quem = q => q === 'cliente' ? 'Cliente' : q === 'nota' ? '📝 Nota da equipe' : q === 'sistema' ? 'Sistema' : q;
+  return `<h3 style="margin:14px 0 6px">🟢 WhatsApp (ZapDesk)</h3>` + ms.map(m => {
+    const cli = m.quem === 'cliente', aux = m.quem === 'nota' || m.quem === 'sistema';
+    const corpo = m.texto ? esc(m.texto).replace(/\n/g, '<br>') : `<i>[${esc(m.tipo || 'mídia')}]</i>`;
+    return `<div style="margin:6px 0;padding:8px 10px;border-radius:12px;background:${aux ? 'transparent' : cli ? '#2a2410' : '#0e3b2c'};${aux ? 'border:1px dashed var(--line);font-size:12.5px' : cli ? 'margin-right:24px' : 'margin-left:24px'}">
+      <div class="rz" style="margin-bottom:2px">${esc(quem(m.quem))} · ${new Date(m.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>${corpo}</div>`; }).join('');
+}
+async function conversaHTML(leadId) {
+  const [r, zap] = await Promise.all([sb.rpc('hz_fab_conversa', { p_lead: leadId }), whatsHTML(leadId).catch(() => '')]);
+  const ms = r.data || [];
+  if (!ms.length) return zap || '<div class="lead">Ainda não há conversa com este cliente.</div>';
   const caminhos = ms.filter(m => m.tipo === 'arte' && m.dados?.caminho).map(m => m.dados.caminho);
   const urls = caminhos.length ? Object.fromEntries(((await sb.storage.from('hz-artes').createSignedUrls(caminhos, 3600)).data || []).map(x => [x.path, x.signedUrl])) : {};
   const audio = p => sb.storage.from('hz-audios').getPublicUrl(p).data.publicUrl;
@@ -181,7 +193,7 @@ async function conversaHTML(leadId) {
       : m.tipo === 'audio' ? `<b>🎤 Áudio</b>${d.path ? `<audio controls preload="none" src="${esc(audio(d.path))}" style="width:100%;margin-top:4px"></audio>` : ''}${d.transcricao ? `<div>📝 ${esc(d.transcricao)}</div>` : ''}`
       : esc(m.texto).replace(/\n/g, '<br>');
     return `<div style="margin:6px 0;padding:8px 10px;border-radius:12px;background:${cli ? '#2a2410' : '#0d1a5e'};${cli ? 'margin-right:24px' : 'margin-left:24px'}">
-      <div class="rz" style="margin-bottom:2px">${cli ? 'Cliente' : esc(m.quem || 'Equipe')} · ${new Date(m.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>${corpo}</div>`; }).join('');
+      <div class="rz" style="margin-bottom:2px">${cli ? 'Cliente' : esc(m.quem || 'Equipe')} · ${new Date(m.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>${corpo}</div>`; }).join('') + zap;
 }
 async function dialogConversa(leadId, nome) {
   const d = $('#dlg');

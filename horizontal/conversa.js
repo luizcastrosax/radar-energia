@@ -127,6 +127,23 @@ window.CONVERSA = (() => {
     };
   }
 
+  // ---------- histórico do WhatsApp (ZapDesk) do mesmo cliente, achado pelo telefone ----------
+  // Quem recebe a conversa transferida vê o que a IA/atendente já combinou antes de responder.
+  async function historicoWhats(l) {
+    const el = $('#cvzap'); if (!el || !l.telefone) return;
+    const r = await sb.rpc('hz_whats_historico', { p_lead: l.id });
+    const ms = r.data || []; if (!ms.length) return;
+    const nome = q => q === 'cliente' ? 'Cliente' : q === 'nota' ? '📝 Nota da equipe' : q === 'sistema' ? 'Sistema' : q;
+    const ult = ms[ms.length - 1];
+    el.innerHTML = `<details style="margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:8px 10px">
+      <summary style="cursor:pointer;font-weight:700">🟢 Histórico do WhatsApp (${ms.length} mensagens · última ${hora(ult.em)})</summary>
+      <div class="chat" style="max-height:50vh;overflow:auto;margin-top:8px">${ms.map(m => {
+        const aux = m.quem === 'nota' || m.quem === 'sistema', cli = m.quem === 'cliente';
+        return aux ? `<div class="cvq" style="text-align:center;margin:6px 0;white-space:pre-line">${esc(nome(m.quem))} · ${hora(m.em)}<br>${esc(m.texto || '')}</div>`
+          : `<div class="cvb ${cli ? 'ele' : 'eu'}"><div class="cvq">${esc(nome(m.quem))} · ${hora(m.em)}</div><div>${m.texto ? quebra(m.texto) : `<i>[${esc(m.tipo || 'mídia')}]</i>`}</div></div>`;
+      }).join('')}</div></details>`;
+  }
+
   // ---------- tela da equipe ----------
   async function tela(id) {
     parar();
@@ -146,12 +163,14 @@ window.CONVERSA = (() => {
         <button class="sm alt" data-c="fabrica">🏭 Pedir à fábrica</button><button class="sm alt" data-c="site">🛍️ Loja e catálogo</button>
         <button class="sm alt" data-c="link">🔗 Link da conversa</button><button class="sm alt" data-c="baixar">⬇️ Baixar conversa (PDF)</button></div>
       <div id="cvfab"></div>
+      <div id="cvzap"></div>
       <div id="cvmsgs" class="chat"></div>
       <form id="cvf" class="chatbox"><textarea id="cvt" rows="2" maxlength="4000" placeholder="Escreva para o cliente…"></textarea><button>Enviar</button></form>
       <div id="cvnudge"></div>
       <p class="lead" style="font-size:12px">O cliente responde pela página do link 🔗. Orçamento, Pix, grade e arte aprovada também vão para o WhatsApp dele, para ficarem guardados lá.${ME.papel === 'admin' ? '' : ' O administrador acompanha esta conversa.'}</p>`;
     let msgs = [];
     fabricaStatus(l);
+    historicoWhats(l);
     const box = $('#cvmsgs');
     const desenhar = () => { const fim = box.scrollHeight - box.scrollTop - box.clientHeight < 80; box.innerHTML = bolhas(msgs.map(m => ({ ...m, em: m.criado_em })), 'equipe', nomes); if (fim) box.scrollTop = box.scrollHeight; };
     const buscar = async (primeiraVez) => {
