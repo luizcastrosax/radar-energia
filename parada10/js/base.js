@@ -46,6 +46,7 @@ export function abrirZap(fone, texto) {
   const w = window.open(`https://wa.me/${fone}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   return w;
 }
+export const linkConvite = c => new URL('./#convite=' + c, location.href.split('#')[0]).href;
 export async function copiar(texto) {
   try { await navigator.clipboard.writeText(texto); return true; } catch {
     const a = document.createElement('textarea'); a.value = texto; (document.querySelector('dialog[open]') || document.body).append(a); a.select();

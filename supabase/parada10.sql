@@ -23,6 +23,12 @@ create table if not exists parada10.usuarios (
   ativo boolean not null default true, tentativas int not null default 0, bloqueado_ate timestamptz,
   criado_em timestamptz not null default now()
 );
+alter table parada10.usuarios add column if not exists pendente boolean not null default false;
+alter table parada10.usuarios add column if not exists teste boolean not null default false;
+-- Um link de convite real e um de teste. Quem se cadastra por ele só entra depois de liberado.
+create table if not exists parada10.convites (
+  teste boolean primary key, codigo text not null unique, expira_em timestamptz not null
+);
 create table if not exists parada10.sessoes (
   token_hash text primary key, usuario_id bigint not null references parada10.usuarios(id) on delete cascade,
   criada_em timestamptz not null default now(), expira_em timestamptz not null
@@ -204,7 +210,8 @@ end $$;
 -- ───────── Leitura geral (tela do pátio) ─────────
 create or replace function parada10.a_estado(u parada10.usuarios, t boolean) returns jsonb language sql stable set search_path='' as $$
   select jsonb_build_object('agora',now(),'hoje',parada10.hoje(),
-    'usuario',jsonb_build_object('id',u.id,'nome',u.nome,'login',u.login,'papel',u.papel),
+    'usuario',jsonb_build_object('id',u.id,'nome',u.nome,'login',u.login,'papel',u.papel,'teste',u.teste),
+    'pendentes',case when u.papel='admin' then (select count(*) from parada10.usuarios x where x.pendente and x.teste=t) else 0 end,
     'config',(select to_jsonb(c)-'ativacao_hash'-'id' from parada10.config c),
     'tarifas',(select jsonb_agg(to_jsonb(x) order by x.ordem) from parada10.tarifas x),
     'servicos',(select coalesce(jsonb_agg(to_jsonb(s) order by s.id),'[]'::jsonb) from parada10.servicos s where s.ativo),
@@ -441,7 +448,7 @@ create or replace function parada10.a_painel(t boolean, p jsonb) returns jsonb l
        from (select x.*,s.nome from parada10.registro x left join parada10.usuarios s on s.id=x.usuario_id, per where x.teste=t and x.criado_em>=per.a and x.criado_em<per.b order by x.id desc limit 40) g)) $$;
 
 create or replace function parada10.a_equipe() returns jsonb language sql stable set search_path='' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id',id,'nome',nome,'login',login,'papel',papel,'ativo',ativo) order by ativo desc,nome),'[]'::jsonb) from parada10.usuarios $$;
+  select coalesce(jsonb_agg(jsonb_build_object('id',id,'nome',nome,'login',login,'papel',papel,'ativo',ativo,'pendente',pendente,'teste',teste) order by ativo desc,nome),'[]'::jsonb) from parada10.usuarios $$;
 
 create or replace function parada10.senha_ok(papel text, s text) returns text language plpgsql set search_path='' as $$
 begin
@@ -460,7 +467,7 @@ begin
     if alvo.id is null then raise exception 'Funcionário não encontrado.'; end if;
     if p ? 'ativo' then
       if i=u.id then raise exception 'Você não pode desativar o próprio acesso.'; end if;
-      update parada10.usuarios set ativo=(p->>'ativo')::boolean where id=i;
+      update parada10.usuarios set ativo=(p->>'ativo')::boolean,pendente=false where id=i;
       delete from parada10.sessoes where usuario_id=i;
     end if;
     if s<>'' then
@@ -474,6 +481,29 @@ begin
   begin insert into parada10.usuarios(nome,login,senha_hash,papel) values (left(trim(p->>'nome'),60),lg,parada10.senha_ok(p->>'papel',s),p->>'papel');
   exception when unique_violation then raise exception 'Já existe alguém com o usuário %.', lg; end;
   return parada10.a_equipe();
+end $$;
+
+create or replace function parada10.a_convite(u parada10.usuarios, t boolean, p jsonb) returns jsonb language plpgsql set search_path='' as $$
+begin
+  if p->>'tipo'='gerar' then
+    insert into parada10.convites(teste,codigo,expira_em) values (t,encode(extensions.gen_random_bytes(12),'hex'),now()+interval '7 days')
+      on conflict (teste) do update set codigo=excluded.codigo,expira_em=excluded.expira_em;
+    perform parada10.anotar(u.id,'link de convite gerado','',t);
+  elsif p->>'tipo'='cancelar' then update parada10.convites set expira_em=now() where teste=t;
+  end if;
+  return coalesce((select jsonb_build_object('codigo',codigo,'expira_em',expira_em) from parada10.convites where teste=t and expira_em>now()),'{}'::jsonb);
+end $$;
+
+create or replace function parada10.a_cadastrar(p jsonb) returns jsonb language plpgsql set search_path='' as $$
+declare c parada10.convites; lg text := lower(regexp_replace(coalesce(p->>'login',''),'[^A-Za-z0-9._@+-]','','g')); nm text := left(trim(coalesce(p->>'nome','')),60);
+begin
+  select * into c from parada10.convites where codigo=coalesce(p->>'codigo','') and expira_em>now();
+  if c.codigo is null then return jsonb_build_object('erro','Este convite não vale mais. Peça um novo ao administrador.'); end if;
+  if (select count(*) from parada10.usuarios where pendente and teste=c.teste)>=20 then return jsonb_build_object('erro','Há muitos cadastros esperando liberação. Fale com o administrador.'); end if;
+  if nm='' or length(lg)<3 then raise exception 'Informe o nome e um usuário com 3 letras ou mais.'; end if;
+  begin insert into parada10.usuarios(nome,login,senha_hash,papel,ativo,pendente,teste) values (nm,lg,parada10.senha_ok('operador',coalesce(p->>'senha','')),'operador',false,true,c.teste);
+  exception when unique_violation then raise exception 'O usuário % já existe. Escolha outro.', lg; end;
+  return jsonb_build_object('nome',nm,'login',lg);
 end $$;
 
 create or replace function parada10.a_ajustes(u parada10.usuarios, p jsonb) returns void language plpgsql set search_path='' as $$
@@ -503,7 +533,7 @@ end $$;
 
 create or replace function parada10.a_limpar_teste() returns void language sql set search_path='' as $$
   delete from parada10.lancamentos where teste; delete from parada10.movimentos where teste; delete from parada10.caixas where teste;
-  delete from parada10.mensalistas where teste; delete from parada10.registro where teste $$;
+  delete from parada10.mensalistas where teste; delete from parada10.registro where teste; delete from parada10.usuarios where teste $$;
 
 -- ───────── Porta da equipe ─────────
 create or replace function parada10.nova_sessao(uid bigint) returns text language plpgsql set search_path='' as $$
@@ -523,6 +553,7 @@ begin
     lg := lower(trim(coalesce(p->>'login','')));
     select * into u from parada10.usuarios where login=lg for update;
     if u.bloqueado_ate>now() then return jsonb_build_object('erro','Muitas tentativas. Aguarde alguns minutos.'); end if;
+    if u.pendente and extensions.crypt(coalesce(p->>'senha',''),u.senha_hash)=u.senha_hash then return jsonb_build_object('erro','Seu cadastro está esperando a liberação do administrador.'); end if;
     if u.id is null or not u.ativo or extensions.crypt(coalesce(p->>'senha',''),u.senha_hash)<>u.senha_hash then
       if u.id is not null then
         update parada10.usuarios set tentativas=tentativas+1, bloqueado_ate=case when (tentativas+1)%5=0 then now()+interval '5 minutes'*least(12,(tentativas+1)/5) end where id=u.id;
@@ -531,6 +562,7 @@ begin
     end if;
     update parada10.usuarios set tentativas=0,bloqueado_ate=null where id=u.id;
     return jsonb_build_object('token',parada10.nova_sessao(u.id));
+  elsif acao='cadastrar' then return parada10.a_cadastrar(p);
   elsif acao='ativar' then
     select * into c from parada10.config for update;
     if c.ativacao_hash is null or c.ativacao_hash<>parada10.sha(coalesce(p->>'codigo','')) then return jsonb_build_object('erro','Este link de ativação já foi usado ou não vale mais.'); end if;
@@ -545,7 +577,7 @@ begin
 
   select x.* into u from parada10.sessoes s join parada10.usuarios x on x.id=s.usuario_id where s.token_hash=parada10.sha(coalesce(token,'')) and s.expira_em>now() and x.ativo;
   if u.id is null then return jsonb_build_object('sessao','expirada'); end if;
-  t := u.papel='admin' and coalesce(p->>'_teste','')='true';
+  t := u.teste or (u.papel='admin' and coalesce(p->>'_teste','')='true');
 
   case acao
     when 'estado' then return parada10.a_estado(u,t);
@@ -570,6 +602,7 @@ begin
     when 'corrigir' then return parada10.a_corrigir(u,t,p);
     when 'mensalista_salvar' then return parada10.a_mensalista_salvar(u,t,p);
     when 'painel' then return parada10.a_painel(t,p);
+    when 'convite' then return parada10.a_convite(u,t,p);
     when 'equipe' then return parada10.a_equipe();
     when 'equipe_salvar' then return parada10.a_equipe_salvar(u,p);
     when 'ajustes' then perform parada10.a_ajustes(u,p); return parada10.a_estado(u,t);

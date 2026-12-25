@@ -5,7 +5,9 @@ const mem = { get: k => { try { return localStorage.getItem(k); } catch { return
 let token = mem.get('p10_token');
 export const sessao = { tem: () => !!token, define: t => { token = t; mem.set('p10_token', t); }, login: () => mem.get('p10_login') || '', lembra: l => mem.set('p10_login', l) };
 export const admin = () => S.dados?.usuario.papel === 'admin' && !S.comoOperador;
-export const ganchos = { desenhar() {}, sair() {} };
+export const ganchos = { desenhar() {}, sair() {}, equipe() {} };
+export const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const adiado = { sim: () => mem.get('p10_instalar') === 'depois', adia: () => mem.set('p10_instalar', 'depois') };
 let defasagem = 0;
 export const agora = () => Date.now() + defasagem;
 export async function api(acao, p = {}) {
@@ -20,7 +22,9 @@ export async function atualizar() {
   defasagem = new Date(d.agora) - Date.now();
   const antes = new Map((S.dados?.patio || []).map(m => [m.id, m.chamado_em]));
   const novos = S.dados ? d.patio.filter(m => m.chamado_em && antes.has(m.id) && antes.get(m.id) !== m.chamado_em) : [];
+  const chegou = S.dados && d.pendentes > (S.dados.pendentes || 0);
   S.dados = d; ganchos.desenhar();
+  if (chegou) { aviso('Novo funcionário esperando a sua liberação.'); ganchos.equipe(); }
   if (novos.length) { aviso(`Cliente a caminho: ${novos.map(m => m.placa).join(', ')}`); navigator.vibrate?.([200, 100, 200]); }
 }
 const el = id => document.getElementById(id);

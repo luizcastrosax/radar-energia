@@ -1,6 +1,6 @@
 // Pátio, entrada, ficha do veículo, saída e histórico.
 import * as B from './base.js';
-import { S, api, admin, agora, atualizar, aviso, folha, fecharFolha, campo, dinheiro, escolha, vazio } from './nucleo.js';
+import { S, api, admin, agora, atualizar, aviso, folha, fecharFolha, instalado, adiado, campo, dinheiro, escolha, vazio } from './nucleo.js';
 const { esc, reais } = B;
 const acha = id => S.dados.patio.find(m => m.id === Number(id)) || S.cache.hist?.find(m => m.id === Number(id));
 const total = m => m.estadia == null ? null : Number(m.estadia) + B.somaServicos(m);
@@ -25,6 +25,8 @@ export function lista() {
 export function telaPatio() {
   const d = S.dados, carros = d.patio.filter(m => m.categoria !== 'moto').length, motos = d.patio.length - carros, livres = Math.max(0, d.config.vagas - carros);
   return `<header class="topo"><div><h1>Pátio</h1><p>${carros} de ${d.config.vagas} vagas ocupadas${motos ? ` · ${motos} moto${motos > 1 ? 's' : ''}` : ''}</p></div><div class="livres ${livres ? '' : 'lotado'}"><strong>${livres || 'Lotado'}</strong>${livres ? `<span>livre${livres > 1 ? 's' : ''}</span>` : ''}</div></header>
+  ${admin() && d.pendentes ? `<div class="recado"><p><strong>${d.pendentes === 1 ? '1 funcionário espera' : `${d.pendentes} funcionários esperam`} a sua liberação.</strong></p><button class="bt mini" data-a="ir" data-tela="equipe">Ver cadastro</button></div>` : ''}
+  ${!instalado() && !adiado.sim() ? '<div class="recado baixar"><p><strong>Baixe o Parada 10 neste aparelho.</strong> Abre como aplicativo, com ícone próprio.</p><button class="bt mini" data-a="instalar">Baixar aplicativo</button><button class="bt mini fantasma" data-a="adiar">Agora não</button></div>' : ''}
   ${semPreco() ? `<div class="recado"><p><strong>Os preços ainda não foram cadastrados.</strong> Até lá, o valor é digitado em cada saída.</p>${admin() && !S.teste ? '<button class="bt mini" data-a="ir" data-tela="precos">Cadastrar preços</button>' : ''}</div>` : ''}
   <div class="busca"><input id="busca" type="search" placeholder="Buscar placa, modelo ou nº do ticket" aria-label="Buscar no pátio" value="${esc(S.busca)}" autocomplete="off" autocapitalize="characters"><button class="bt" data-a="nova">Nova entrada</button></div>
   <div class="patio-grade"><section class="asfalto">${mapa()}</section><section id="lista">${lista()}</section></div>`;
