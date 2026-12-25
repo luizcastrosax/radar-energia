@@ -144,3 +144,7 @@ language sql stable security invoker set search_path = public as $$
 $$;
 revoke execute on function public.municipios_segmento(text, text) from public, anon;
 grant execute on function public.municipios_segmento(text, text) to authenticated;
+
+-- Status das conexões de anúncio, mostrado no painel Divulgar (o Claude atualiza)
+alter table public.marketing_config add column if not exists status_meta text;
+alter table public.marketing_config add column if not exists status_google text;

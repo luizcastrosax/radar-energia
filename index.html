@@ -695,8 +695,9 @@ async function telaDivulgar() {
   app.innerHTML = `<h1>📣 Divulgação</h1><p class="lead">Anúncios no Google e no Meta (Facebook e Instagram) levam para a página da campanha. Cada contato chega em <b>Captar</b> com a campanha e o canal de origem.</p>
   <div class="stat">${camps.map(c => `<div><b>${conta(c.id)}</b><span>${esc(PRODUTOS[c.id] || c.nome)}<br>contatos em 30 dias · ${conta(c.id, true)} nesta semana</span></div>`).join('')}</div>
   ${adm ? `<div class="card" style="margin-top:12px"><h3>Conexões das contas de anúncio</h3>
-    <div class="ln"><i>Ⓜ️</i><span>Meta Ads: as campanhas ficam prontas para subir na conta da iGreen assim que ela estiver liberada para o Claude.</span></div>
-    <div class="ln"><i>🅖</i><span>Google Ads: conectar a conta do Google Ads para o Claude montar as campanhas.</span></div>
+    <div class="ln"><i>Ⓜ️</i><span><b>Meta Ads:</b> ${esc(cfg.status_meta || 'Pendente: conectar a conta de anúncios e a página da iGreen.')}</span></div>
+    <div class="ln"><i>🅖</i><span><b>Google Ads:</b> ${esc(cfg.status_google || 'Pendente: conectar a conta do Google Ads.')}</span></div>
+    <p class="lead" style="font-size:12px;margin:8px 0 0">Os campos abaixo são opcionais: os anúncios rodam sem eles. Servem para medir quem se cadastra pela página.</p>
     <label>Pixel do Meta (número)</label><input id="px" inputmode="numeric" value="${esc(cfg.meta_pixel_id || '')}" placeholder="ex.: 123456789012345">
     <label>Tag do Google Ads</label><input id="gt" value="${esc(cfg.google_tag_id || '')}" placeholder="AW-123456789">
     <label>Rótulo da conversão "Lead" do Google</label><input id="gl" value="${esc(cfg.google_conversao_label || '')}" placeholder="ex.: AbCdEfGhIj">
