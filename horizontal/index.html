@@ -1390,29 +1390,16 @@ function modoCliente() {
 
 
 /* ============ LOJA VIRTUAL (Nuvemshop) ============ */
-// A loja roda na Nuvemshop (carrinho, frete, Pix). Aqui ficam o link para mandar ao cliente e,
-// para o admin, os atalhos do painel da loja (o painel da Nuvemshop não abre dentro de outro app: abre em nova aba).
+// A loja roda na Nuvemshop (carrinho, frete, Pix). Aqui fica só o que o vendedor usa: abrir a loja e mandar o link ao cliente.
+// (A administração da loja é feita no painel da Nuvemshop, com login próprio; por isso não há atalhos de painel aqui.)
 function telaLoja() {
   const url = (CONFIG.loja_url || '').replace(/\/+$/, '');
   if (!url) { app.innerHTML = `<h1>🛍️ Loja virtual</h1><div class="empty">${ME.papel === 'admin' ? 'Cadastre o endereço da loja em Admin → dados da empresa → "Loja virtual (Nuvemshop)".' : 'A loja virtual ainda não foi cadastrada pelo admin.'}</div>`; return; }
-  const adm = p => url + '/admin/' + p;
-  const atalho = (ic, t, d, p) => `<a class="btn" href="${esc(adm(p))}" target="_blank" rel="noopener" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:12px;min-height:72px"><b>${ic} ${t}</b><small style="color:var(--mute);font-weight:500">${d}</small></a>`;
-  const txt = `Olá! Aqui é ${meuNome() || 'a equipe'}, da Horizontal. 👙👕\n\nConheça a nossa loja virtual: moda praia, fitness e camisaria direto da fábrica, com compra pelo site, Pix e entrega.\n\n🛍️ ${url}/\n\n${LINK_SEGURO}`;
-  app.innerHTML = `<h1>🛍️ Loja virtual</h1><p class="lead">A loja da Horizontal na Nuvemshop: o cliente escolhe, põe no carrinho e paga (Pix ou cartão), sem precisar de orçamento.</p>
-    <div class="card" style="border-color:var(--gold)"><h3 style="margin:0 0 6px">Link da loja para o cliente</h3><div class="link">${esc(url)}/</div>
-      <div class="acts"><button class="sm" id="ljZap">💬 Mandar no WhatsApp</button><button class="sm alt" id="ljCp">Copiar mensagem</button><a class="btn" href="${esc(url)}/" target="_blank" rel="noopener">Ver a loja</a></div></div>
-    ${ME.papel === 'admin' ? `<h2>Painel da loja</h2><p class="lead" style="margin-top:-4px">Abre o painel da Nuvemshop numa nova aba (precisa estar logado na conta da loja).</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px">
-      ${atalho('🏠', 'Início', 'Passos e resumo da loja', 'dashboard')}
-      ${atalho('🏷️', 'Produtos', 'Cadastrar e editar peças, preços e fotos', 'products')}
-      ${atalho('🧾', 'Vendas', 'Pedidos da loja, pagamento e envio', 'orders?page=1&perPage=50')}
-      ${atalho('👥', 'Clientes', 'Quem comprou na loja', 'customers')}
-      ${atalho('🎨', 'Layout', 'Cores, logo, banners e páginas', 'themes')}
-      ${atalho('🚚', 'Envios', 'Frete e Nuvem Envio', 'apps/nuvemenvio')}
-      ${atalho('🏷️', 'Descontos', 'Cupons e promoções', 'coupons')}
-      ${atalho('📈', 'Estatísticas', 'Visitas e vendas', 'stats/v2/general')}
-      ${atalho('📷', 'Instagram e Facebook', 'Catálogo e anúncios na Meta', 'social/meta/#/')}
-    </div>` : ''}`;
+  const txt = `Olá! Aqui é ${meuNome() || 'a equipe'}, da Horizontal. 👙\n\nConheça a nossa loja virtual de moda praia: biquínis, maiôs e saídas direto da fábrica em Maceió, com compra pelo site, Pix ou cartão e entrega.\n\n🛍️ ${url}/\n\n${LINK_SEGURO}`;
+  app.innerHTML = `<h1>🛍️ Loja virtual</h1><p class="lead">A loja de moda praia da Horizontal: o cliente escolhe, põe no carrinho e paga (Pix ou cartão), sem precisar de orçamento. Para camisaria e fardamento, mande o catálogo.</p>
+    <a class="btn" href="${esc(url)}/" target="_blank" rel="noopener" style="display:flex;min-height:54px;font-size:16px;margin-bottom:12px">🛍️ Abrir a loja</a>
+    <div class="card" style="border-color:var(--gold)"><h3 style="margin:0 0 6px">Mandar a loja para o cliente</h3><div class="link">${esc(url)}/</div>
+      <div class="acts"><button class="sm" id="ljZap">💬 Mandar no WhatsApp</button><button class="sm alt" id="ljCp">Copiar mensagem</button></div></div>`;
   $('#ljZap').onclick = () => abrirWhats(null, txt);
   $('#ljCp').onclick = async () => { try { await navigator.clipboard.writeText(assinar(txt)); toast('Mensagem da loja copiada'); } catch (_) { prompt('Copie a mensagem:', txt); } };
 }

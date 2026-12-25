@@ -20,14 +20,18 @@ window.CATALOGO = (() => {
     { id: 'atletica', linha: 'Fardamento', icone: '🏅', nome: 'Uniformes e atléticas', desc: 'Kits de time, escolinha e atlética: camiseta, short e meião com o escudo da equipe.', minimo: 'A partir de 50 peças', peca: 'Dry fit / esportiva', tipo: 'Outro' },
     { id: 'polo', linha: 'Camisaria social', icone: '💼', nome: 'Polos corporativas', desc: 'Piquet com bordado da empresa, para o dia a dia, feiras e eventos.', minimo: 'A partir de 50 peças', peca: 'Camisa polo', tipo: 'Empresa' },
     { id: 'social', linha: 'Camisaria social', icone: '👔', nome: 'Camisaria social', desc: 'Camisas sociais com bordado para equipes, igrejas e empresas.', minimo: 'Consulte a quantidade', peca: 'Camisa social (camisaria)', tipo: 'Empresa' },
-    { id: 'praia_marca', linha: 'Moda praia', icone: '👙', nome: 'Moda praia com a sua marca', desc: 'Biquínis, maiôs e sungas com a sua etiqueta, tag e embalagem. Modelagens já aprovadas pelo público da nossa loja.', minimo: 'A partir de 200 peças por coleção', peca: 'Moda praia (biquíni, maiô, sunga)', tipo: 'Marca própria' },
-    { id: 'praia_atacado', linha: 'Moda praia', icone: '🛍️', nome: 'Moda praia no atacado', desc: 'Linha completa da Horizontal para lojas e revendedoras, com mix pronto para vender.', minimo: 'Consulte o pedido mínimo', peca: 'Moda praia (biquíni, maiô, sunga)', tipo: 'Loja ou revenda' },
+    { id: 'praia_marca', linha: 'Moda praia', icone: '👙', foto: 'img/cat/praia-marca.jpg', nome: 'Moda praia com a sua marca', desc: 'Biquínis, maiôs e sungas com a sua etiqueta, tag e embalagem. Modelagens já aprovadas pelo público da nossa loja.', minimo: 'A partir de 200 peças por coleção', peca: 'Moda praia (biquíni, maiô, sunga)', tipo: 'Marca própria' },
+    { id: 'praia_atacado', linha: 'Moda praia', icone: '🛍️', foto: 'img/cat/praia-atacado.jpg', nome: 'Moda praia no atacado', desc: 'Linha completa da Horizontal para lojas e revendedoras, com mix pronto para vender.', minimo: 'Consulte o pedido mínimo', peca: 'Moda praia (biquíni, maiô, sunga)', tipo: 'Loja ou revenda' },
+    { id: 'praia_biquinis', linha: 'Moda praia', icone: '👙', foto: 'img/cat/praia-cortininha.jpg', nome: 'Biquínis da coleção', desc: 'Cortininha, hot pant e meia-taça, lisos ou estampados. Peças da coleção atual da fábrica, prontas para revenda.', minimo: 'Consulte o pedido mínimo', peca: 'Moda praia (biquíni, maiô, sunga)', tipo: 'Loja ou revenda' },
+    { id: 'praia_saidas', linha: 'Moda praia', icone: '👘', foto: 'img/cat/praia-saidas.jpg', nome: 'Saídas de praia e chemises', desc: 'Chemises e saídas leves, combinando com as estampas dos biquínis e maiôs.', minimo: 'Consulte o pedido mínimo', peca: 'Moda praia (biquíni, maiô, sunga)', tipo: 'Loja ou revenda' },
     { id: 'fitness', linha: 'Fitness', icone: '💪', nome: 'Moda fitness', desc: 'Leggings, tops e conjuntos, no atacado ou com a sua marca.', minimo: 'Consulte o pedido mínimo', peca: 'Moda fitness', tipo: 'Loja ou revenda' },
+    { id: 'uv', linha: 'Fitness', icone: '☀️', foto: 'img/cat/camisa-uv.jpg', nome: 'Camisas com proteção UV', desc: 'Manga longa, tecido leve e secagem rápida. Para praia, corrida e equipes, com a sua marca bordada ou estampada.', minimo: 'A partir de 50 peças', peca: 'Dry fit / esportiva', tipo: 'Outro' },
   ];
   const INTRO = 'Camisas, fardamento, moda praia e fitness direto da fábrica, em Maceió. Escolha a peça e peça seu orçamento: ele chega direto ao seu consultor.';
   const CONDICOES = [['🎨', 'Arte inclusa', 'Você manda a ideia ou o logo e ajustamos até você aprovar.'], ['⏱️', '15 dias úteis', 'Contados a partir da arte aprovada e da entrada paga.'], ['🛡️', '50% na entrega', 'Entrada de 50% para começar e o restante na entrega.'], ['🚚', 'Todo o Nordeste', 'Retirada em Maceió ou envio para a sua cidade.']];
 
-  const fotoUrl = p => p ? `${CFG.supabaseUrl}/storage/v1/object/public/hz-catalogo/${String(p).split('/').map(encodeURIComponent).join('/')}` : '';
+  // Foto do catálogo: caminho no bucket hz-catalogo, ou foto que já vem com o app (img/…) ou um endereço completo.
+  const fotoUrl = p => !p ? '' : /^(https?:|img\/)/.test(String(p)) ? String(p) : `${CFG.supabaseUrl}/storage/v1/object/public/hz-catalogo/${String(p).split('/').map(encodeURIComponent).join('/')}`;
   const digitos = t => String(t || '').replace(/\D/g, '');
   const zapUrl = (tel, txt) => { let d = digitos(tel); if (d && !d.startsWith('55')) d = '55' + d; return `https://wa.me/${d}?text=${encodeURIComponent(txt)}`; };
   const ehRef = r => r && /^[0-9a-f-]{36}$/i.test(r);
@@ -39,7 +43,7 @@ window.CATALOGO = (() => {
     .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
     .cat-it{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
     .cat-it .ft{aspect-ratio:1/1;display:grid;place-items:center;font-size:54px;background:linear-gradient(150deg,var(--card2),#E6DFCF)}
-    .cat-it .ft img{width:100%;height:100%;object-fit:cover}
+    .cat-it .ft img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
     .cat-it .bd{padding:10px 11px 12px;display:flex;flex-direction:column;gap:5px;flex:1}
     .cat-it h3{margin:0;font-size:15px;line-height:1.25}.cat-it p{margin:0;color:var(--mute);font-size:12.5px;line-height:1.4;flex:1}
     .cat-it small{color:var(--gold);font-weight:700;font-size:11.5px}
