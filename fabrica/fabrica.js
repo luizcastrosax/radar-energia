@@ -169,6 +169,9 @@ function ligarSolicitacoes(sols, recarregar) {
   });
 }
 // ----- conversa do cliente (só leitura, sem valores) e aviso de produção -----
+// Texto com quebras de linha e links clicáveis (só http/https, depois de escapar o HTML)
+const textoLink = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => { const fim = (u.match(/[).,;:!?]+$/) || [''])[0]; const url = fim ? u.slice(0, -fim.length) : u;
+  return `<a href="${url}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all">${url}</a>${fim}`; }).replace(/\n/g, '<br>');
 // Histórico do WhatsApp (ZapDesk) do mesmo cliente, pelo telefone; valores aparecem mascarados para a fábrica.
 async function whatsHTML(leadId) {
   const r = await sb.rpc('hz_whats_historico', { p_lead: leadId });
@@ -177,7 +180,7 @@ async function whatsHTML(leadId) {
   const quem = q => q === 'cliente' ? 'Cliente' : q === 'nota' ? '📝 Nota da equipe' : q === 'sistema' ? 'Sistema' : q;
   return `<h3 style="margin:14px 0 6px">🟢 WhatsApp (ZapDesk)</h3>` + ms.map(m => {
     const cli = m.quem === 'cliente', aux = m.quem === 'nota' || m.quem === 'sistema';
-    const corpo = m.texto ? esc(m.texto).replace(/\n/g, '<br>') : `<i>[${esc(m.tipo || 'mídia')}]</i>`;
+    const corpo = m.texto ? textoLink(m.texto) : `<i>[${esc(m.tipo || 'mídia')}]</i>`;
     return `<div style="margin:6px 0;padding:8px 10px;border-radius:12px;background:${aux ? 'transparent' : cli ? '#2a2410' : '#0e3b2c'};${aux ? 'border:1px dashed var(--line);font-size:12.5px' : cli ? 'margin-right:24px' : 'margin-left:24px'}">
       <div class="rz" style="margin-bottom:2px">${esc(quem(m.quem))} · ${new Date(m.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>${corpo}</div>`; }).join('');
 }
@@ -191,7 +194,7 @@ async function conversaHTML(leadId) {
   return ms.map(m => { const d = m.dados || {}, cli = m.autor === 'cliente';
     const corpo = m.tipo === 'arte' ? `<b>🎨 ${esc(d.nome || 'Arte')}</b>${urls[d.caminho] || d.url ? `<img src="${esc(urls[d.caminho] || d.url)}" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:8px;margin-top:4px;background:#fff">` : ''}${d.aprovada ? '<div style="color:#3ddc84;font-weight:700">✅ Aprovada pelo cliente</div>' : '<div class="rz">aguardando aprovação</div>'}`
       : m.tipo === 'audio' ? `<b>🎤 Áudio</b>${d.path ? `<audio controls preload="none" src="${esc(audio(d.path))}" style="width:100%;margin-top:4px"></audio>` : ''}${d.transcricao ? `<div>📝 ${esc(d.transcricao)}</div>` : ''}`
-      : esc(m.texto).replace(/\n/g, '<br>');
+      : textoLink(m.texto);
     return `<div style="margin:6px 0;padding:8px 10px;border-radius:12px;background:${cli ? '#2a2410' : '#0d1a5e'};${cli ? 'margin-right:24px' : 'margin-left:24px'}">
       <div class="rz" style="margin-bottom:2px">${cli ? 'Cliente' : esc(m.quem || 'Equipe')} · ${new Date(m.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>${corpo}</div>`; }).join('') + zap;
 }

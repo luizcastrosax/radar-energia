@@ -9,7 +9,9 @@ window.CONVERSA = (() => {
   const linkChat = l => window.linkPublico ? window.linkPublico('chat=' + l.token) : location.origin + location.pathname + '?chat=' + l.token;
   const primeiro = n => String(n || '').trim().split(/\s+/)[0] || 'Equipe';
   const hora = iso => { const d = new Date(iso); const hoje = new Date().toDateString() === d.toDateString(); return hoje ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
-  const quebra = t => esc(t).replace(/\n/g, '<br>');
+  // Texto da conversa: quebra de linha e links clicáveis (o cliente toca e já abre). Só http(s), depois de escapar o HTML.
+  const quebra = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => { const fim = (u.match(/[).,;:!?]+$/) || [''])[0]; const url = fim ? u.slice(0, -fim.length) : u;
+    return `<a href="${url}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all;font-weight:600">${url}</a>${fim}`; }).replace(/\n/g, '<br>');
   let timer = null;
 
   // ---------- áudio: gravar, enviar, tocar (arquivo em hz-audios/<token>/<uuid>.<ext>) ----------
