@@ -91,3 +91,9 @@ Estudo de adversários e análise de lutas. Mesmo repositório e mesmo projeto S
 - **Link do atleta** (`?atleta=CODIGO`, `js/portal.js`): autorização de imagem, envio da luta e relatório.
 - **Acesso**: o dono entra com a conta dele; professor entra por convite (`?convite=`, função `tk-cadastro`).
 - **Banco**: `supabase/taekwondo.sql` (pode rodar de novo).
+
+## Estacionamento Parada 10 (`parada10/`)
+App do estacionamento: pátio, entrada e saída por placa, ticket no WhatsApp, caixa por funcionário, serviços e mensalistas. Endereço: https://luizcastrosax.github.io/radar-energia/parada10/
+- Banco isolado no schema `parada10` (`supabase/parada10.sql`), sem relação com as tabelas dos outros apps. O navegador só chama `p10_api` (equipe, com sessão) e `p10_ticket` (cliente, com o código do ticket).
+- Acesso próprio, fora do Supabase Auth: funcionário com PIN de 6 números, administrador com senha.
+- Modo teste (`teste = true`) separa os registros de treino do pátio, do caixa e do painel.
