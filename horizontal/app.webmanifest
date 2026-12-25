@@ -1,4 +1,5 @@
 {
+  "id": "/app/",
   "name": "Horizontal Company",
   "short_name": "Horizontal Company",
   "start_url": "./",
@@ -19,6 +20,5 @@
       "purpose": "any maskable"
     }
   ],
-  "id": "./",
-  "description": "Radar comercial da T-Shirt Horizontal: clientes, licitações, CRM e orçamentos."
+  "description": "App da Horizontal Company: Radar comercial, Fábrica, ZapDesk, catálogo e site."
 }
