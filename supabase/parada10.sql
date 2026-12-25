@@ -483,7 +483,7 @@ begin
     for x in select * from jsonb_array_elements(p->'tarifas') loop
       update parada10.tarifas set hora1=parada10.num(x,'hora1'),hora_extra=parada10.num(x,'hora_extra'),fixo=parada10.num(x,'fixo'),diaria=parada10.num(x,'diaria'),pernoite=parada10.num(x,'pernoite'),mensal=parada10.num(x,'mensal') where categoria=x->>'categoria';
     end loop;
-    update parada10.config set tolerancia=coalesce(nullif(p->>'tolerancia','')::int,0);
+    update parada10.config set tolerancia=coalesce(nullif(p->>'tolerancia','')::int,0) where id=1;
     perform parada10.anotar(u.id,'tabela de preços alterada','',false);
   end if;
   if p ? 'servico' then x := p->'servico';
@@ -497,7 +497,7 @@ begin
   if p ? 'config' then x := p->'config';
     if coalesce((x->>'vagas')::int,0) not between 1 and 500 then raise exception 'Informe de 1 a 500 vagas.'; end if;
     update parada10.config set endereco=left(trim(coalesce(x->>'endereco','')),160),telefone=left(trim(coalesce(x->>'telefone','')),30),pix=left(trim(coalesce(x->>'pix','')),100),
-      vagas=(x->>'vagas')::int,desconto_operador=coalesce((x->>'desconto_operador')::boolean,false),msg_entrada=left(trim(coalesce(x->>'msg_entrada','')),400),msg_saida=left(trim(coalesce(x->>'msg_saida','')),400);
+      vagas=(x->>'vagas')::int,desconto_operador=coalesce((x->>'desconto_operador')::boolean,false),msg_entrada=left(trim(coalesce(x->>'msg_entrada','')),400),msg_saida=left(trim(coalesce(x->>'msg_saida','')),400) where id=1;
   end if;
 end $$;
 
@@ -539,7 +539,7 @@ begin
     insert into parada10.usuarios(nome,login,senha_hash,papel) values (left(trim(p->>'nome'),60),lg,parada10.senha_ok('admin',p->>'senha'),'admin')
       on conflict (login) do update set nome=excluded.nome,senha_hash=excluded.senha_hash,papel='admin',ativo=true,tentativas=0,bloqueado_ate=null returning * into u;
     delete from parada10.sessoes where usuario_id=u.id;
-    update parada10.config set ativacao_hash=null;
+    update parada10.config set ativacao_hash=null where id=1;
     return jsonb_build_object('token',parada10.nova_sessao(u.id));
   end if;
 
