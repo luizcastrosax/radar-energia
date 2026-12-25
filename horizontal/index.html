@@ -164,9 +164,9 @@ body.cliente .cat-it a.btn{background:var(--ink);color:#F4F0E7;border:0}
 <script src="jszip.min.js?v=20261225e"></script>
 <script src="secretaria.js?v=20261225e"></script>
 <script src="treino.js?v=20261225e"></script>
-<script src="conversa.js?v=20261225e"></script>
+<script src="conversa.js?v=20261225g"></script>
 <script src="precos.js?v=20261225e"></script>
-<script src="catalogo.js?v=20261225e"></script>
+<script src="catalogo.js?v=20261225g"></script>
 <script src="espiao.js?v=20261225e"></script>
 <script>
 'use strict';
@@ -640,6 +640,10 @@ window.linkPublico = linkPublico;
 // Sem loja cadastrada, cai no site horizontalmodapraia.com (com ?v=<vendedor>).
 const linkSite = id => CONFIG.loja_url || ('https://horizontalmodapraia.com/' + (id ? '?v=' + id : ''));
 window.linkSite = linkSite;
+// Private label (marca própria do cliente fabricada pela Horizontal): página de soluções do site
+const LINK_PRIVATE = 'https://horizontalmodapraia.com/#solucoes';
+const textoPrivate = () => `Olá! Aqui é ${meuNome() || 'a equipe'}, da Horizontal. 🏷️\n\nQuer lançar ou ampliar a sua própria marca? Na Horizontal você tem private label: a coleção é sua, com a sua etiqueta, e nós fabricamos aqui na nossa fábrica em Maceió.\n\nVeja como funciona:\n${LINK_PRIVATE}\n\nMe conta qual peça você quer produzir que eu monto a proposta.`;
+window.LINK_PRIVATE = LINK_PRIVATE; window.textoPrivate = textoPrivate;
 const linkConversa = token => token ? linkPublico('chat=' + token) : '';
 function mensagem(empresa, segmento, token) {
   let t = localStorage.getItem('hz_msg') || MSG_PADRAO;
@@ -1430,7 +1434,11 @@ function telaLoja() {
   app.innerHTML = `<h1>🛍️ Loja virtual</h1><p class="lead">A loja de moda praia da Horizontal: o cliente escolhe, põe no carrinho e paga (Pix ou cartão), sem precisar de orçamento. Para camisaria e fardamento, mande o catálogo.</p>
     <a class="btn" href="${esc(url)}/" target="_blank" rel="noopener" style="display:flex;min-height:54px;font-size:16px;margin-bottom:12px">🛍️ Abrir a loja</a>
     <div class="card" style="border-color:var(--gold)"><h3 style="margin:0 0 6px">Mandar a loja para o cliente</h3><div class="link">${esc(url)}/</div>
-      <div class="acts"><button class="sm" id="ljZap">💬 Mandar no WhatsApp</button><button class="sm alt" id="ljCp">Copiar mensagem</button></div></div>`;
+      <div class="acts"><button class="sm" id="ljZap">💬 Mandar no WhatsApp</button><button class="sm alt" id="ljCp">Copiar mensagem</button></div></div>
+    <div class="card"><h3 style="margin:0 0 6px">🏷️ Private label</h3><p class="lead" style="margin:0 0 8px;font-size:13px">Para quem quer a própria marca fabricada pela Horizontal.</p><div class="link">${LINK_PRIVATE}</div>
+      <div class="acts"><button class="sm" id="plZap">🏷️ Private label no WhatsApp</button><button class="sm alt" id="plCp">Copiar mensagem</button></div></div>`;
+  $('#plZap').onclick = () => abrirWhats(null, textoPrivate());
+  $('#plCp').onclick = async () => { try { await navigator.clipboard.writeText(textoPrivate()); toast('Mensagem de private label copiada'); } catch (_) { prompt('Copie a mensagem:', textoPrivate()); } };
   $('#ljZap').onclick = () => abrirWhats(null, txt);
   $('#ljCp').onclick = async () => { try { await navigator.clipboard.writeText(assinar(txt)); toast('Mensagem da loja copiada'); } catch (_) { prompt('Copie a mensagem:', txt); } };
 }

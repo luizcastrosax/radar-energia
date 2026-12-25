@@ -103,12 +103,14 @@ window.CATALOGO = (() => {
       <div class="link">${esc(link)}</div>
       <div class="acts"><button class="sm" data-k="zap">💬 Catálogo no WhatsApp</button><button class="sm alt" data-k="cp">Copiar mensagem</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Ver catálogo</a></div>
       <div class="link" style="margin-top:10px">${esc(site)}</div>
-      <div class="acts"><button class="sm" data-k="szap">🛍️ Loja + catálogo no WhatsApp</button><button class="sm alt" data-k="scp">Copiar mensagem</button><a class="btn" href="${esc(site)}" target="_blank" rel="noopener">Ver loja</a></div></div>`;
+      <div class="acts"><button class="sm" data-k="szap">🛍️ Loja + catálogo no WhatsApp</button><button class="sm alt" data-k="scp">Copiar mensagem</button><a class="btn" href="${esc(site)}" target="_blank" rel="noopener">Ver loja</a></div>
+      <div class="link" style="margin-top:10px">${esc(window.LINK_PRIVATE)}</div>
+      <div class="acts"><button class="sm" data-k="pzap">🏷️ Private label no WhatsApp</button><button class="sm alt" data-k="pcp">Copiar mensagem</button><a class="btn" href="${esc(window.LINK_PRIVATE)}" target="_blank" rel="noopener">Ver página</a></div></div>`;
     el.onclick = async e => {
       const b = e.target.closest('[data-k]'); if (!b) return;
-      const k = b.dataset.k, txt = k[0] === 's' ? textoSite(site, link) : textoCatalogo(link);
-      if (k === 'zap' || k === 'szap') abrirWhats(null, txt);
-      if (k === 'cp' || k === 'scp') { try { await navigator.clipboard.writeText(txt); toast('Mensagem copiada'); } catch (_) { prompt('Copie a mensagem:', txt); } }
+      const k = b.dataset.k, txt = k[0] === 'p' ? window.textoPrivate() : k[0] === 's' ? textoSite(site, link) : textoCatalogo(link);
+      if (k === 'zap' || k === 'szap' || k === 'pzap') abrirWhats(null, txt);
+      if (k === 'cp' || k === 'scp' || k === 'pcp') { try { await navigator.clipboard.writeText(txt); toast('Mensagem copiada'); } catch (_) { prompt('Copie a mensagem:', txt); } }
     };
   }
 
