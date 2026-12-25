@@ -150,18 +150,18 @@ body.cliente .cat-it a.btn{background:var(--ink);color:#F4F0E7;border:0}
   <button data-r="mais" id="navMais" hidden><span>☰</span>Mais</button>
 </nav>
 <dialog id="dlg"></dialog>
-<script src="../supabase.js?v=20261225b"></script>
-<script src="../config.js?v=20261225b"></script>
-<script src="jspdf.umd.min.js?v=20261225b"></script>
-<script src="guia.js?v=20261225b"></script>
-<script src="custos.js?v=20261225b"></script>
-<script src="jszip.min.js?v=20261225b"></script>
-<script src="secretaria.js?v=20261225b"></script>
-<script src="treino.js?v=20261225b"></script>
-<script src="conversa.js?v=20261225b"></script>
-<script src="precos.js?v=20261225b"></script>
-<script src="catalogo.js?v=20261225b"></script>
-<script src="espiao.js?v=20261225b"></script>
+<script src="../supabase.js?v=20261225c"></script>
+<script src="../config.js?v=20261225c"></script>
+<script src="jspdf.umd.min.js?v=20261225c"></script>
+<script src="guia.js?v=20261225c"></script>
+<script src="custos.js?v=20261225c"></script>
+<script src="jszip.min.js?v=20261225c"></script>
+<script src="secretaria.js?v=20261225c"></script>
+<script src="treino.js?v=20261225c"></script>
+<script src="conversa.js?v=20261225c"></script>
+<script src="precos.js?v=20261225c"></script>
+<script src="catalogo.js?v=20261225c"></script>
+<script src="espiao.js?v=20261225c"></script>
 <script>
 'use strict';
 /* ============ base ============ */
@@ -234,7 +234,7 @@ const MODULOS = [
   ['custos', '🧮 Custos', 'Mostra custos e margens da fábrica'],
   ['espiao', '🕵️ Espião', 'Moldes de vídeos e anúncios que performam e roteiros no mesmo padrão (menu Mais)'],
   ['fabrica', '🏭 Fábrica', 'App da produção: pedidos fechados, etapas, costura, metas e equipe (abre o Horizontal Fábrica)'],
-  ['zapdesk', '💬 ZapDesk', 'Atendimento no WhatsApp: conversas, atendentes e a Mayara (a pessoa também precisa de login no ZapDesk)'],
+  ['zapdesk', '💬 ZapDesk', 'Atendimento no WhatsApp: conversas, atendentes e a Mayara (entra com o mesmo login do Radar)'],
   ['loja', '🛍️ Loja virtual', 'Loja da Nuvemshop: link para o cliente e, para o admin, atalhos de produtos, vendas e layout'],
 ];
 const PRESETS = { producao: ['fabrica'], vendedor: ['buscar', 'crm', 'orcamentos', 'treinamento'], licitante: ['buscar', 'crm', 'orcamentos', 'treinamento', 'licitacoes', 'secretaria', 'guia'] };
@@ -332,10 +332,15 @@ function rota() {
       <iframe id="fabFrame" src="../fabrica/?embed=1${location.hash.split('/')[1] ? '#' + location.hash.split('/').slice(1).join('/') : ''}" title="Fábrica" style="width:100%;height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:14px;background:var(--bg,#03072a)"></iframe>`;
     return;
   }
-  if (r === 'zapdesk') {   // o ZapDesk (atendimento no WhatsApp) abre aqui dentro, com o login próprio dele
+  if (r === 'zapdesk') {   // o ZapDesk (atendimento no WhatsApp) abre aqui dentro, já logado com a conta do Radar
     const u = 'https://luizcastrosax.github.io/zapdesk/';
     app.innerHTML = `<div class="pessoa" style="display:flex;justify-content:space-between;align-items:center;margin:-4px 0 6px"><h1 style="margin:0;font-size:20px">💬 ZapDesk</h1><a class="back" href="${u}" target="_blank" rel="noopener" style="font-size:13px">abrir em tela cheia ↗</a></div>
       <iframe id="zapFrame" src="${u}" title="ZapDesk" style="width:100%;height:calc(100dvh - 190px);border:1px solid var(--line);border-radius:14px;background:#eef1f0"></iframe>`;
+    // Login único: entrega a sessão do Radar ao ZapDesk (só para o endereço do ZapDesk), que entra sem pedir outra senha.
+    const zf = document.getElementById('zapFrame');
+    const mandaSessao = async () => { const { data: { session } } = await sb.auth.getSession(); if (session && zf.contentWindow) zf.contentWindow.postMessage({ tipo: 'radar-sessao', access_token: session.access_token }, 'https://luizcastrosax.github.io'); };
+    zf.onload = mandaSessao;
+    if (!window.__zapOuvindo) { window.__zapOuvindo = true; window.addEventListener('message', e => { if (e.origin === 'https://luizcastrosax.github.io' && e.data?.tipo === 'zapdesk-pronto') document.getElementById('zapFrame') && (async () => { const { data: { session } } = await sb.auth.getSession(); const f = document.getElementById('zapFrame'); if (session && f?.contentWindow) f.contentWindow.postMessage({ tipo: 'radar-sessao', access_token: session.access_token }, 'https://luizcastrosax.github.io'); })(); }); }
     return;
   }
   ({loja: telaLoja, buscar: telaBuscar, treinamento: telaTreino, secretaria: telaSecretaria, custos: telaCustos, guia: telaGuia, espiao: telaEspiao, precos: () => window.PRECOS.tela(app), licitacoes: telaLicitacoes, crm: telaCRM, orcamentos: telaOrcamentos, catalogo: () => window.CATALOGO.editor(app), admin: telaAdmin, conta: telaConta}[r] || telaBuscar)();
