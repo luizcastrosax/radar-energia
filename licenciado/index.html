@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a3d1f">
+<title>Seja licenciado iGreen · Luiz Castro</title>
+<meta name="description" content="Conheça como funciona ser licenciado iGreen: energia, telecom e seguros em um só negócio.">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#06140d;--card:#0c2418;--card2:#0f2c1e;--line:#1f4630;--ink:#f1fbf4;--mute:#a7c7b3;--lime:#b6f03c;--g:#2ee57a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--lime)}[hidden]{display:none!important}button,input{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px}
+header{background:radial-gradient(120% 80% at 50% 0%,#14632f 0%,#0a3d1f 45%,var(--bg) 100%);padding:calc(26px + env(safe-area-inset-top)) 0 30px}
+.selo{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--lime);border:1px solid #b6f03c55;border-radius:999px;padding:4px 10px}
+h1{font-size:34px;line-height:1.08;margin:14px 0 10px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--lime)}
+.sub{color:var(--mute);margin:0 0 18px;font-size:17px}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+.kick{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--g);margin:0 0 6px}
+section{padding:30px 0;border-top:1px solid #10301f}
+.lead{color:var(--mute);margin:0 0 16px}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.num b{display:block;font-size:24px;color:var(--lime);line-height:1.1}
+.num span{font-size:13px;color:var(--mute)}
+.grid{display:grid;gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;display:flex;gap:12px}
+.item i{font-style:normal;font-size:24px;line-height:1}
+.item b{display:block}.item p{margin:2px 0 0;color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:700}
+td b{color:var(--lime)}tr:last-child td{border-bottom:0}
+.nota{font-size:12px;color:#86a593;margin:10px 0 0}
+.lic{background:linear-gradient(160deg,#123d24,#0c2418);border:1px solid #2c6b43;border-radius:22px;padding:18px}
+.preco{font-size:34px;font-weight:900;color:var(--lime);line-height:1;margin:6px 0 2px}
+.lic ul{margin:12px 0 0;padding:0;list-style:none}
+.lic li{padding:6px 0 6px 26px;position:relative;font-size:15px}
+.lic li:before{content:"✓";position:absolute;left:2px;color:var(--lime);font-weight:900}
+.passos{counter-reset:p;display:grid;gap:10px}
+.passo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 14px 56px;position:relative}
+.passo:before{counter-increment:p;content:counter(p);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--lime);color:#0b2410;font-weight:900;display:grid;place-items:center}
+.passo b{display:block}.passo p{margin:2px 0 0;color:var(--mute);font-size:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 8px}
+summary{cursor:pointer;padding:14px;font-weight:700;list-style:none}summary::-webkit-details-marker{display:none}
+summary:after{content:"+";float:right;color:var(--lime);font-weight:900}details[open] summary:after{content:"–"}
+details p{margin:0;padding:0 14px 14px;color:var(--mute);font-size:15px}
+.evento{background:var(--card2);border:1px dashed #3d7a52;border-radius:16px;padding:14px}
+.evento b{color:var(--lime)}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:999px;min-height:58px;background:var(--lime);color:#0b2410;font-weight:900;font-size:18px;cursor:pointer;text-decoration:none;box-shadow:0 10px 26px #b6f03c33}
+.cta2{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid var(--line);border-radius:999px;min-height:52px;background:transparent;color:var(--ink);font-weight:800;font-size:16px;cursor:pointer;margin-top:10px;text-decoration:none}
+.cta:focus-visible,.cta2:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px}
+label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 5px}
+input{width:100%;background:#07170f;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#d3e9db;margin:14px 0}.check input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--lime)}
+.msg{font-size:14px;margin:8px 0}.err{color:#ffb4a9}
+.fixo{position:sticky;bottom:0;background:linear-gradient(180deg,#06140d00,#06140d 30%);padding:18px 0 calc(12px + env(safe-area-inset-bottom))}
+footer{padding:26px 0 40px;color:#7fa08c;font-size:12px;text-align:center;border-top:1px solid #10301f}
+.consultor{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:16px}
+.consultor .av{width:44px;height:44px;border-radius:50%;background:var(--lime);color:#0b2410;font-weight:900;display:grid;place-items:center;flex:none}
+.consultor span{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="selo">Oportunidade iGreen</span>
+  <h1>Leve economia para as pessoas. <em>E seja remunerado por isso.</em></h1>
+  <p class="sub">Como licenciado iGreen, você indica desconto na conta de luz, planos de celular e seguros, serviços que as pessoas já pagam todo mês, e recebe comissão recorrente enquanto o cliente continuar ativo.</p>
+  <a class="cta" href="#licenca">Quero conhecer a licença</a>
+  <div class="consultor"><div class="av">LC</div><div><b>Luiz Castro</b><br><span>Licenciado iGreen · Maceió/AL · vou te acompanhar do primeiro passo ao primeiro cliente</span></div></div>
+</div></header>
+
+<main class="wrap">
+<section>
+  <p class="kick">A empresa</p>
+  <h2>Quem é a iGreen</h2>
+  <p class="lead">Fundada em 2021 em Minas Gerais, hoje é um ecossistema de energia, telecom e seguros, com sede própria de mais de 3.000 m² e mais de 500 colaboradores.</p>
+  <div class="nums">
+    <div class="num"><b>+1 milhão</b><span>de clientes</span></div>
+    <div class="num"><b>+37 mil</b><span>licenciados</span></div>
+    <div class="num"><b>+R$ 152 mi</b><span>em bônus já distribuídos</span></div>
+    <div class="num"><b>21 estados</b><span>com desconto na conta de luz</span></div>
+  </div>
+  <p class="nota">Fonte: Apresentação de Negócios iGreen, dezembro de 2026.</p>
+</section>
+
+<section>
+  <p class="kick">O que você oferece</p>
+  <h2>Serviços que todo mundo já paga</h2>
+  <p class="lead">Você não vende produto de prateleira nem precisa de estoque. Conecta as pessoas a serviços do dia a dia, com desconto.</p>
+  <div class="grid">
+    <div class="item"><i>⚡</i><div><b>Conexão Green</b><p>Desconto na conta de luz para casas e pequenas empresas, sem obra, sem placa e sem investimento.</p></div></div>
+    <div class="item"><i>🏭</i><div><b>Conexão Livre</b><p>Empresas de alta tensão no mercado livre de energia, com até 30% de economia.</p></div></div>
+    <div class="item"><i>☀️</i><div><b>Conexão Solar e Placas</b><p>Energia solar no telhado do cliente: alugada pela iGreen ou com projeto completo.</p></div></div>
+    <div class="item"><i>📱</i><div><b>Conexão Telecom</b><p>Planos de celular a partir de R$ 54,90 com portabilidade, internet que acumula e sem fidelidade.</p></div></div>
+    <div class="item"><i>🚗</i><div><b>Conexão Seguros</b><p>Seguro de carro com pagamento mensal e sem fidelidade, operado pela BP Seguradora (Susep 01546).</p></div></div>
+  </div>
+</section>
+
+<section>
+  <p class="kick">Como o licenciado é remunerado</p>
+  <h2>Comissão recorrente, todo mês</h2>
+  <p class="lead">A cada cliente que você conecta, você recebe uma parte do que ele paga, enquanto ele continuar ativo. Valores da tabela oficial para os seus clientes diretos:</p>
+  <table>
+    <tr><th>Conexão</th><th>Você recebe</th></tr>
+    <tr><td>Green (conta de luz)</td><td><b>até 4%</b> da fatura iGreen, todo mês</td></tr>
+    <tr><td>Telecom</td><td><b>R$ 7,00</b> por plano, todo mês</td></tr>
+    <tr><td>Seguros</td><td><b>5%</b> do seguro, todo mês</td></tr>
+    <tr><td>Livre e Solar</td><td><b>até 2%</b> da fatura iGreen, todo mês</td></tr>
+    <tr><td>Placas solares</td><td><b>10%</b> do valor do projeto</td></tr>
+    <tr><td>Novo licenciado que você indica</td><td><b>R$ 300,00</b> por licença</td></tr>
+  </table>
+  <p class="nota">Percentuais da Apresentação de Negócios de dezembro de 2026 (Geração Própria). Há ganhos adicionais por equipe e graduação. Regras completas no Manual de Negócios: academy.igreenenergy.com.br. O resultado depende do seu trabalho: não existe ganho garantido.</p>
+</section>
+
+<section id="licenca">
+  <p class="kick">Para começar</p>
+  <h2>A licença Connect</h2>
+  <p class="lead">Uma licença dá acesso a todas as conexões: Green, Livre, Placas, Solar, Seguros, Telecom e Club.</p>
+  <div class="lic">
+    <div style="color:var(--mute);font-size:14px">12x de</div>
+    <div class="preco">R$ 197,41</div>
+    <div style="color:var(--mute);font-size:14px">ou R$ 1.997,00 à vista · válida por 1 ano · renovação de R$ 1.997 por ano</div>
+    <ul>
+      <li>Aplicativo iGreen Connect com acesso a todas as conexões</li>
+      <li>Escritório Virtual: painel de clientes, equipe e treinamentos</li>
+      <li>Suporte ao licenciado</li>
+      <li>Benefícios do iGreen Club</li>
+      <li>iGreen Pay (plano Basic)</li>
+      <li>eSim Telecom ilimitado</li>
+      <li>Voucher de R$ 100 para a iGreen Store ou chips Telecom</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <p class="kick">Seus primeiros 30 dias</p>
+  <h2>Como começar, passo a passo</h2>
+  <div class="passos">
+    <div class="passo"><b>Ative a licença Connect</b><p>Pelo link oficial desta página, já vinculado à minha equipe.</p></div>
+    <div class="passo"><b>Faça os treinamentos oficiais</b><p>Online e ao vivo: segunda às 20h (Apresentação de Negócios e START), quarta e sexta com cada conexão.</p></div>
+    <div class="passo"><b>Comece pela sua própria conta</b><p>Coloque o desconto na sua casa e conheça o processo como cliente. Depois, família e amigos próximos.</p></div>
+    <div class="passo"><b>Qualifique-se como PRO</b><p>Com 5 clientes Green, ou 5 portabilidades, ou 2 seguros, você recebe 100% da recorrência e libera os ganhos de equipe.</p></div>
+    <div class="passo"><b>Eu acompanho você</b><p>Suporte no WhatsApp, materiais prontos e ferramentas de prospecção para encontrar clientes.</p></div>
+  </div>
+</section>
+
+<section>
+  <p class="kick">Ao vivo em Maceió</p>
+  <h2>Conheça pessoalmente</h2>
+  <div class="evento"><b>📅 iGreen Summit Maceió · 10 de janeiro</b><br>Check-in a partir das 14h. Apresentação completa, tire suas dúvidas e conheça quem já está no negócio.<br><a href="../divulgacao/?c=summit" id="summit">Confirmar minha presença →</a></div>
+</section>
+
+<section>
+  <p class="kick">Dúvidas comuns</p>
+  <h2>Perguntas frequentes</h2>
+  <details><summary>Preciso ter experiência em vendas?</summary><p>Não. Há treinamentos oficiais toda semana e o acompanhamento da equipe. O começo costuma ser com pessoas que você já conhece.</p></details>
+  <details><summary>Preciso comprar estoque ou equipamento?</summary><p>Não. A licença é o único investimento para começar. Os serviços são prestados pela iGreen: você conecta o cliente e acompanha pelo aplicativo.</p></details>
+  <details><summary>De onde vem a minha remuneração?</summary><p>Principalmente dos serviços que os seus clientes usam e pagam todo mês: conta de luz, plano de celular e seguro. Também existe um bônus quando você indica novos licenciados e ganhos sobre a sua equipe, conforme as regras do Manual de Negócios.</p></details>
+  <details><summary>Quanto vou ganhar?</summary><p>Depende do número de clientes que você conectar e mantiver ativos. A tabela acima mostra quanto você recebe por cliente. A iGreen não garante renda, e eu também não.</p></details>
+  <details><summary>Posso fazer em paralelo com o meu trabalho?</summary><p>Sim. Muitos licenciados começam em meio período, nos horários livres, e acompanham tudo pelo celular.</p></details>
+  <details><summary>A licença precisa ser renovada?</summary><p>Sim. Ela vale por 1 ano, e a renovação custa R$ 1.997 por ano, conforme as condições atuais da iGreen.</p></details>
+</section>
+
+<section id="falar">
+  <p class="kick">Próximo passo</p>
+  <h2>Prefere conversar antes?</h2>
+  <p class="lead">Deixe seu nome e WhatsApp que eu te chamo para tirar suas dúvidas, sem compromisso.</p>
+  <form class="card" id="f">
+    <label for="nm">Nome</label><input id="nm" required autocomplete="name">
+    <label for="zp">WhatsApp</label><input id="zp" inputmode="tel" required placeholder="(82) 99999-9999" autocomplete="tel">
+    <label for="cd">Cidade</label><input id="cd" autocomplete="address-level2">
+    <label class="check"><input type="checkbox" id="ok" required><span>Autorizo o uso dos meus dados para receber informações sobre a licença iGreen e contato por WhatsApp, telefone ou e-mail. Sei que posso pedir a exclusão a qualquer momento (LGPD, Lei 13.709/2018).</span></label>
+    <div class="msg" id="msg"></div>
+    <button class="cta2" style="margin-top:0">💬 Quero conversar</button>
+  </form>
+</section>
+</main>
+
+<div class="fixo" id="fixo" hidden><div class="wrap"><a class="cta" id="ativar" href="#licenca">Ativar minha licença Connect</a></div></div>
+
+<footer><div class="wrap">Luiz Castro · Licenciado iGreen · Apresentação baseada no material oficial de dezembro de 2026. Valores e regras podem mudar; confira sempre em academy.igreenenergy.com.br.<br><a href="../?sair">Pedir exclusão dos meus dados</a></div></footer>
+
+<script src="../supabase.js"></script>
+<script src="../config.js"></script>
+<script>
+'use strict';
+const C = window.RADAR_CONFIG, sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
+const $ = s => document.querySelector(s);
+const P = new URLSearchParams(location.search);
+const REF = /^[0-9a-f-]{36}$/i.test(P.get('ref') || '') ? P.get('ref') : null;
+const UTM = { utm_source: P.get('utm_source'), utm_medium: P.get('utm_medium'), utm_campaign: P.get('utm_campaign'), utm_content: P.get('utm_content'), utm_term: P.get('utm_term'), clique_id: P.get('gclid') || P.get('fbclid') || null };
+const CONSENT = $('#ok').nextElementSibling.textContent;
+let ZAP = '5582996212238';
+const so = t => String(t || '').replace(/\D/g, '');
+
+(async () => {
+  try {
+    const [m, c] = await Promise.all([sb.from('marketing_config').select('link_igreen_licenciado').eq('id', 1).maybeSingle(), sb.from('campanhas').select('whatsapp').eq('id', 'summit').maybeSingle()]);
+    const link = m.data?.link_igreen_licenciado || '';
+    if (/^https:\/\/[a-z0-9.-]*igreenenergy\.com\.br\//i.test(link)) { $('#ativar').href = link; $('#ativar').target = '_blank'; $('#ativar').rel = 'noopener'; }
+    if (c.data?.whatsapp) ZAP = so(c.data.whatsapp);
+  } catch {}
+  const qs = location.search; if (qs) $('#summit').href = '../divulgacao/' + (qs.includes('c=') ? qs : qs.replace('?', '?c=summit&'));
+})();
+
+try { new IntersectionObserver(([e]) => { $('#fixo').hidden = e.isIntersecting; }).observe(document.querySelector('header')); } catch { $('#fixo').hidden = false; }
+
+$('#f').onsubmit = async e => {
+  e.preventDefault(); const b = e.submitter || $('#f button'); const msg = $('#msg'); msg.textContent = ''; msg.className = 'msg';
+  const zap = so($('#zp').value);
+  if (zap.length < 10) { msg.textContent = 'Confira o WhatsApp com DDD.'; msg.className = 'msg err'; return; }
+  b.disabled = true; b.textContent = 'Enviando…';
+  try {
+    const r = await sb.from('captacoes').insert({ ref: REF, tipo: 'PF', nome: $('#nm').value.trim(), whatsapp: zap, cidade: $('#cd').value.trim() || null, uf: null, consentimento: true, consentimento_texto: CONSENT, campanha: 'licenciado', produto: 'licenciado', detalhe: { interesse: 'licença Connect' }, ...UTM });
+    if (r.error) throw r.error;
+    const t = 'Olá, Luiz! Vi a apresentação da licença iGreen e quero tirar umas dúvidas. Meu nome é ' + $('#nm').value.trim().split(' ')[0] + '.';
+    $('#f').outerHTML = `<div class="card" style="text-align:center"><h2 style="margin:4px 0">Recebido! ✅</h2><p class="lead">Vou te chamar no WhatsApp. Se preferir, fale agora:</p><a class="cta" href="https://wa.me/${ZAP}?text=${encodeURIComponent(t)}">💬 Falar agora no WhatsApp</a></div>`;
+  } catch (er) { msg.textContent = 'Não foi possível enviar: ' + (er.message || er); msg.className = 'msg err'; b.disabled = false; b.textContent = '💬 Quero conversar'; }
+};
+</script>
+</body>
+</html>

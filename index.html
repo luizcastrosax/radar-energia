@@ -441,12 +441,16 @@ function editarLead(l) {
 }
 
 /* ============ CAPTAR (consentimento) ============ */
+async function linkLicenciado() {
+  try { const r = await sb.from('marketing_config').select('link_igreen_licenciado').eq('id', 1).maybeSingle(); const u = r.data?.link_igreen_licenciado || ''; return /^https:\/\/[a-z0-9.-]*igreenenergy\.com\.br\//i.test(u) ? u : ''; } catch { return ''; }
+}
 async function linkIgreen() {
   try { const r = await sb.from('marketing_config').select('link_igreen_fatura').eq('id', 1).maybeSingle(); const u = r.data?.link_igreen_fatura || ''; return /^https:\/\/[a-z0-9.-]*igreenenergy\.com\.br\//i.test(u) ? u : ''; } catch { return ''; }
 }
 async function telaCaptar() {
   const link = location.origin + location.pathname + '?ref=' + ME.id;
-  const ig = await linkIgreen();
+  const [ig, lic] = await Promise.all([linkIgreen(), linkLicenciado()]);
+  const linkApres = location.origin + location.pathname.replace(/[^/]*$/, '') + 'licenciado/?ref=' + ME.id;
   app.innerHTML = `<h1>Captar com a fatura</h1>
   ${ig ? `<p class="lead"><b>Link direto da iGreen:</b> o cliente envia a conta de luz no cadastro oficial e já fica vinculado a você. É o caminho mais curto para fechar.</p>
   <div class="link">${esc(ig)}</div>
@@ -454,9 +458,19 @@ async function telaCaptar() {
   <p class="lead" style="margin-top:18px">Link do Radar: o cliente deixa nome e WhatsApp aqui (fica registrado no Radar) e depois é levado ao cadastro da iGreen.</p>` : `<p class="lead">Seu link pessoal: o cliente (empresa ou pessoa física) envia a conta de luz e autoriza o contato. Aqui o consumo é <b>real</b> e dentro da LGPD.</p>`}
   <div class="link" id="lk">${esc(link)}</div>
   <div class="acts"><button class="sm" id="cp">Copiar link</button><button class="sm alt" id="sh">Compartilhar</button></div>
+  <h2>Licenciados</h2>
+  <p class="lead"><b>Apresentação da licença:</b> página que explica a iGreen, os ganhos oficiais e a licença Connect, e termina no botão de ativação. Mande para clientes, inscritos do Summit e contatos.</p>
+  <div class="link">${esc(linkApres)}</div>
+  <div class="acts"><button class="sm" id="cpa">Copiar</button><button class="sm alt" id="sha">Compartilhar</button><button class="sm alt" id="msga">Mensagem</button></div>
+  ${lic ? `<p class="lead" style="margin-top:12px">Link direto de ativação (para quem já decidiu):</p><div class="link">${esc(lic)}</div><div class="acts"><button class="sm alt" id="cpl">Copiar link de ativação</button></div>` : ''}
   <h2>Recebidas</h2><div id="lista"><div class="spin">CARREGANDO…</div></div>`;
   $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
   $('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Economia na conta de luz', text: 'Envie sua conta de luz para eu calcular sua economia:', url: link }).catch(() => {}) : $('#cp').click();
+  const copia = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); } catch { prompt('Copie:', t); } };
+  $('#cpa').onclick = () => copia(linkApres, 'Apresentação copiada');
+  $('#sha').onclick = () => navigator.share ? navigator.share({ title: 'Seja licenciado iGreen', text: 'Dá uma olhada em como funciona ser licenciado iGreen:', url: linkApres }).catch(() => {}) : $('#cpa').click();
+  $('#msga').onclick = () => copia(`Oi! Tudo bem? Você já economiza na conta de luz com a iGreen. Sabia que dá pra ser remunerado indicando esse mesmo desconto (e também plano de celular e seguro) para outras pessoas? Separei uma apresentação curta de como funciona: ${linkApres}`, 'Mensagem copiada: cole no WhatsApp');
+  if (lic) $('#cpl').onclick = () => copia(lic, 'Link de ativação copiado');
   if (ig) {
     $('#cpi').onclick = async () => { try { await navigator.clipboard.writeText(ig); toast('Link iGreen copiado'); } catch { prompt('Copie o link:', ig); } };
     $('#shi').onclick = () => navigator.share ? navigator.share({ title: 'Desconto na conta de luz', text: 'Envie sua conta de luz por aqui e receba seu desconto na energia:', url: ig }).catch(() => {}) : $('#cpi').click();
@@ -480,7 +494,7 @@ async function telaCaptar() {
     if (b.dataset.a === 'crm') {
       b.disabled = true;
       try {
-        ck(await sb.from('leads').insert({ owner: ME.id, cnpj: c.cnpj ? c.cnpj.replace(/[^0-9A-Z]/gi, '').toUpperCase() : null, captacao_id: c.id, nome: c.nome, telefone: c.whatsapp, email: c.email, municipio: c.cidade, uf: c.uf, valor_fatura: c.valor_fatura, status: 'novo', origem: c.utm_source === 'google' ? 'google' : (c.utm_source === 'meta' ? 'anuncio' : 'link'), campanha: c.campanha || null, tipo: c.produto === 'summit' ? 'licenciado' : 'cliente', notas: [c.distribuidora && 'Distribuidora: ' + c.distribuidora, c.detalhe && Object.keys(c.detalhe).length && detalheTexto(c.detalhe)].filter(Boolean).join(' · ') || null }));
+        ck(await sb.from('leads').insert({ owner: ME.id, cnpj: c.cnpj ? c.cnpj.replace(/[^0-9A-Z]/gi, '').toUpperCase() : null, captacao_id: c.id, nome: c.nome, telefone: c.whatsapp, email: c.email, municipio: c.cidade, uf: c.uf, valor_fatura: c.valor_fatura, status: 'novo', origem: c.utm_source === 'google' ? 'google' : (c.utm_source === 'meta' ? 'anuncio' : 'link'), campanha: c.campanha || null, tipo: (c.produto === 'summit' || c.produto === 'licenciado') ? 'licenciado' : 'cliente', notas: [c.distribuidora && 'Distribuidora: ' + c.distribuidora, c.detalhe && Object.keys(c.detalhe).length && detalheTexto(c.detalhe)].filter(Boolean).join(' · ') || null }));
         await sb.from('captacoes').update({ status: 'em_atendimento' }).eq('id', c.id); toast('Levado ao CRM'); telaCaptar();
       } catch (e) { toast(e.message); b.disabled = false; }
     }
@@ -672,7 +686,7 @@ function renderCondos() {
 }
 
 /* ============ DIVULGAÇÃO (Google Ads e Meta Ads) ============ */
-const PRODUTOS = { summit: 'iGreen Summit', telecom: 'Telecom · portabilidade', energia: 'Energia · desconto' };
+const PRODUTOS = { summit: 'iGreen Summit', telecom: 'Telecom · portabilidade', energia: 'Energia · desconto', licenciado: 'Licença Connect' };
 const ST_ADS = [['nao_criada', 'Não criada'], ['rascunho', 'Rascunho (pausada)'], ['ativa', 'Rodando'], ['pausada', 'Pausada'], ['encerrada', 'Encerrada']];
 function nomeCampanha(c) { const id = String(c || '').split('-')[0]; return (PRODUTOS[id] || c) + (String(c).includes('-') ? ' · ' + String(c).slice(id.length + 1) : ''); }
 function detalheTexto(d) {
@@ -681,6 +695,7 @@ function detalheTexto(d) {
   if (d.linhas) p.push(d.linhas + (d.linhas > 1 ? ' linhas' : ' linha'));
   if (d.valor_atual) p.push('Paga ' + brl(d.valor_atual) + '/mês');
   if (d.acompanhantes != null) p.push(d.acompanhantes ? 'Leva +' + d.acompanhantes : 'Vai sozinho');
+  if (d.interesse) p.push('Interesse: ' + d.interesse);
   if (d.ja_licenciado != null) p.push(d.ja_licenciado ? 'Já é licenciado' : 'Ainda não é licenciado');
   return p.join(' · ');
 }
