@@ -64,6 +64,27 @@ def main():
         pub.goto("http://127.0.0.1:8765/divulgacao/?c=energia"); pub.wait_for_selector("#vl")
         pub.fill("#nm", "Ana"); pub.fill("#zp", "81999990000"); pub.fill("#cd", "Recife"); pub.select_option("#uf", "PE"); pub.fill("#vl", "480,50"); pub.check("#ok"); pub.click("button.cta"); pub.wait_for_selector("text=Recebido")
         c = M.CAPS[-1]; assert c["valor_fatura"] == 480.5 and c["produto"] == "energia", c
+        # 3b. Energia com o link direto da iGreen configurado
+        CFG["link_igreen_fatura"] = "https://green.igreenenergy.com.br/autoconexao/?id=95334&desc=min"
+        pub.goto("http://127.0.0.1:8765/divulgacao/?c=energia&utm_source=google"); pub.wait_for_selector("#vl")
+        assert pub.locator("#fa").count() == 0, "não deveria pedir upload com o link iGreen"
+        pub.fill("#nm", "Bia"); pub.fill("#zp", "82988887777"); pub.fill("#cd", "Maceió"); pub.fill("#vl", "300"); pub.check("#ok"); pub.click("button.cta"); pub.wait_for_selector("text=Falta só a sua conta")
+        assert pub.get_attribute("#ig", "href") == CFG["link_igreen_fatura"]; assert M.CAPS[-1]["nome"] == "Bia"
+        pub.screenshot(path=f"{M.SHOTS}/d3b_igreen.png")
+        # Captar do app mostra o link iGreen
+        pcap = ctx.new_page(); pcap.on("pageerror", lambda e: erros.append("cap: " + str(e)))
+        pcap.goto("http://127.0.0.1:8765/index.html"); pcap.wait_for_selector("#f")
+        pcap.evaluate("s => localStorage.setItem('sb-ekhfnkwmphktbjqxlfub-auth-token', s)", M.sessao())
+        pcap.goto("http://127.0.0.1:8765/index.html?x=2#captar"); pcap.wait_for_selector("#cpi")
+        assert "autoconexao/?id=95334" in pcap.inner_text("body")
+        pcap.screenshot(path=f"{M.SHOTS}/d3c_captar.png"); pcap.evaluate("localStorage.clear()"); pcap.close()
+        # Página pública ?ref sem upload e com botão iGreen
+        pr = ctx.new_page(); pr.on("pageerror", lambda e: erros.append("ref: " + str(e)))
+        pr.goto("http://127.0.0.1:8765/index.html?ref=" + M.ME_ID if hasattr(M, "ME_ID") else "http://127.0.0.1:8765/index.html?ref=00000000-0000-0000-0000-000000000000"); pr.wait_for_selector("#vl")
+        assert pr.locator("#fa").count() == 0
+        pr.fill("#nm", "Loja Y"); pr.fill("#zp", "82977776666"); pr.fill("#vl", "900"); pr.check("#ok"); pr.click("#f button[type=submit], #f > button"); pr.wait_for_selector("text=Falta só a sua conta")
+        pr.close()
+        CFG.pop("link_igreen_fatura")
         # 4. Módulo no app
         pg = ctx.new_page(); pg.on("pageerror", lambda e: erros.append("app: " + str(e)))
         pg.goto("http://127.0.0.1:8765/index.html"); pg.wait_for_selector("#f")

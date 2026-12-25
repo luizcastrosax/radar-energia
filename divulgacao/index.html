@@ -70,9 +70,11 @@ function converteu(cfg, camp) {
   try { if (window.gtag && cfg?.google_tag_id && cfg?.google_conversao_label) gtag('event', 'conversion', { send_to: cfg.google_tag_id + '/' + cfg.google_conversao_label }); } catch {}
 }
 
+let LINK_IGREEN = '';
 async function iniciar() {
   const [r, m] = await Promise.all([sb.from('campanhas').select('*').eq('id', ID).maybeSingle(), sb.from('marketing_config').select('*').eq('id', 1).maybeSingle()]);
   const c = r.data, cfg = m.data;
+  LINK_IGREEN = /^https:\/\/[a-z0-9.-]*igreenenergy\.com\.br\//i.test(cfg?.link_igreen_fatura || '') ? cfg.link_igreen_fatura : '';
   if (!c || !c.ativa) { app.innerHTML = '<h1>Campanha encerrada</h1><p class="sub">Esta página não está mais ativa.</p>'; return; }
   rastreio(cfg);
   document.title = c.nome;
@@ -89,7 +91,7 @@ async function iniciar() {
     <label for="cd">Cidade</label><input id="cd" required autocomplete="address-level2" value="${c.produto === 'summit' ? 'Maceió' : ''}">
     <label for="uf">Estado</label><select id="uf">${['AL','AC','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].map(u => `<option>${u}</option>`).join('')}</select>
     ${c.produto === 'energia' ? `<label for="vl">Valor médio da conta de luz (R$/mês)</label><input id="vl" inputmode="decimal" placeholder="ex.: 350">
-      <label for="fa">Foto ou PDF da conta (opcional)</label><input id="fa" type="file" accept="image/*,application/pdf">` : ''}
+      ${LINK_IGREEN ? '<p class="sub" style="font-size:13px;margin:10px 0 0">No próximo passo você envia a sua conta de luz direto no cadastro oficial da iGreen.</p>' : `<label for="fa">Foto ou PDF da conta (opcional)</label><input id="fa" type="file" accept="image/*,application/pdf">`}` : ''}
     ${c.produto === 'telecom' ? `<label for="op">Operadora atual</label><select id="op"><option value="">Escolha</option><option>Claro</option><option>TIM</option><option>Vivo</option><option>Oi</option><option>Outra</option></select>
       <label for="ln">Quantas linhas?</label><input id="ln" inputmode="numeric" value="1">
       <label for="vt">Quanto paga hoje (R$/mês)</label><input id="vt" inputmode="decimal" placeholder="opcional">` : ''}
@@ -112,7 +114,7 @@ async function iniciar() {
       let path = null, valor = null, detalhe = {};
       if (c.produto === 'energia') {
         valor = num($('#vl').value);
-        const arq = $('#fa').files[0];
+        const arq = $('#fa') && $('#fa').files[0];
         if (arq) {
           if (arq.size > 5 * 1024 * 1024) throw new Error('O arquivo passa de 5 MB. Tire uma foto com menos resolução.');
           const ext = (arq.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -132,8 +134,10 @@ async function iniciar() {
       converteu(cfg, c);
       const texto = (c.mensagem_whatsapp || 'Olá!') + ' Meu nome é ' + $('#nm').value.trim().split(' ')[0] + '.';
       app.innerHTML = `<img class="arte" src="${esc(arte)}" alt="" style="max-height:220px;object-fit:cover">
-        <div class="ok"><h2>Recebido! ✅</h2><p class="sub">${c.produto === 'summit' ? 'Sua inscrição no iGreen Summit foi registrada. Vamos te chamar no WhatsApp com os detalhes do local.' : 'Um consultor iGreen vai te chamar no WhatsApp.'}</p>
-        ${c.whatsapp ? `<a class="zap" href="https://wa.me/${so(c.whatsapp)}?text=${encodeURIComponent(texto)}">💬 Falar agora no WhatsApp</a>` : ''}</div>`;
+        ${c.produto === 'energia' && LINK_IGREEN ? `<div class="ok"><h2>Falta só a sua conta de luz ⚡</h2><p class="sub">Envie a foto da conta no cadastro oficial da iGreen para receber o seu desconto. Leva 2 minutos.</p>
+        <a class="zap" style="background:var(--lime)" href="${esc(LINK_IGREEN)}" id="ig">🧾 Enviar minha conta na iGreen</a>
+        ${c.whatsapp ? `<a class="zap" href="https://wa.me/${so(c.whatsapp)}?text=${encodeURIComponent(texto)}">💬 Prefiro falar no WhatsApp</a>` : ''}</div>` : `<div class="ok"><h2>Recebido! ✅</h2><p class="sub">${c.produto === 'summit' ? 'Sua inscrição no iGreen Summit foi registrada. Vamos te chamar no WhatsApp com os detalhes do local.' : 'Um consultor iGreen vai te chamar no WhatsApp.'}</p>
+        ${c.whatsapp ? `<a class="zap" href="https://wa.me/${so(c.whatsapp)}?text=${encodeURIComponent(texto)}">💬 Falar agora no WhatsApp</a>` : ''}</div>`}`;
     } catch (er) { msg.textContent = 'Não foi possível enviar: ' + (er.message || er); msg.className = 'msg err'; b.disabled = false; b.textContent = c.cta || 'Enviar'; }
   };
 }

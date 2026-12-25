@@ -441,14 +441,26 @@ function editarLead(l) {
 }
 
 /* ============ CAPTAR (consentimento) ============ */
+async function linkIgreen() {
+  try { const r = await sb.from('marketing_config').select('link_igreen_fatura').eq('id', 1).maybeSingle(); const u = r.data?.link_igreen_fatura || ''; return /^https:\/\/[a-z0-9.-]*igreenenergy\.com\.br\//i.test(u) ? u : ''; } catch { return ''; }
+}
 async function telaCaptar() {
   const link = location.origin + location.pathname + '?ref=' + ME.id;
-  app.innerHTML = `<h1>Captar com a fatura</h1><p class="lead">Seu link pessoal: o cliente (empresa ou pessoa física) envia a conta de luz e autoriza o contato. Aqui o consumo é <b>real</b> e dentro da LGPD.</p>
+  const ig = await linkIgreen();
+  app.innerHTML = `<h1>Captar com a fatura</h1>
+  ${ig ? `<p class="lead"><b>Link direto da iGreen:</b> o cliente envia a conta de luz no cadastro oficial e já fica vinculado a você. É o caminho mais curto para fechar.</p>
+  <div class="link">${esc(ig)}</div>
+  <div class="acts"><button class="sm" id="cpi">Copiar link iGreen</button><button class="sm alt" id="shi">Compartilhar</button></div>
+  <p class="lead" style="margin-top:18px">Link do Radar: o cliente deixa nome e WhatsApp aqui (fica registrado no Radar) e depois é levado ao cadastro da iGreen.</p>` : `<p class="lead">Seu link pessoal: o cliente (empresa ou pessoa física) envia a conta de luz e autoriza o contato. Aqui o consumo é <b>real</b> e dentro da LGPD.</p>`}
   <div class="link" id="lk">${esc(link)}</div>
   <div class="acts"><button class="sm" id="cp">Copiar link</button><button class="sm alt" id="sh">Compartilhar</button></div>
   <h2>Recebidas</h2><div id="lista"><div class="spin">CARREGANDO…</div></div>`;
   $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado'); } catch { prompt('Copie o link:', link); } };
   $('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Economia na conta de luz', text: 'Envie sua conta de luz para eu calcular sua economia:', url: link }).catch(() => {}) : $('#cp').click();
+  if (ig) {
+    $('#cpi').onclick = async () => { try { await navigator.clipboard.writeText(ig); toast('Link iGreen copiado'); } catch { prompt('Copie o link:', ig); } };
+    $('#shi').onclick = () => navigator.share ? navigator.share({ title: 'Desconto na conta de luz', text: 'Envie sua conta de luz por aqui e receba seu desconto na energia:', url: ig }).catch(() => {}) : $('#cpi').click();
+  }
   let q = sb.from('captacoes').select('*').order('created_at', { ascending: false }).limit(300);
   if (ME.papel !== 'admin') q = q.eq('ref', ME.id);
   const r = await q; const caps = r.data || [];
@@ -495,6 +507,7 @@ async function telaCaptacaoPublica(ref) {
   let quem = '';
   if (ref && /^[0-9a-f-]{36}$/i.test(ref)) { const r = await sb.rpc('nome_licenciado', { p_id: ref }); quem = r.data || ''; if (!quem) ref = null; } else ref = null;
   $('#who').innerHTML = quem ? `Consultor<b>${esc(quem)}</b>` : '';
+  const IG = await linkIgreen();
   app.innerHTML = `<h1>Economize na conta de luz</h1><p class="lead">Envie sua última conta de energia e receba a simulação de economia${quem ? ' com ' + esc(quem) : ''}.</p>
   ${simuladorHTML()}
   <form id="f">
@@ -506,7 +519,7 @@ async function telaCaptacaoPublica(ref) {
     <div class="row"><div><label>Cidade</label><input id="cd"></div><div style="flex:.45"><label>UF</label><select id="uf"><option>AL</option><option>PE</option><option value="">Outra</option></select></div></div>
     <label>Distribuidora</label><select id="ds"><option value="">Não sei</option><option>Equatorial Alagoas</option><option>Neoenergia Pernambuco</option><option>Outra</option></select>
     <label>Valor médio da conta (R$/mês)</label><input id="vl" inputmode="decimal" required>
-    <label>Foto ou PDF da conta de luz</label><input id="fa" type="file" accept="image/*,application/pdf">
+    ${IG ? '<p class="lead" style="font-size:13px;margin:10px 0 0">No próximo passo você envia a conta de luz direto no cadastro oficial da iGreen.</p>' : '<label>Foto ou PDF da conta de luz</label><input id="fa" type="file" accept="image/*,application/pdf">'}
     <label class="check"><input type="checkbox" id="ok" required><span>${CONSENT}</span></label>
     <div class="msg" id="msg"></div>
     <button style="width:100%">Enviar para simulação</button>
@@ -518,7 +531,7 @@ async function telaCaptacaoPublica(ref) {
   $('#f').onsubmit = async e => {
     e.preventDefault(); const b = e.submitter; b.disabled = true; msg('Enviando…');
     try {
-      let path = null; const arq = $('#fa').files[0];
+      let path = null; const arq = $('#fa') && $('#fa').files[0];
       if (arq) {
         if (arq.size > 5 * 1024 * 1024) throw new Error('O arquivo passa de 5 MB. Tire uma foto com menos resolução.');
         const ext = (arq.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -527,7 +540,8 @@ async function telaCaptacaoPublica(ref) {
       }
       const v = $('#vl').value.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
       ck(await sb.from('captacoes').insert({ ref, tipo, nome: $('#nm').value.trim(), whatsapp: $('#zp').value.replace(/\D/g, ''), email: $('#em').value.trim() || null, cnpj: tipo === 'PJ' ? ($('#cn').value.trim() || null) : null, cidade: $('#cd').value.trim() || null, uf: $('#uf').value || null, distribuidora: $('#ds').value || null, valor_fatura: v ? Number(v) : null, fatura_path: path, consentimento: $('#ok').checked, consentimento_texto: CONSENT }));
-      app.innerHTML = `<h1>Recebido! ✅</h1><p class="lead">${quem ? esc(quem) + ' vai' : 'Nossa equipe vai'} analisar sua conta e chamar você no WhatsApp com a simulação.</p>`;
+      app.innerHTML = IG ? `<h1>Falta só a sua conta de luz ⚡</h1><p class="lead">Envie a foto da conta no cadastro oficial da iGreen para receber o seu desconto. Leva 2 minutos.</p><a class="btn" href="${esc(IG)}" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:var(--neon);color:#062010;font-weight:900;text-decoration:none">🧾 Enviar minha conta na iGreen</a>`
+        : `<h1>Recebido! ✅</h1><p class="lead">${quem ? esc(quem) + ' vai' : 'Nossa equipe vai'} analisar sua conta e chamar você no WhatsApp com a simulação.</p>`;
     } catch (er) { msg(er.message, 'err'); b.disabled = false; }
   };
 }
