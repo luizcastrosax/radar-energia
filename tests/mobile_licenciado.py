@@ -16,7 +16,8 @@ def main():
         ctx.route(re.compile(r"https://ekhfnkwmphktbjqxlfub\.supabase\.co/.*"), rota)
         p = ctx.new_page(); p.on("pageerror", lambda e: erros.append(str(e)))
         p.goto("http://127.0.0.1:8765/licenciado/?utm_source=meta"); p.wait_for_timeout(800)
-        assert p.get_attribute("#ativar", "href") == CFG["link_igreen_licenciado"], p.get_attribute("#ativar", "href")
+        assert p.get_attribute("#ativar2", "href") == CFG["link_igreen_licenciado"], p.get_attribute("#ativar2", "href")
+        assert p.evaluate("[...document.querySelectorAll('main > section')].pop().id") == "licenca"
         assert p.locator("#deps .video").count() == 2 and "AAAAAAAAAAA" in (p.get_attribute("#vprin", "style") or "")
         p.click("#vprin"); p.wait_for_timeout(200); assert "embed/AAAAAAAAAAA" in p.inner_html("#vprin")
         p.screenshot(path=f"{M.SHOTS}/l1_topo.png"); p.screenshot(path=f"{M.SHOTS}/l2_full.png", full_page=True)

@@ -484,7 +484,9 @@ async function telaCaptar() {
       const ok = u => !u || /(youtu\.be\/|youtube\.com\/)/i.test(u);
       const vals = ['#vp', '#vd1', '#vd2', '#vd3'].map(q => $(q).value.trim());
       if (!vals.every(ok)) { toast('Use links do YouTube'); return; }
-      const r = await sb.from('marketing_config').update({ videos_licenciado: { principal: vals[0] || null, depoimentos: vals.slice(1).filter(Boolean).map(url => ({ url })) }, updated_at: new Date().toISOString() }).eq('id', 1);
+      const atual = (await sb.from('marketing_config').select('videos_licenciado').eq('id', 1).maybeSingle()).data?.videos_licenciado || {};
+      const tit = {}; (atual.depoimentos || []).forEach(d => { if (d.url) tit[d.url] = d.titulo; });
+      const r = await sb.from('marketing_config').update({ videos_licenciado: { principal: vals[0] || null, principal_titulo: vals[0] && vals[0] === atual.principal ? atual.principal_titulo || null : null, depoimentos: vals.slice(1).filter(Boolean).map(url => tit[url] ? { url, titulo: tit[url] } : { url }) }, updated_at: new Date().toISOString() }).eq('id', 1);
       toast(r.error ? r.error.message : 'Vídeos salvos');
     };
   }
