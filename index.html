@@ -459,7 +459,7 @@ async function telaCaptar() {
   <div class="link" id="lk">${esc(link)}</div>
   <div class="acts"><button class="sm" id="cp">Copiar link</button><button class="sm alt" id="sh">Compartilhar</button></div>
   <h2>Licenciados</h2>
-  <p class="lead"><b>Apresentação da licença:</b> página que explica a iGreen, os ganhos oficiais e a licença Connect, e termina no botão de ativação. Mande para clientes, inscritos do Summit e contatos.</p>
+  <p class="lead"><b>Apresentação para consultores:</b> página que explica a iGreen, os serviços, a comissão oficial e o credenciamento (licença Connect), e termina no botão de ativação. Mande para clientes, inscritos do Summit e contatos.</p>
   <div class="link">${esc(linkApres)}</div>
   <div class="acts"><button class="sm" id="cpa">Copiar</button><button class="sm alt" id="sha">Compartilhar</button><button class="sm alt" id="msga">Mensagem</button></div>
   ${lic ? `<p class="lead" style="margin-top:12px">Link direto de ativação (para quem já decidiu):</p><div class="link">${esc(lic)}</div><div class="acts"><button class="sm alt" id="cpl">Copiar link de ativação</button></div>` : ''}
@@ -468,8 +468,8 @@ async function telaCaptar() {
   $('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Economia na conta de luz', text: 'Envie sua conta de luz para eu calcular sua economia:', url: link }).catch(() => {}) : $('#cp').click();
   const copia = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); } catch { prompt('Copie:', t); } };
   $('#cpa').onclick = () => copia(linkApres, 'Apresentação copiada');
-  $('#sha').onclick = () => navigator.share ? navigator.share({ title: 'Seja licenciado iGreen', text: 'Dá uma olhada em como funciona ser licenciado iGreen:', url: linkApres }).catch(() => {}) : $('#cpa').click();
-  $('#msga').onclick = () => copia(`Oi! Tudo bem? Você já economiza na conta de luz com a iGreen. Sabia que dá pra ser remunerado indicando esse mesmo desconto (e também plano de celular e seguro) para outras pessoas? Separei uma apresentação curta de como funciona: ${linkApres}`, 'Mensagem copiada: cole no WhatsApp');
+  $('#sha').onclick = () => navigator.share ? navigator.share({ title: 'Seja consultor iGreen', text: 'Dá uma olhada em como funciona ser consultor iGreen:', url: linkApres }).catch(() => {}) : $('#cpa').click();
+  $('#msga').onclick = () => copia(`Oi! Tudo bem? Você já conhece o desconto na conta de luz da iGreen. Estou abrindo espaço para novos consultores atenderem clientes de energia, celular e seguro, com comissão todo mês. Separei uma apresentação curta de como funciona: ${linkApres}`, 'Mensagem copiada: cole no WhatsApp');
   if (lic) $('#cpl').onclick = () => copia(lic, 'Link de ativação copiado');
   if (ig) {
     $('#cpi').onclick = async () => { try { await navigator.clipboard.writeText(ig); toast('Link iGreen copiado'); } catch { prompt('Copie o link:', ig); } };
