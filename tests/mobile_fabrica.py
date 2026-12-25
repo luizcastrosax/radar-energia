@@ -22,6 +22,7 @@ OPS = [
 EVENTOS, PESSOAS, PROD, UPD = [], [], [], []
 DESIGNS, IA, UPLOADS, ENVIOS = [], [], [], []
 AVISOS = []
+LOTES = []
 SOLS = [{"id": 1, "lead_id": 8, "op_id": 2, "cliente": "Sara Nossa Terra", "vendedor_nome": "Sérgio Otávio", "tipo": "mockup", "texto": "Mockup da polo preta com a logo no peito", "arte_path": "pedidos/8/logo.png",
          "status": "aberta", "resposta": None, "design_id": None, "criado_em": "2026-12-19T03:00:00Z"}]
 CONVERSA = [{"id": 1, "autor": "cliente", "tipo": "texto", "texto": "📋 Meu pedido de orçamento:\n• 50 × Camisa polo — Pretas", "dados": {}, "quem": None, "em": "2026-12-18T10:00:00Z"},
@@ -75,6 +76,7 @@ def supabase(route, req):
     if p.startswith("/storage/v1/object/hz-artes/"):
         UPLOADS.append((p.split("/hz-artes/")[1], len(req.post_data_buffer or b""))); return resp(route, {"Key": "hz-artes/x", "Id": "1"})
     if tab == "hz_fab_conversa": return resp(route, CONVERSA)
+    if tab == "hz_whats_historico": return resp(route, [])
     if tab == "hz_fab_avisar_cliente":
         AVISOS.append(json.loads(req.post_data)); return resp(route, 99)
     if tab == "hz_fab_clientes":
@@ -83,7 +85,7 @@ def supabase(route, req):
         ENVIOS.append(json.loads(req.post_data)); return resp(route, 77)
     if tab == "hz_perfis":
         x = filtra(list(PERFIS.values()), q); return resp(route, (x[0] if x else None) if obj else x)
-    tabelas = {"hz_ops": OPS, "hz_op_eventos": EVENTOS, "hz_fab_pessoas": PESSOAS, "hz_producao": PROD, "hz_designs": DESIGNS, "hz_fab_solicitacoes": SOLS}
+    tabelas = {"hz_ops": OPS, "hz_op_eventos": EVENTOS, "hz_fab_pessoas": PESSOAS, "hz_producao": PROD, "hz_designs": DESIGNS, "hz_fab_solicitacoes": SOLS, "hz_fab_lotes": LOTES}
     if tab in tabelas:
         L = tabelas[tab]
         if m == "GET":
@@ -94,6 +96,7 @@ def supabase(route, req):
                 n["id"] = max([y["id"] for y in L] or [0]) + 1
                 n.setdefault("em", datetime.datetime.utcnow().isoformat() + "Z")
                 if tab == "hz_producao": n.setdefault("dia", HOJE.isoformat())
+                if tab == "hz_fab_lotes": n.update({"numero": f"L{HOJE.strftime('%y%m')}-{len(L) + 1:03d}"}); n.setdefault("status", "cortado"); n.setdefault("cortado_em", HOJE.isoformat())
                 if tab == "hz_ops": n.update({"numero": f"OP-2026-{n['id']:04d}", "etapa": "fila", "prioridade": 0}); EVENTOS.append({"id": len(EVENTOS) + 1, "op_id": n["id"], "etapa": "fila", "nota": "OP aberta", "em": n["em"]})
                 L.append(n)
             return resp(route, (novos[0] if obj else novos) if "return=representation" in (req.headers.get("prefer") or "") else None, 201)
@@ -224,6 +227,24 @@ def main():
         assert pg.locator("header").is_hidden() and pg.locator("#irRadar").count() == 0
         assert pg.evaluate("getComputedStyle(document.querySelector('nav.bar')).position") == "sticky"
         pg.screenshot(path=f"{SHOTS}/09_embutido.png")
+        # 10b. costureira e facção, corte com número de lote, com quem está e devolução
+        pg.goto(base + "#equipe"); pg.wait_for_selector("text=Equipe de produção")
+        pg.click("#nf"); pg.wait_for_selector("#dlg[open] >> text=Cadastrar facção"); pg.fill("#pn", "Facção Boa Costura"); pg.fill("#pc", "Dona Lia"); pg.fill("#pe", "Rua A, Benedito Bentes"); pg.fill("#pp", "2,50"); pg.click("#ok")
+        pg.wait_for_selector("h3 >> text=Facção Boa Costura"); fac = PESSOAS[-1]; assert fac["vinculo"] == "faccao" and fac["funcao"] == "faccao" and fac["contato"] == "Dona Lia", fac
+        pg.click("#nc"); pg.wait_for_selector("#dlg[open] >> text=Cadastrar costureiro(a)"); pg.fill("#pn", "Ana Costureira"); pg.click("#ok"); pg.wait_for_selector("h3 >> text=Ana Costureira")
+        assert PESSOAS[-1]["funcao"] == "costura"; pg.wait_for_selector("h2 >> text=Facções (1)")
+        pg.goto(base + "#op/2"); pg.wait_for_selector("text=Lotes de corte (0)"); pg.click("#nl"); pg.wait_for_selector("#dlg[open] >> text=Novo corte")
+        pg.fill("#ldsc", "Polo preta"); pg.fill("#lqt", "50"); pg.fill("#ltm", "P 10 · M 20 · G 20"); pg.select_option("#lcp", "2"); pg.select_option("#lrs", str(fac["id"])); pg.click("#ok")
+        pg.wait_for_selector("text=Lote gerado"); lt = LOTES[0]; num_l = lt["numero"]; assert num_l.startswith("L") and num_l.endswith("-001") and lt["status"] == "fora" and lt["responsavel_id"] == fac["id"] and lt["op_id"] == 2, lt
+        assert PROD[-1]["setor"] == "corte" and PROD[-1]["quantidade"] == 50 and PROD[-1]["pessoa_id"] == 2 and OPS[1]["local"] == f"Facção Boa Costura · lote {num_l}", (PROD[-1], OPS[1]["local"])
+        pg.screenshot(path=f"{SHOTS}/10_lote_gerado.png"); pg.click("#ok2"); pg.wait_for_selector(f"text=🏷️ {num_l}")
+        pg.click("nav.bar button[data-r=lotes]"); pg.wait_for_selector("text=Lotes de corte"); pg.wait_for_selector(".card >> text=1 lote · 50 peças")
+        pg.screenshot(path=f"{SHOTS}/11_com_quem_esta.png", full_page=True)
+        pg.click("[data-ld]"); pg.fill("#dq", "48"); pg.fill("#dd", "2"); pg.click("#ok"); pg.wait_for_selector(f"text=Lote {num_l}: 48 peças voltaram")
+        assert LOTES[0]["status"] == "devolvido" and LOTES[0]["qtd_devolvida"] == 48 and PROD[-1]["setor"] == "faccao" and PROD[-1]["quantidade"] == 46, (LOTES[0], PROD[-1])
+        pg.click("[data-f=devolvido]"); pg.wait_for_selector("text=faltam 2"); pg.click("[data-lc]"); pg.wait_for_selector("text=Lote conferido"); assert LOTES[0]["status"] == "conferido"
+        pg.click("nav.bar button[data-r=equipe]"); pg.wait_for_selector("h3 >> text=Facção Boa Costura")
+        pg.screenshot(path=f"{SHOTS}/12_equipe.png", full_page=True)
         # 11. usuário sem a Fábrica liberada
         p2 = ctx.new_page(); p2.goto(base); p2.evaluate("s => localStorage.setItem('radar-horizontal-auth', s)", sessao(SEM)); p2.goto(base)
         p2.wait_for_selector("text=Sem acesso à Fábrica"); assert p2.locator("nav.bar").is_hidden()

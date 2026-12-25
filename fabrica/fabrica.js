@@ -88,7 +88,7 @@ function rota() {
   if (r === 'op') return telaOP(Number(id));
   if (r === 'design') return !id ? window.DESIGN.lista() : id === 'novo' ? window.DESIGN.tela(null, extra ? Number(extra) : null)
     : id === 'sol' ? window.DESIGN.tela(null, null, Number(extra)) : window.DESIGN.tela(Number(id));
-  ({ painel: telaPainel, ops: () => telaOPs(id), lancar: telaLancar, equipe: telaEquipe, relatorio: telaRelatorio }[r] || telaPainel)();
+  ({ painel: telaPainel, ops: () => telaOPs(id), lancar: telaLancar, lotes: () => telaLotes(id), equipe: telaEquipe, relatorio: telaRelatorio }[r] || telaPainel)();
 }
 window.addEventListener('hashchange', rota);
 document.querySelectorAll('nav.bar button').forEach(b => b.onclick = () => ir(b.dataset.r));
@@ -126,6 +126,7 @@ async function telaPainel() {
     sb.from('hz_producao').select('pessoa_id,setor,quantidade').eq('dia', hojeISO()),
     sb.from('hz_fab_solicitacoes').select('*').in('status', ['aberta', 'andamento']).order('criado_em')]);
   const ops = ro.data || [], hoje = rp.data || [], sols = rs.data || [];
+  const fora = (await sb.from('hz_fab_lotes').select('id,numero,quantidade,responsavel_id,previsto_em').eq('status', 'fora')).data || [];
   const conta = e => ops.filter(o => o.etapa === e).length;
   const artes = sols.filter(x => x.tipo === 'mockup' || x.tipo === 'ajuste_arte');   // pedidos do comercial ainda na arte (antes de virar OP)
   const atrasadas = ops.filter(o => o.entrega_prevista && o.etapa !== 'pronto' && diasAte(o.entrega_prevista) < 0);
@@ -138,6 +139,7 @@ async function telaPainel() {
   <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><button data-arte="1"><b>${artes.length}</b>🖌️ Arte / mockup</button>${ETAPAS.slice(0, 6).map(([k, i, n]) => `<button data-e="${k}"><b>${conta(k)}</b>${i} ${n}</button>`).join('')}
     <button data-e="atrasadas" class="${atrasadas.length ? 'alerta' : ''}"><b>${atrasadas.length}</b>⚠️ Atrasados</button><button data-e="semana"><b>${semana.length}</b>📅 Entregam em 3 dias</button></div>
   ${sols.length ? `<h2>📥 Pedidos do comercial (${sols.length})</h2>${sols.map(cardSolicitacao).join('')}` : ''}
+  ${fora.length ? `<h2>🏷️ Com quem está (${fora.length} lote${fora.length > 1 ? 's' : ''})</h2>${comQuemHTML(fora)}` : ''}
   ${atrasadas.length ? `<h2>⚠️ Atrasados</h2>${atrasadas.map(cardMini).join('')}` : ''}
   ${semana.length ? `<h2>📅 Entregam nos próximos 3 dias</h2>${semana.map(cardMini).join('')}` : ''}
   <h2>🧵 Produção de hoje × meta</h2>
@@ -148,6 +150,7 @@ async function telaPainel() {
   app.querySelector('[data-arte]').onclick = () => ir('design');
   app.querySelectorAll('[data-op]').forEach(c => c.onclick = () => ir('op/' + c.dataset.op));
   $('#lc').onclick = () => ir('lancar'); $('#nv').onclick = () => dialogNovaOP();
+  app.querySelectorAll('[data-cq]').forEach(c => c.onclick = () => ir('lotes/fora'));
   ligarSolicitacoes(sols, telaPainel);
 }
 // ----- pedidos do comercial (vêm da conversa do cliente no Radar) -----
@@ -267,6 +270,7 @@ async function telaOP(id) {
     sb.from('hz_ops').select('*').eq('id', id).maybeSingle(),
     sb.from('hz_op_eventos').select('*').eq('op_id', id).order('em', { ascending: false }).limit(60),
     sb.from('hz_producao').select('*').eq('op_id', id).order('em', { ascending: false })]);
+  const lotesOP = (await sb.from('hz_fab_lotes').select('*').eq('op_id', id).order('id')).data || [];
   const o = ro.data;
   if (!o) { app.innerHTML = '<div class="empty">Pedido não encontrado.</div>'; return; }
   const prods = rp.data || [], hist = rh.data || [];
@@ -297,6 +301,10 @@ async function telaOP(id) {
     ${(o.grade || []).map(g => { const t = g.tamanhos || {}; const s = Object.values(t).reduce((a, v) => a + Number(v || 0), 0); return `<tr><td>${esc(g.descricao || '')}${g.obs ? `<br><small style="color:var(--mute)">${esc(g.obs)}</small>` : ''}</td>${tams.map(k => `<td>${t[k] ? num(t[k]) : ''}</td>`).join('')}<td><b>${num(s)}</b></td></tr>`; }).join('')}</table></div>` : '<div class="note">A grade de tamanhos ainda não foi preenchida pelo cliente.</div>'}
   ${arte ? `<h2>🎨 Arte aprovada</h2><a href="${esc(arte)}" target="_blank" rel="noopener"><img class="arte" src="${esc(arte)}" alt="Arte aprovada"></a>` : ''}
 
+  <h2>🏷️ Lotes de corte (${lotesOP.length})</h2>
+  ${lotesOP.length ? lotesOP.map(cardLote).join('') : '<div class="lead">Nenhum corte lançado ainda. Cada corte gera um número de lote e mostra com quem ele está.</div>'}
+  <div class="acts"><button id="nl">✂️ Novo corte (gera lote)</button></div>
+
   <h2>🧵 Produção deste pedido</h2>
   ${SETORES.filter(([k]) => k !== 'faccao' || porSetor.faccao).map(([k, n]) => `<div class="ln" style="display:block"><div class="pessoa"><span>${n}</span><span class="meta">${num(porSetor[k] || 0)} de ${num(o.total_pecas)}</span></div><div class="barra ${(porSetor[k] || 0) >= o.total_pecas && o.total_pecas ? 'ok' : ''}"><i style="width:${pct(porSetor[k] || 0, o.total_pecas)}%"></i></div></div>`).join('')}
   <div class="acts"><button id="lc">✂️ Lançar produção deste pedido</button><button class="alt" id="dz">🎨 Mockup / design</button></div>
@@ -317,6 +325,8 @@ async function telaOP(id) {
   };
   $('#lc').onclick = () => dialogLancar(o.id, () => telaOP(o.id));
   $('#dz').onclick = () => ir('design/novo/' + o.id);
+  $('#nl').onclick = () => dialogNovoLote(o.id, () => telaOP(o.id));
+  ligarLotes(lotesOP, () => telaOP(o.id));
   if (o.lead_id) {
     $('#cvop').ontoggle = async () => { if ($('#cvop').open && !$('#cvop').dataset.ok) { $('#cvop').dataset.ok = 1; $('#cvopx').innerHTML = await conversaHTML(o.lead_id); } };
     $('#avc').onclick = () => dialogAviso(o.lead_id, () => telaOP(o.id));
@@ -400,42 +410,198 @@ async function telaLancar() {
   });
 }
 
-/* ============ equipe de produção ============ */
+/* ============ equipe de produção: costureiros(as), facções e demais ============ */
+const ehFaccao = p => p.vinculo === 'faccao' || p.funcao === 'faccao';
+const ehCostura = p => !ehFaccao(p) && p.funcao === 'costura';
 async function telaEquipe() {
   carregando();
   await carregarPessoas();
-  const r = await sb.from('hz_producao').select('pessoa_id,quantidade').eq('dia', hojeISO());
+  const [r, rl] = await Promise.all([sb.from('hz_producao').select('pessoa_id,quantidade').eq('dia', hojeISO()),
+    sb.from('hz_fab_lotes').select('responsavel_id,quantidade,previsto_em').eq('status', 'fora')]);
   const hoje = {}; (r.data || []).forEach(x => hoje[x.pessoa_id] = (hoje[x.pessoa_id] || 0) + x.quantidade);
-  app.innerHTML = `<h1>Equipe de produção</h1><p class="lead">Costureiras, corte, estamparia, acabamento e facções. Não precisam ter login: quem lança é o encarregado.</p>
-  <button id="nv" style="width:100%">+ Cadastrar pessoa</button><div style="height:10px"></div>
-  ${PESSOAS.length ? PESSOAS.map(p => `<div class="card" style="${p.ativo ? '' : 'opacity:.55'}"><div class="top"><div><h3>${esc(p.nome)}</h3><div class="rz">${esc(FUNCOES.find(f => f[0] === p.funcao)?.[1] || '')} · ${esc(VINCULOS.find(v => v[0] === p.vinculo)?.[1] || '')}${p.ativo ? '' : ' · inativa'}</div></div><button class="alt sm" data-ed="${p.id}">Editar</button></div>
+  const comEla = {}; (rl.data || []).forEach(x => { const c = (comEla[x.responsavel_id] ||= { lotes: 0, pecas: 0, atr: 0 }); c.lotes++; c.pecas += x.quantidade; if (x.previsto_em && diasAte(x.previsto_em) < 0) c.atr++; });
+  const card = p => { const c = comEla[p.id]; return `<div class="card" style="${p.ativo ? '' : 'opacity:.55'}"><div class="top"><div><h3>${ehFaccao(p) ? '🏠 ' : ''}${esc(p.nome)}</h3><div class="rz">${ehFaccao(p) ? 'Facção' + (p.contato ? ' · ' + esc(p.contato) : '') : esc(FUNCOES.find(f => f[0] === p.funcao)?.[1] || '') + ' · ' + esc(VINCULOS.find(v => v[0] === p.vinculo)?.[1] || '')}${p.ativo ? '' : ' · inativa'}</div></div><button class="alt sm" data-ed="${p.id}">Editar</button></div>
+    ${c ? `<div class="ln" data-cq="1" style="cursor:pointer"><i>🏷️</i><span>Com ${ehFaccao(p) ? 'a facção' : 'ela'} agora: <b>${c.lotes} lote${c.lotes > 1 ? 's' : ''} · ${num(c.pecas)} peças</b>${c.atr ? ` · <span style="color:#ffb4a9;font-weight:700">${c.atr} atrasado${c.atr > 1 ? 's' : ''}</span>` : ''}</span></div>` : ''}
+    ${ehFaccao(p) && p.endereco ? `<div class="ln"><i>📍</i><span>${esc(p.endereco)}</span></div>` : ''}
+    ${p.telefone ? `<div class="ln"><i>📞</i><span><a href="https://wa.me/55${esc(p.telefone.replace(/^55/, ''))}" target="_blank" rel="noopener">${esc(p.telefone)}</a></span></div>` : ''}
     <div class="ln"><i>🎯</i><span>Hoje: <b>${num(hoje[p.id] || 0)}</b>${p.meta_dia ? ` de ${num(p.meta_dia)} (meta)` : ' peças'}${p.valor_peca != null ? ` · ${reais(p.valor_peca)} por peça` : ''}</span></div>
-    ${p.meta_dia ? `<div class="barra ${(hoje[p.id] || 0) >= p.meta_dia ? 'ok' : ''}"><i style="width:${pct(hoje[p.id] || 0, p.meta_dia)}%"></i></div>` : ''}</div>`).join('')
-    : '<div class="empty">Ninguém cadastrado ainda.</div>'}`;
-  $('#nv').onclick = () => dialogPessoa(null);
-  app.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => dialogPessoa(PESSOAS.find(p => p.id === +b.dataset.ed)));
+    ${p.meta_dia ? `<div class="barra ${(hoje[p.id] || 0) >= p.meta_dia ? 'ok' : ''}"><i style="width:${pct(hoje[p.id] || 0, p.meta_dia)}%"></i></div>` : ''}</div>`; };
+  const grupos = [['🧵 Costureiros(as)', PESSOAS.filter(ehCostura)], ['🏠 Facções', PESSOAS.filter(ehFaccao)], ['✂️ Corte, estamparia, acabamento e outros', PESSOAS.filter(p => !ehFaccao(p) && !ehCostura(p))]];
+  app.innerHTML = `<h1>Equipe de produção</h1><p class="lead">Costureiros(as), facções e o resto da equipe. Não precisam ter login: quem lança é o encarregado. Cada lote de corte mostra com quem está.</p>
+  <div class="acts" style="margin-top:0"><button id="nc">🧵 Cadastrar costureiro(a)</button><button id="nf">🏠 Cadastrar facção</button><button class="alt" id="nv">+ Outra função</button></div>
+  ${PESSOAS.length ? grupos.filter(g => g[1].length).map(([t, l]) => `<h2>${t} (${l.length})</h2>${l.map(card).join('')}`).join('') : '<div class="empty">Ninguém cadastrado ainda.</div>'}`;
+  $('#nc').onclick = () => dialogPessoa(null, 'costura');
+  $('#nf').onclick = () => dialogPessoa(null, 'faccao');
+  $('#nv').onclick = () => dialogPessoa(null, 'outros');
+  app.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const p = PESSOAS.find(p => p.id === +b.dataset.ed); dialogPessoa(p, ehFaccao(p) ? 'faccao' : ehCostura(p) ? 'costura' : 'outros'); });
+  app.querySelectorAll('[data-cq]').forEach(c => c.onclick = () => ir('lotes/fora'));
 }
-function dialogPessoa(p) {
-  const d = $('#dlg'); p = p || { ativo: true, funcao: 'costura', vinculo: 'interna' };
-  d.innerHTML = `<h2 style="margin-top:0">${p.id ? 'Editar' : 'Cadastrar'} pessoa</h2>
-  <label>Nome *</label><input id="pn" maxlength="80" value="${esc(p.nome || '')}">
-  <div class="row"><div><label>Função</label><select id="pf">${FUNCOES.map(([k, n]) => `<option value="${k}" ${k === p.funcao ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-  <div><label>Vínculo</label><select id="pv">${VINCULOS.map(([k, n]) => `<option value="${k}" ${k === p.vinculo ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+function dialogPessoa(p, tipo) {
+  const d = $('#dlg'); const fac = tipo === 'faccao';
+  p = p || (fac ? { ativo: true, funcao: 'faccao', vinculo: 'faccao' } : tipo === 'costura' ? { ativo: true, funcao: 'costura', vinculo: 'interna' } : { ativo: true, funcao: 'corte', vinculo: 'interna' });
+  const titulo = fac ? 'facção' : tipo === 'costura' ? 'costureiro(a)' : 'pessoa';
+  d.innerHTML = `<h2 style="margin-top:0">${p.id ? 'Editar' : 'Cadastrar'} ${titulo}</h2>
+  <label>${fac ? 'Nome da facção *' : 'Nome *'}</label><input id="pn" maxlength="80" value="${esc(p.nome || '')}" placeholder="${fac ? 'Ex.: Facção da Rita' : ''}">
+  ${fac ? `<label>Responsável</label><input id="pc" maxlength="80" value="${esc(p.contato || '')}" placeholder="Quem cuida da facção">
+  <label>Endereço</label><input id="pe" maxlength="160" value="${esc(p.endereco || '')}" placeholder="Rua, bairro, cidade">`
+  : `<div class="row">${tipo === 'costura' ? '' : `<div><label>Função</label><select id="pf">${FUNCOES.filter(f => f[0] !== 'faccao').map(([k, n]) => `<option value="${k}" ${k === p.funcao ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`}
+  <div><label>Vínculo</label><select id="pv">${VINCULOS.filter(v => v[0] !== 'faccao').map(([k, n]) => `<option value="${k}" ${k === p.vinculo ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>`}
   <label>WhatsApp</label><input id="pt" inputmode="tel" value="${esc(p.telefone || '')}">
-  <div class="row"><div><label>Meta por dia (peças)</label><input id="pm" type="number" inputmode="numeric" min="0" value="${p.meta_dia ?? ''}"></div>
+  <div class="row"><div><label>${fac ? 'Capacidade por dia (peças)' : 'Meta por dia (peças)'}</label><input id="pm" type="number" inputmode="numeric" min="0" value="${p.meta_dia ?? ''}"></div>
   <div><label>Valor por peça (R$)</label><input id="pp" inputmode="decimal" placeholder="ex.: 1,20" value="${p.valor_peca != null ? String(p.valor_peca).replace('.', ',') : ''}"></div></div>
-  <label class="check"><input type="checkbox" id="pa" ${p.ativo ? 'checked' : ''}> Ativa (aparece no lançamento)</label>
+  <label class="check"><input type="checkbox" id="pa" ${p.ativo ? 'checked' : ''}> Ativa (aparece no lançamento e no envio de lotes)</label>
   <div class="row" style="margin-top:6px"><button class="alt" id="cx">Cancelar</button><button id="ok">Salvar</button></div>`;
   d.showModal(); $('#cx').onclick = () => d.close();
   $('#ok').onclick = async () => {
     const nome = $('#pn').value.trim().replace(/\s+/g, ' ');
     if (nome.length < 2) return toast('Informe o nome');
     const vp = $('#pp').value.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
-    const dados = { nome, funcao: $('#pf').value, vinculo: $('#pv').value, telefone: $('#pt').value.replace(/\D/g, '') || null,
+    const dados = { nome, funcao: fac ? 'faccao' : tipo === 'costura' ? 'costura' : $('#pf').value, vinculo: fac ? 'faccao' : $('#pv').value,
+      telefone: $('#pt').value.replace(/\D/g, '') || null, contato: fac ? ($('#pc').value.trim() || null) : p.contato ?? null, endereco: fac ? ($('#pe').value.trim() || null) : p.endereco ?? null,
       meta_dia: $('#pm').value === '' ? null : Math.max(0, Math.round(+$('#pm').value)), valor_peca: vp === '' ? null : Number(vp), ativo: $('#pa').checked };
     try {
       ck(p.id ? await sb.from('hz_fab_pessoas').update(dados).eq('id', p.id) : await sb.from('hz_fab_pessoas').insert(dados));
-      d.close(); toast('Salvo'); telaEquipe();
+      d.close(); toast('Salvo'); await carregarPessoas(); rota();
+    } catch (er) { toast(er.message); }
+  };
+}
+
+/* ============ lotes de corte: número do lote e com quem está ============ */
+const ST_LOTE = { cortado: ['✂️ Cortado', 'b'], fora: ['🧵 Na costura / facção', 'g'], devolvido: ['↩️ Devolvido (conferir)', 'b'], conferido: ['✅ Conferido', ''] };
+const nomePessoa = id => PESSOAS.find(p => p.id === id)?.nome || '—';
+const pessoaEnvio = () => PESSOAS.filter(p => p.ativo && (ehFaccao(p) || ehCostura(p)));
+function comQuemHTML(fora) {
+  const G = {}; fora.forEach(l => { const g = (G[l.responsavel_id || 0] ||= { lotes: 0, pecas: 0, atr: 0 }); g.lotes++; g.pecas += l.quantidade; if (l.previsto_em && diasAte(l.previsto_em) < 0) g.atr++; });
+  return Object.entries(G).sort((a, b) => b[1].pecas - a[1].pecas).map(([id, g]) => { const p = PESSOAS.find(x => x.id === +id);
+    return `<div class="card" data-cq="1" style="cursor:pointer"><div class="pessoa"><b>${p && ehFaccao(p) ? '🏠 ' : '🧵 '}${esc(p?.nome || 'Sem responsável')}</b><span class="meta">${g.lotes} lote${g.lotes > 1 ? 's' : ''} · ${num(g.pecas)} peças</span></div>${g.atr ? `<div class="rz" style="color:#ffb4a9;font-weight:700">⚠️ ${g.atr} lote${g.atr > 1 ? 's' : ''} passou da data de volta</div>` : ''}</div>`; }).join('');
+}
+function cardLote(l) {
+  const [st, cor] = ST_LOTE[l.status] || [l.status, ''];
+  const atr = l.status === 'fora' && l.previsto_em && diasAte(l.previsto_em) < 0;
+  return `<div class="card" style="${atr ? 'border-color:#5b231d' : ''}"><div class="top"><div><h3 style="font-family:ui-monospace,monospace;letter-spacing:.04em">🏷️ ${esc(l.numero)}</h3>
+    <div class="rz">${l.op_cliente ? esc(l.op_cliente) + ' · ' : ''}${esc(l.descricao)} · <b>${num(l.quantidade)}</b> peças${l.tamanhos ? ' · ' + esc(l.tamanhos) : ''}</div></div><span class="tag ${cor}">${st}</span></div>
+    <div class="ln"><i>✂️</i><span>Cortado em ${dataBR(l.cortado_em)}${l.cortado_por ? ' por ' + esc(nomePessoa(l.cortado_por)) : ''}</span></div>
+    ${l.responsavel_id ? `<div class="ln"><i>📍</i><span>${l.status === 'fora' ? 'Está com' : 'Ficou com'} <b>${esc(nomePessoa(l.responsavel_id))}</b>${l.enviado_em ? ' desde ' + dataBR(l.enviado_em) : ''}${l.previsto_em && l.status === 'fora' ? ` · volta ${dataBR(l.previsto_em)}${atr ? ` <b style="color:#ffb4a9">(${-diasAte(l.previsto_em)} dia${diasAte(l.previsto_em) < -1 ? 's' : ''} atrasado)</b>` : ''}` : ''}</span></div>` : ''}
+    ${l.devolvido_em ? `<div class="ln"><i>↩️</i><span>Voltou em ${dataBR(l.devolvido_em)}: <b>${num(l.qtd_devolvida || 0)}</b> peças${l.defeitos ? ` · ${num(l.defeitos)} com defeito` : ''}${l.qtd_devolvida != null && l.qtd_devolvida < l.quantidade ? ` · <b style="color:#ffb4a9">faltam ${num(l.quantidade - l.qtd_devolvida)}</b>` : ''}</span></div>` : ''}
+    ${l.obs ? `<div class="ln"><i>📝</i><span>${esc(l.obs)}</span></div>` : ''}
+    <div class="acts">${l.status === 'cortado' ? `<button class="sm" data-le="${l.id}">📤 Enviar para costura / facção</button>` : ''}
+    ${l.status === 'fora' ? `<button class="sm" data-ld="${l.id}">↩️ Registrar devolução</button><button class="alt sm" data-le="${l.id}">🔁 Trocar responsável</button>` : ''}
+    ${l.status === 'devolvido' ? `<button class="sm" data-lc="${l.id}">✅ Conferido</button>` : ''}
+    ${l.op_id && !location.hash.startsWith('#op/') ? `<button class="alt sm" data-lop="${l.op_id}">📦 Ver pedido</button>` : ''}</div></div>`;
+}
+function ligarLotes(lotes, recarregar) {
+  const acha = id => lotes.find(l => l.id === +id);
+  app.querySelectorAll('[data-le]').forEach(b => b.onclick = () => dialogEnviarLote(acha(b.dataset.le), recarregar));
+  app.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => dialogDevolucao(acha(b.dataset.ld), recarregar));
+  app.querySelectorAll('[data-lop]').forEach(b => b.onclick = () => ir('op/' + b.dataset.lop));
+  app.querySelectorAll('[data-lc]').forEach(b => b.onclick = async () => {
+    try { ck(await sb.from('hz_fab_lotes').update({ status: 'conferido' }).eq('id', +b.dataset.lc)); toast('Lote conferido'); recarregar(); } catch (e) { toast(e.message); }
+  });
+}
+async function telaLotes(filtro) {
+  filtro = filtro || 'fora';
+  carregando();
+  const r = await sb.from('hz_fab_lotes').select('*').order('id', { ascending: false }).limit(400);
+  const todos = r.data || [];
+  const opIds = [...new Set(todos.map(l => l.op_id).filter(Boolean))];
+  const ro = opIds.length ? await sb.from('hz_ops').select('id,numero,cliente').in('id', opIds) : { data: [] };
+  const OPN = Object.fromEntries((ro.data || []).map(o => [o.id, `${o.numero} · ${o.cliente}`]));
+  todos.forEach(l => l.op_cliente = l.op_id ? OPN[l.op_id] : 'Sem pedido (estoque)');
+  const busca = (sessionStorage.getItem('fab_lote_q') || '').toUpperCase();
+  const filtra = f => todos.filter(l => (f === 'todos' || l.status === f) && (!busca || (l.numero + ' ' + l.op_cliente + ' ' + l.descricao + ' ' + nomePessoa(l.responsavel_id)).toUpperCase().includes(busca)));
+  const abas = [['fora', '🧵 Com quem está'], ['cortado', '✂️ Cortados (a enviar)'], ['devolvido', '↩️ A conferir'], ['conferido', '✅ Conferidos'], ['todos', 'Todos']];
+  const lista = filtra(filtro);
+  app.innerHTML = `<h1>Lotes de corte</h1><p class="lead">Cada corte ganha um número de lote. Assim você sabe em que costureira ou facção está cada parte do pedido, quando saiu e quando volta.</p>
+  <button id="nl" style="width:100%">✂️ Novo corte (gera número de lote)</button>
+  <input id="lq" placeholder="🔎 Buscar por lote, cliente, peça ou costureira" value="${esc(busca)}" style="margin-top:10px">
+  <div class="tabs" style="margin-top:10px">${abas.map(([k, n]) => `<button class="sm ${k === filtro ? '' : 'alt'}" data-f="${k}">${n} (${filtra(k).length})</button>`).join('')}</div>
+  ${filtro === 'fora' && lista.length ? comQuemHTML(lista) + '<h2>Lotes fora</h2>' : ''}
+  ${lista.length ? lista.map(cardLote).join('') : '<div class="empty">Nenhum lote aqui.</div>'}`;
+  $('#nl').onclick = () => dialogNovoLote(null, () => telaLotes(filtro));
+  $('#lq').onchange = () => { sessionStorage.setItem('fab_lote_q', $('#lq').value.trim()); telaLotes(filtro); };
+  app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => ir('lotes/' + b.dataset.f));
+  app.querySelectorAll('[data-cq]').forEach(c => c.onclick = () => {});
+  ligarLotes(lista, () => telaLotes(filtro));
+}
+const somaDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+function opcoesEnvio(sel) {
+  const l = pessoaEnvio();
+  const g = (t, arr) => arr.length ? `<optgroup label="${t}">${arr.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</optgroup>` : '';
+  return g('Costureiros(as)', l.filter(ehCostura)) + g('Facções', l.filter(ehFaccao));
+}
+async function marcarLocalOP(opId, quem, numero) {
+  if (!opId || !quem) return;
+  await sb.from('hz_ops').update({ local: `${quem} · lote ${numero}` }).eq('id', opId);
+}
+async function dialogNovoLote(opId, depois) {
+  const ops = await opsAtivas();
+  const op = ops.find(o => o.id === opId);
+  const it0 = op ? ((await sb.from('hz_ops').select('itens').eq('id', opId).maybeSingle()).data?.itens || [])[0] : null;
+  const cortadores = PESSOAS.filter(p => p.ativo && !ehFaccao(p));
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">✂️ Novo corte</h2><p class="lead">O número do lote é gerado na hora (ex.: L${hojeISO().slice(2, 4)}${hojeISO().slice(5, 7)}-001). Escreva esse número no pacote cortado.</p>
+  <label>Pedido</label><select id="nlo"><option value="">— sem pedido (estoque / outros) —</option>${ops.map(o => `<option value="${o.id}" ${o.id === opId ? 'selected' : ''}>${esc(o.numero)} · ${esc(o.cliente)} (${num(o.total_pecas)})</option>`).join('')}</select>
+  <label>O que foi cortado *</label><input id="ldsc" maxlength="160" placeholder="Ex.: Camisa dry fit azul, frente e costas" value="${esc(it0?.descricao || '')}">
+  <div class="row"><div><label>Quantidade de peças *</label><input id="lqt" type="number" inputmode="numeric" min="1" placeholder="0" style="font-weight:800"></div><div><label>Dia do corte</label><input id="ldt" type="date" value="${hojeISO()}" max="${hojeISO()}"></div></div>
+  <label>Tamanhos (opcional)</label><input id="ltm" maxlength="160" placeholder="Ex.: P 10 · M 20 · G 15 · GG 5">
+  <label>Quem cortou</label><select id="lcp"><option value="">—</option>${cortadores.map(p => `<option value="${p.id}" ${p.funcao === 'corte' ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>
+  <label class="check"><input type="checkbox" id="lpc" checked> Lançar também na produção do corte (meta e pagamento de quem cortou)</label>
+  <h3 style="margin:14px 0 4px">📤 Já vai para a costura?</h3>
+  <div class="row"><div><label>Enviar para</label><select id="lrs"><option value="">— ainda não (fica como cortado) —</option>${opcoesEnvio()}</select></div><div><label>Volta até</label><input id="lpv" type="date" value="${somaDias(hojeISO(), 3)}"></div></div>
+  <label>Observação</label><input id="lob" maxlength="200" placeholder="Ex.: levar a ribana junto">
+  <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="ok">Gerar lote</button></div>`;
+  d.showModal(); $('#cx').onclick = () => d.close();
+  $('#ok').onclick = async () => {
+    const q = Math.round(+$('#lqt').value), desc = $('#ldsc').value.trim();
+    if (desc.length < 2) return toast('Diga o que foi cortado');
+    if (!(q >= 1)) return toast('Informe a quantidade');
+    const resp = $('#lrs').value ? +$('#lrs').value : null, opv = $('#nlo').value ? +$('#nlo').value : null, cp = $('#lcp').value ? +$('#lcp').value : null;
+    try {
+      const r = ck(await sb.from('hz_fab_lotes').insert({ op_id: opv, descricao: desc, quantidade: q, tamanhos: $('#ltm').value.trim() || null, cortado_em: $('#ldt').value || hojeISO(), cortado_por: cp,
+        responsavel_id: resp, status: resp ? 'fora' : 'cortado', enviado_em: resp ? hojeISO() : null, previsto_em: resp ? ($('#lpv').value || null) : null, obs: $('#lob').value.trim() || null }).select('*').single());
+      if (cp && $('#lpc').checked) await sb.from('hz_producao').insert({ pessoa_id: cp, setor: 'corte', op_id: opv, quantidade: q, dia: $('#ldt').value || hojeISO(), nota: 'Lote ' + r.data.numero });
+      if (resp) await marcarLocalOP(opv, nomePessoa(resp), r.data.numero);
+      d.innerHTML = `<h2 style="margin-top:0">Lote gerado</h2><div style="font:800 40px ui-monospace,monospace;letter-spacing:.06em;text-align:center;margin:16px 0;color:var(--neon)">${esc(r.data.numero)}</div>
+        <p class="lead" style="text-align:center">${num(q)} peças · ${esc(desc)}${resp ? `<br>com <b>${esc(nomePessoa(resp))}</b>` : ''}</p><p class="lead" style="text-align:center">Escreva este número no pacote ou na etiqueta do corte.</p>
+        <div class="row"><button id="ok2" style="width:100%">Pronto</button></div>`;
+      $('#ok2').onclick = () => { d.close(); depois?.(); };
+    } catch (er) { toast(er.message); }
+  };
+}
+function dialogEnviarLote(l, depois) {
+  if (!pessoaEnvio().length) return toast('Cadastre costureiros(as) ou facções em 👥 Equipe');
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">📤 Lote ${esc(l.numero)}</h2><p class="lead">${esc(l.descricao)} · ${num(l.quantidade)} peças</p>
+  <label>Enviar para</label><select id="er">${opcoesEnvio(l.responsavel_id)}</select>
+  <div class="row"><div><label>Saiu em</label><input id="ee" type="date" value="${l.enviado_em || hojeISO()}" max="${hojeISO()}"></div><div><label>Volta até</label><input id="ep2" type="date" value="${l.previsto_em || somaDias(hojeISO(), 3)}"></div></div>
+  <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="ok">Confirmar envio</button></div>`;
+  d.showModal(); $('#cx').onclick = () => d.close();
+  $('#ok').onclick = async () => {
+    const resp = +$('#er').value;
+    try {
+      ck(await sb.from('hz_fab_lotes').update({ responsavel_id: resp, status: 'fora', enviado_em: $('#ee').value || hojeISO(), previsto_em: $('#ep2').value || null }).eq('id', l.id));
+      await marcarLocalOP(l.op_id, nomePessoa(resp), l.numero);
+      d.close(); toast(`Lote ${l.numero} com ${nomePessoa(resp)}`); depois?.();
+    } catch (er) { toast(er.message); }
+  };
+}
+function dialogDevolucao(l, depois) {
+  const p = PESSOAS.find(x => x.id === l.responsavel_id);
+  const d = $('#dlg');
+  d.innerHTML = `<h2 style="margin-top:0">↩️ Devolução do lote ${esc(l.numero)}</h2><p class="lead">${esc(l.descricao)} · saíram ${num(l.quantidade)} peças com ${esc(p?.nome || '—')}</p>
+  <div class="row"><div><label>Peças que voltaram</label><input id="dq" type="number" inputmode="numeric" min="0" value="${l.quantidade}" style="font-weight:800"></div><div><label>Com defeito</label><input id="dd" type="number" inputmode="numeric" min="0" value="0"></div></div>
+  <label>Dia da devolução</label><input id="dt" type="date" value="${hojeISO()}" max="${hojeISO()}">
+  ${p ? `<label class="check"><input type="checkbox" id="dl" checked> Lançar na produção de ${esc(p.nome)} (meta e valor por peça${p.valor_peca != null ? ': ' + reais(p.valor_peca) : ''})</label>` : ''}
+  <label>Observação</label><input id="do" maxlength="200" value="${esc(l.obs || '')}">
+  <div class="row" style="margin-top:14px"><button class="alt" id="cx">Cancelar</button><button id="ok">Registrar</button></div>`;
+  d.showModal(); $('#cx').onclick = () => d.close();
+  $('#ok').onclick = async () => {
+    const q = Math.max(0, Math.round(+$('#dq').value)), df = Math.max(0, Math.round(+$('#dd').value || 0)), dia = $('#dt').value || hojeISO();
+    try {
+      ck(await sb.from('hz_fab_lotes').update({ status: 'devolvido', devolvido_em: dia, qtd_devolvida: q, defeitos: df || null, obs: $('#do').value.trim() || null }).eq('id', l.id));
+      if (p && $('#dl')?.checked && q - df > 0) await sb.from('hz_producao').insert({ pessoa_id: p.id, setor: ehFaccao(p) ? 'faccao' : 'costura', op_id: l.op_id, quantidade: q - df, dia, nota: 'Lote ' + l.numero + (df ? ` (${df} com defeito)` : '') });
+      if (l.op_id) await sb.from('hz_ops').update({ local: `Fábrica · lote ${l.numero} voltou` }).eq('id', l.op_id);
+      d.close(); toast(`Lote ${l.numero}: ${num(q)} peças voltaram`); depois?.();
     } catch (er) { toast(er.message); }
   };
 }
