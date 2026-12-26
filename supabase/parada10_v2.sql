@@ -21,6 +21,9 @@ alter table parada10.movimentos add column if not exists cor text not null defau
   add column if not exists convenio_id bigint references parada10.convenios on delete set null, add column if not exists valor_convenio numeric(10,2) not null default 0, add column if not exists convenio_pago boolean not null default false,
   add column if not exists prisma int, add column if not exists avarias jsonb not null default '{}', add column if not exists pago boolean not null default true,
   add column if not exists caixa_id bigint references parada10.caixas on delete set null, add column if not exists recebido numeric(10,2), add column if not exists produtos_total numeric(10,2) not null default 0;
+-- Avisos de vencimento: quando e para qual vencimento o cliente já foi avisado.
+alter table parada10.mensalistas add column if not exists avisado_em timestamptz, add column if not exists avisado_venc date, add column if not exists avisado_tipo text;
+alter table parada10.convenios add column if not exists avisado_em timestamptz, add column if not exists avisado_venc date, add column if not exists avisado_tipo text, add column if not exists dia int;
 -- Promoção por acessos: cada entrada guarda o seu número no ciclo e se ganhou a gratuidade.
 alter table parada10.movimentos add column if not exists acesso_n int, add column if not exists promo_gratis boolean not null default false;
 create index if not exists mov_placa_acessos on parada10.movimentos(placa, teste);
@@ -60,7 +63,7 @@ do $$ declare r record; begin
 
 -- ───────── Configurações: o padrão é o do app atual do Luiz ─────────
 create or replace function parada10.ops() returns jsonb language sql stable set search_path='' as $$
-  select '{"caixa_ativo":true,"caixa_so_admin":false,"abre_auto":true,"fecha_auto":true,"fecha_hora":"18:00","foto_carro":false,"cartao_qr":false,"receber_depois":false,"zap_ativo":true,"zap_auto":true,"zap_link":false,"promo_ativa":true,"promo_acessos":15,"zap_business":true,"avarias":false,"avarias_completo":true,"foto_avarias":false,"obs_ativo":true,"func_edita_obs":true,"obs_no_patio":true,"ocr_placa":true,"valor_menor":false,"func_valor_menor":false,"historico_placa":true,"nao_informar_recebido":false,"alterar_cobranca":false,"modelo_cor":true,"exibir_cliente":true,"exibir_func_entrada":true,"func_altera_forma":false,"func_ve_caixa":true,"func_relatorios":false,"func_oculta_saidas":false,"func_historico":false,"bloqueia_hist_diario":true,"func_cancela":false,"func_cad_mensalista":false,"permanecer_cadastro":false,"imprimir_entrada":false,"imprimir_saida":false,"pix_tipo":"cpf","pix_copia":"","pix_no_ticket":false,"prismas_ativo":false,"prismas":0,"admin_exclui":true,"exclui_so_dono":true,"imp_foto":false,"imp_2via":true,"imp_endereco":true,"imp_num_ticket":true,"imp_num_comp":false,"imp_nome":true,"imp_cobranca":false,"sem_qr":true,"sem_tolerancia":true,"fonte_modelo":true,"imp_avarias":false,"imp_doc":true,"tel_ativo":true,"tel_zap":true,"cnpj":"","cnpj_ativo":false,"boas_vindas":""}'::jsonb || (select c.ops from parada10.config c) $$;
+  select '{"caixa_ativo":true,"caixa_so_admin":false,"abre_auto":true,"fecha_auto":true,"fecha_hora":"18:00","foto_carro":false,"cartao_qr":false,"receber_depois":false,"zap_ativo":true,"zap_auto":true,"zap_link":false,"promo_ativa":true,"promo_acessos":15,"aviso_ativo":true,"aviso_dias":5,"zap_business":true,"avarias":false,"avarias_completo":true,"foto_avarias":false,"obs_ativo":true,"func_edita_obs":true,"obs_no_patio":true,"ocr_placa":true,"valor_menor":false,"func_valor_menor":false,"historico_placa":true,"nao_informar_recebido":false,"alterar_cobranca":false,"modelo_cor":true,"exibir_cliente":true,"exibir_func_entrada":true,"func_altera_forma":false,"func_ve_caixa":true,"func_relatorios":false,"func_oculta_saidas":false,"func_historico":false,"bloqueia_hist_diario":true,"func_cancela":false,"func_cad_mensalista":false,"permanecer_cadastro":false,"imprimir_entrada":false,"imprimir_saida":false,"pix_tipo":"cpf","pix_copia":"","pix_no_ticket":false,"prismas_ativo":false,"prismas":0,"admin_exclui":true,"exclui_so_dono":true,"imp_foto":false,"imp_2via":true,"imp_endereco":true,"imp_num_ticket":true,"imp_num_comp":false,"imp_nome":true,"imp_cobranca":false,"sem_qr":true,"sem_tolerancia":true,"fonte_modelo":true,"imp_avarias":false,"imp_doc":true,"tel_ativo":true,"tel_zap":true,"cnpj":"","cnpj_ativo":false,"boas_vindas":""}'::jsonb || (select c.ops from parada10.config c) $$;
 create or replace function parada10.op(k text) returns boolean language sql stable set search_path='' as $$ select coalesce((parada10.ops()->>k)::boolean,false) $$;
 create or replace function parada10.pode(u parada10.usuarios, k text) returns boolean language sql stable set search_path='' as $$ select u.papel='admin' or parada10.op(k) $$;
 create or replace function parada10.txt(p jsonb, k text, n int) returns text language sql immutable set search_path='' as $$ select left(trim(coalesce(p->>k,'')),n) $$;
@@ -195,7 +198,7 @@ create or replace function parada10.a_mensalistas(t boolean) returns jsonb langu
     'pagamentos',(select coalesce(jsonb_agg(to_jsonb(x)-'mensalista_id' order by x.id desc),'[]'::jsonb) from (select * from parada10.mensalidades where mensalista_id=k.id order by id desc limit 6) x)) order by k.nome),'[]'::jsonb)
   from parada10.mensalistas k where k.teste=t and k.ativo $$;
 create or replace function parada10.resumo_mensal(t boolean) returns jsonb language sql stable set search_path='' as $$
-  select jsonb_build_object('quantidade',count(*),'atraso',count(*) filter (where a>0),'proximos',count(*) filter (where a=0 and vence-parada10.hoje()<=5),'a_receber',coalesce(sum(a*valor),0),
+  select jsonb_build_object('quantidade',count(*),'atraso',count(*) filter (where a>0),'proximos',count(*) filter (where a=0 and vence-parada10.hoje()<=(parada10.ops()->>'aviso_dias')::int),'a_receber',coalesce(sum(a*valor),0),
     'recebido30',(select coalesce(sum(valor),0) from parada10.lancamentos where tipo='mensalidade' and teste=t and criado_em>now()-interval '30 days'),
     'total_mes',coalesce(sum(valor*case periodo when 'semanal' then 4 when 'quinzenal' then 2 else 1 end),0))
   from (select k.*,parada10.atrasos(k) a from parada10.mensalistas k where k.ativo and k.teste=t) q $$;
@@ -234,6 +237,29 @@ begin
   return parada10.a_mensalistas(t);
 end $$;
 
+create or replace function parada10.avisos(u parada10.usuarios, t boolean) returns jsonb language sql stable set search_path='' as $$
+  with h as (select parada10.hoje() d,(parada10.ops()->>'aviso_dias')::int lim),
+  l as (
+    select 'mensalista' de,k.id,k.nome,'' contato,k.whatsapp fone,k.vence,parada10.atrasos(k) atrasos,k.valor,k.valor*greatest(1,parada10.atrasos(k)) total,k.placas,0 usos,k.avisado_em,k.avisado_venc,k.avisado_tipo
+    from parada10.mensalistas k where k.ativo and k.teste=t and parada10.pode(u,'func_ve_caixa')
+    union all
+    select 'convenio',c.id,c.nome,c.contato,c.telefone,c.vence,0,x.v,x.v,'{}'::text[],x.n::int,c.avisado_em,c.avisado_venc,c.avisado_tipo
+    from parada10.convenios c cross join lateral (select coalesce(sum(m.valor_convenio),0) v,count(*) n from parada10.movimentos m where m.convenio_id=c.id and m.status='fechado' and not m.convenio_pago and m.valor_convenio>0) x
+    where c.ativo and c.teste=t and u.papel='admin' and x.v>0),
+  s as (select l.*,l.vence-h.d dias,case when l.vence<h.d then 'vencido' else 'proximo' end situacao from l,h where l.vence-h.d<=h.lim)
+  select coalesce(jsonb_agg(to_jsonb(s)-'avisado_venc'-'avisado_tipo'||jsonb_build_object('avisado_em',case when s.avisado_venc=s.vence and s.avisado_tipo=s.situacao then s.avisado_em end,
+    'pendente',s.fone<>'' and not coalesce(s.avisado_venc=s.vence and s.avisado_tipo=s.situacao and (s.situacao='proximo' or s.avisado_em>now()-interval '7 days'),false)) order by s.vence,s.nome),'[]'::jsonb) from s $$;
+create or replace function parada10.a_avisos(u parada10.usuarios, t boolean, p jsonb) returns jsonb language plpgsql set search_path='' as $$
+declare a jsonb; i bigint := nullif(p->>'id','')::bigint;
+begin
+  if p->>'tipo'='marcar' then
+    select x into a from jsonb_array_elements(parada10.avisos(u,t)) x where x->>'de'=p->>'de' and (x->>'id')::bigint=i;
+    if a->>'de'='mensalista' then update parada10.mensalistas set avisado_em=now(),avisado_venc=vence,avisado_tipo=a->>'situacao' where id=i and teste=t;
+    elsif a->>'de'='convenio' then update parada10.convenios set avisado_em=now(),avisado_venc=vence,avisado_tipo=a->>'situacao' where id=i and teste=t; end if;
+  end if;
+  return parada10.avisos(u,t);
+end $$;
+
 -- ───────── Leitura geral ─────────
 create or replace function parada10.a_estado(u parada10.usuarios, t boolean) returns jsonb language sql stable set search_path='' as $$
   select jsonb_build_object('agora',now(),'hoje',parada10.hoje(),'usuario',jsonb_build_object('id',u.id,'nome',u.nome,'login',u.login,'papel',u.papel,'teste',u.teste,'dono',u.dono),
@@ -247,6 +273,7 @@ create or replace function parada10.a_estado(u parada10.usuarios, t boolean) ret
     'patio',(select coalesce(jsonb_agg(parada10.mov_json(m) order by m.entrada),'[]'::jsonb) from parada10.movimentos m where m.status='aberto' and m.teste=t),
     'reservadas',(select coalesce(jsonb_agg(jsonb_build_object('vaga',k.vaga,'nome',k.nome)),'[]'::jsonb) from parada10.mensalistas k where k.ativo and k.vaga is not null and k.teste=t),
     'mens',case when parada10.pode(u,'func_ve_caixa') then parada10.resumo_mensal(t) end,'devedores',(select count(*) from parada10.movimentos where teste=t and not pago and status='fechado'),
+    'avisos',case when parada10.op('aviso_ativo') then (select count(*) from jsonb_array_elements(parada10.avisos(u,t)) x where (x->>'pendente')::boolean) else 0 end,
     'ultimo_caixa',(select jsonb_build_object('fechado_em',c.fechado_em,'fechado_por',(select nome from parada10.usuarios where id=c.fechado_por),'contado',case when parada10.pode(u,'func_ve_caixa') then c.contado end) from parada10.caixas c where c.teste=t and c.fechado_em is not null order by c.fechado_em desc limit 1),
     'caixa',(select case when parada10.pode(u,'func_ve_caixa') then parada10.caixa_json(c) else jsonb_build_object('id',c.id,'aberto_em',c.aberto_em,'oculto',true,'saidas',parada10.caixa_json(c)->'saidas') end
        - case when u.papel<>'admin' and parada10.op('func_oculta_saidas') then 'saidas' else '-' end from parada10.caixas c where c.teste=t and c.fechado_em is null)) $$;
@@ -490,11 +517,12 @@ begin
     if v<=0 then raise exception 'Não há valor em aberto neste convênio.'; end if;
     perform parada10.lancar(u.id,t,'saida','convenio',p->>'forma',v,(select nome from parada10.convenios where id=i),null);
     update parada10.movimentos set convenio_pago=true where convenio_id=i and teste=t and status='fechado' and not convenio_pago;
+    update parada10.convenios set vence=(select min(d) from (select (date_trunc('month',vence)+make_interval(months=>n)+make_interval(days=>least(coalesce(dia,extract(day from vence)::int),extract(day from date_trunc('month',vence)+make_interval(months=>n+1)-interval '1 day')::int)-1))::date d from generate_series(1,240) n) q where d>parada10.hoje()) where id=i and teste=t and vence is not null;
   elsif p->>'tipo'='salvar' then
     if parada10.txt(p,'nome',80)='' then raise exception 'Informe o nome do convênio.'; end if;
     if coalesce(parada10.num(p,'pct'),0)>100 then raise exception 'O desconto vai até 100%%.'; end if;
     if i is null then insert into parada10.convenios(nome,teste) values (parada10.txt(p,'nome',80),t) returning id into i; end if;
-    update parada10.convenios set nome=parada10.txt(p,'nome',80),contato=parada10.txt(p,'contato',80),telefone=parada10.fone(p->>'telefone'),vence=nullif(p->>'vence','')::date,valor_fixo=parada10.num(p,'valor_fixo'),pct=coalesce(parada10.num(p,'pct'),0),cobrar_cliente=coalesce((p->>'cobrar_cliente')::boolean,false) where id=i and teste=t;
+    update parada10.convenios set nome=parada10.txt(p,'nome',80),contato=parada10.txt(p,'contato',80),telefone=parada10.fone(p->>'telefone'),vence=nullif(p->>'vence','')::date,dia=extract(day from nullif(p->>'vence','')::date)::int,valor_fixo=parada10.num(p,'valor_fixo'),pct=coalesce(parada10.num(p,'pct'),0),cobrar_cliente=coalesce((p->>'cobrar_cliente')::boolean,false) where id=i and teste=t;
   end if;
   return (select coalesce(jsonb_agg(to_jsonb(c)||jsonb_build_object('aberto',(select coalesce(sum(m.valor_convenio),0) from parada10.movimentos m where m.convenio_id=c.id and m.status='fechado' and not m.convenio_pago),
     'usos',(select count(*) from parada10.movimentos m where m.convenio_id=c.id and m.status='fechado')) order by c.nome),'[]'::jsonb) from parada10.convenios c where c.ativo and c.teste=t);
@@ -685,6 +713,7 @@ begin
     when 'receber' then return parada10.a_receber(u,t,p);
     when 'despesas' then return parada10.a_despesas(u,t,p);
     when 'mensalistas' then return parada10.a_mensalistas(t);
+    when 'avisos' then return parada10.a_avisos(u,t,p);
     when 'mensalidade' then return parada10.a_mensalidade(u,t,p);
     when 'mensalista_salvar' then return parada10.a_mensalista_salvar(u,t,p);
     when 'caixas' then if not (parada10.pode(u,'func_relatorios') or parada10.op('func_historico')) then raise exception 'Só o administrador pode fazer isso.'; end if; return parada10.a_caixas(t);

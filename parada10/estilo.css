@@ -107,3 +107,5 @@ dialog{border:0;padding:0;width:100%;max-width:100%;max-height:94dvh;margin:auto
 [data-modelo]{scroll-margin-top:110px}.dica.achou{color:var(--ok);font-weight:700}
 .msg-zap{white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf5e3;border-radius:10px;padding:12px 14px;margin:6px 0 16px}
 dialog.presa .fechar{display:none}.recado-cx{background:#fff3c4;border-radius:8px;padding:10px 12px}
+.avisos .linha{cursor:default}.avisos .fim{display:grid;gap:8px;justify-items:end}.avisos .ja{color:var(--ok);font-weight:600}
+.t-avisos h2{margin:22px 0 10px}.t-avisos h2:first-child{margin-top:0}.t-avisos .nota{margin-top:12px}.t-mensalistas>.bt.largo{margin:0 0 16px}
