@@ -81,3 +81,31 @@ revoke all on public.gt_criativos from anon, public;
 grant select, insert, update, delete on public.gt_criativos to authenticated;
 drop policy if exists gt_admin on public.gt_criativos;
 create policy gt_admin on public.gt_criativos for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+
+-- Método completo (26/12/2026): vendas, metas, diagnóstico, tarefas, conteúdo, testes e palavras.
+alter table public.gt_contatos drop constraint if exists gt_contatos_etapa_check;
+alter table public.gt_contatos add constraint gt_contatos_etapa_check check (etapa in ('novo','chamado','conversando','proposta','fechado','perdido'));
+alter table public.gt_contatos add column if not exists proximo_em date, add column if not exists toques int not null default 0, add column if not exists motivo_perda text;
+create table if not exists public.gt_vendas (id bigint generated always as identity primary key, contato_id bigint not null references public.gt_contatos(id) on delete cascade, negocio_id bigint references public.gt_negocios(id) on delete set null, campanha_id bigint references public.gt_campanhas(id) on delete set null, valor numeric not null check (valor > 0), dia date not null, obs text, criado_em timestamptz not null default now());
+create table if not exists public.gt_metas (negocio_id bigint not null references public.gt_negocios(id) on delete cascade, mes date not null, faturamento numeric not null check (faturamento > 0), primary key (negocio_id, mes));
+create table if not exists public.gt_diagnosticos (id bigint generated always as identity primary key, negocio_id bigint not null references public.gt_negocios(id) on delete cascade, respostas jsonb not null, em timestamptz not null default now());
+create table if not exists public.gt_tarefas (id bigint generated always as identity primary key, negocio_id bigint references public.gt_negocios(id) on delete cascade, titulo text not null, prazo date, chave text, feita_em timestamptz, criado_em timestamptz not null default now());
+create table if not exists public.gt_conteudos (id bigint generated always as identity primary key, negocio_id bigint not null references public.gt_negocios(id) on delete cascade, dia date not null, formato text not null, pilar text not null, tema text not null, roteiro text, status text not null default 'ideia' check (status in ('ideia','pronto','publicado')), criado_em timestamptz not null default now());
+create table if not exists public.gt_testes (id bigint generated always as identity primary key, negocio_id bigint not null references public.gt_negocios(id) on delete cascade, nome text not null, a_nome text not null, b_nome text not null, a_vistos int not null default 0 check (a_vistos >= 0), a_acoes int not null default 0 check (a_acoes >= 0), b_vistos int not null default 0 check (b_vistos >= 0), b_acoes int not null default 0 check (b_acoes >= 0), encerrado boolean not null default false, criado_em timestamptz not null default now());
+create table if not exists public.gt_palavras (id bigint generated always as identity primary key, negocio_id bigint not null references public.gt_negocios(id) on delete cascade, termo text not null, buscas int, lance_min numeric, lance_max numeric, tipo text not null default 'usar' check (tipo in ('usar','bloquear')), em date not null default current_date, unique (negocio_id, termo));
+create index if not exists gt_ven_cont on public.gt_vendas(contato_id); create index if not exists gt_ven_neg on public.gt_vendas(negocio_id); create index if not exists gt_ven_camp on public.gt_vendas(campanha_id);
+create index if not exists gt_dia_neg on public.gt_diagnosticos(negocio_id); create index if not exists gt_tar_neg on public.gt_tarefas(negocio_id); create index if not exists gt_con_neg on public.gt_conteudos(negocio_id); create index if not exists gt_tes_neg on public.gt_testes(negocio_id);
+do $$ declare t text; begin
+  foreach t in array array['gt_vendas','gt_metas','gt_diagnosticos','gt_tarefas','gt_conteudos','gt_testes','gt_palavras'] loop
+    execute format('alter table public.%I enable row level security', t); execute format('revoke all on public.%I from anon, public', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t); execute format('drop policy if exists gt_admin on public.%I', t);
+    execute format('create policy gt_admin on public.%I for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()))', t);
+  end loop; end $$;
+-- Resumo do funil da camisaria (Horizontal Company). Só leitura.
+create or replace function public.gt_horizontal() returns json language sql stable security invoker set search_path = public as $$
+  select case when public.is_admin() then json_build_object(
+    'parados', (select count(*) from hz_leads where status in ('orcamento','negociando') and coalesce(updated_at, created_at) < now() - interval '3 days'),
+    'abertos', (select count(*) from hz_leads where status in ('orcamento','negociando')),
+    'valor_aberto', (select coalesce(sum(valor_pedido),0) from hz_leads where status in ('orcamento','negociando')),
+    'vendas', (select coalesce(json_agg(v),'[]'::json) from (select to_char(coalesce(etapa_em, updated_at, created_at) at time zone 'America/Maceio','YYYY-MM') mes, count(*) n, coalesce(sum(valor_pedido),0) valor from hz_leads where status in ('fechado','entregue') group by 1) v)) end $$;
+revoke all on function public.gt_horizontal() from public, anon; grant execute on function public.gt_horizontal() to authenticated;

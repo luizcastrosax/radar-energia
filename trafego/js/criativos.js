@@ -11,7 +11,7 @@ export function telasCriativos({ $, app, sb, esc, avisar, ck, rede, abrirFolha, 
   const cartao = (c) => { const im = c.arquivos.find(a => a.tipo === 'imagem'), v = c.arquivos.filter(a => a.tipo === 'video').length, i = c.arquivos.filter(a => a.tipo !== 'video').length; return `<a class="cx criativo" href="#criativo/${c.id}">${im ? `<img src="${esc(im.url)}" alt="" loading="lazy">` : ''}<span><b>${esc(c.nome)}</b><small>${esc(neg(c.negocio_id)?.nome)}</small><small>${i} imagens${v ? ` e ${v} ${v === 1 ? 'vídeo' : 'vídeos'}` : ''}</small></span></a>`; };
   function lista() {
     const D = dados();
-    app.innerHTML = `<div class="lado"><h1>Criativos</h1><a class="bt" style="background:var(--faixa);border-color:var(--faixa);color:#20262b" href="#criar">Criar</a></div><p class="mudo">Você monta uma vez. Sai na medida certa para cada rede.</p>${D.cria.map(cartao).join('') || '<p class="vazio">Nenhum criativo ainda. Separe de 1 a 4 fotos e toque em Criar.</p>'}`;
+    app.innerHTML = `<div class="lado"><h1>Criativos</h1><a class="bt" style="background:var(--faixa);border-color:var(--faixa);color:#161513" href="#criar">Criar</a></div><p class="mudo">Você monta uma vez. Sai na medida certa para cada rede.</p>${D.cria.map(cartao).join('') || '<p class="vazio">Nenhum criativo ainda. Separe de 1 a 4 fotos e toque em Criar.</p>'}`;
   }
   async function criar(negId, planoId) {
     const D = dados(), minha = ++vez, plano = D.plano.find(p => p.id === Number(planoId)), n0 = neg(Number(negId)) || D.neg[0];

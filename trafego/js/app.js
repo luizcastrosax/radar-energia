@@ -1,47 +1,52 @@
 import { MODELOS, REDES } from './modelos.js';
 import { montarPlano, custoAlvo, semaforo, alertas } from './motor.js';
 import { telasCriativos } from './criativos.js';
+import { telasGestao } from './gestao.js';
+import { mensagem, MOTIVOS } from './conhecimento.js';
+import { proximoToque, paraHoje } from './calculos.js';
 const C = window.RADAR_CONFIG, sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey); // mesma conta do Radar Energia
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), folha = $('#folha');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const rs = (n) => n == null ? '–' : Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const num = (v) => { const t = String(v ?? '').trim(); if (!t) return null; const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(n) ? n : null; };
+const num = (v) => { const t = String(v ?? '').replace(/[R$\s]/g, ''); if (!t) return null; const n = Number(t.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(n) ? n : null; };
 const so = (v) => String(v ?? '').replace(/\D/g, ''), hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Maceio' });
 const fone = (v) => { const d = so(v).replace(/^55(?=\d{10,11}$)/, ''); return d.length >= 10 ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : v || ''; };
 const zapNum = (v) => { const d = so(v); return d.length <= 11 ? '55' + d : d; };
 const quando = (d) => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Maceio', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const nomeProprio = (n) => String(n || '').trim().split(/\s+/)[0].toLowerCase().replace(/^./, c => c.toUpperCase());
 let tAviso; const avisar = (t) => { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 2800); };
 const ck = (r) => { if (r.error) throw new Error(/fetch|network/i.test(r.error.message) ? 'Sem internet. Tente de novo.' : 'Não consegui salvar ou abrir. Tente de novo.'); return r.data; };
 const copiar = async (t) => { try { await navigator.clipboard.writeText(t); avisar('Copiado'); } catch { prompt('Copie o texto:', t); } };
-let D = null, filtro = 'todos', etapaF = 'todas', rascunho = null;
-const ETAPAS = { novo: 'Novo', chamado: 'Já chamei', conversando: 'Conversando', fechado: 'Fechado', perdido: 'Perdido' };
+let semeou = false, D = null, filtro = 'todos', etapaF = 'todas', rascunho = null;
+const ETAPAS = { novo: 'Novo', chamado: 'Já chamei', conversando: 'Conversando', proposta: 'Proposta enviada', fechado: 'Fechado', perdido: 'Perdido' };
 const CANAL = { formulario: 'Preencheu o formulário', whatsapp: 'Chamou no WhatsApp', outro: 'Outro caminho' };
 async function carregar() {
   const abs = await sb.rpc('gt_absorver'); // traz os cadastros novos das páginas
-  const [n, c, m, p, k, g, v] = await Promise.all([sb.from('gt_negocios').select('*').order('ordem').order('id'), sb.from('gt_campanhas').select('*').order('id'), sb.from('gt_metricas').select('*'), sb.from('gt_planos').select('*').neq('status', 'arquivado').order('id', { ascending: false }), sb.from('gt_contatos').select('*').order('chegou_em', { ascending: false }), sb.from('gt_config').select('*').eq('id', 1).maybeSingle(), sb.from('gt_criativos').select('*').order('id', { ascending: false })]);
-  D = { neg: ck(n), camp: ck(c), met: ck(m), plano: ck(p), cont: ck(k), cfg: ck(g) || { dolar: 5.66 }, cria: ck(v), falhou: !!abs.error };
+  const lista = (t, o, a = true) => sb.from(t).select('*').order(o, { ascending: a });
+  const [n, c, m, p, k, g, v, ve, mt, dg, ta, co, te, pa, hz] = await Promise.all([sb.from('gt_negocios').select('*').order('ordem').order('id'), sb.from('gt_campanhas').select('*').order('id'), sb.from('gt_metricas').select('*'), sb.from('gt_planos').select('*').neq('status', 'arquivado').order('id', { ascending: false }), sb.from('gt_contatos').select('*').order('chegou_em', { ascending: false }), sb.from('gt_config').select('*').eq('id', 1).maybeSingle(), lista('gt_criativos', 'id', false), lista('gt_vendas', 'dia', false), lista('gt_metas', 'mes', false), lista('gt_diagnosticos', 'id', false), lista('gt_tarefas', 'id'), lista('gt_conteudos', 'dia'), lista('gt_testes', 'id', false), lista('gt_palavras', 'id'), sb.rpc('gt_horizontal')]);
+  D = { neg: ck(n), camp: ck(c), met: ck(m), plano: ck(p), cont: ck(k), cfg: ck(g) || { dolar: 5.66 }, cria: ck(v), vendas: ck(ve), metas: ck(mt), diag: ck(dg), tar: ck(ta), conte: ck(co), tes: ck(te), pal: ck(pa), hz: hz.error ? null : hz.data, falhou: !!abs.error };
+  if (!D.pal.length && !semeou) { semeou = true; try { // primeira abertura: guarda a pesquisa de palavras feita no Google
+    const l = await (await fetch('dados/palavras.json')).json(), L = l.flatMap(({ modelo, ...x }) => D.neg.filter(q => q.modelo === modelo).slice(0, 1).map(q => ({ ...x, negocio_id: q.id, em: '2026-12-26' })));
+    D.pal = ck(await sb.from('gt_palavras').upsert(L, { onConflict: 'negocio_id,termo' }).select()); } catch {} }
 }
 const neg = (id) => D.neg.find(x => x.id === id), camp = (id) => D.camp.find(x => x.id === id);
 const analise = (c) => semaforo(c, D.met.filter(m => m.campanha_id === c.id), neg(c.negocio_id), hoje());
-const ICO = { painel: 'M4 20V10M10 20V4M16 20v-7M22 20H2', contatos: 'M17 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M22 20v-2a4 4 0 0 0-3-3.8M16 3.2a3.5 3.5 0 0 1 0 6.6', criativos: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01', planos: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', negocios: 'M4 9h16v11H4zM8 9V5h8v4' };
-const ABAS = [['painel', 'Painel'], ['contatos', 'Contatos'], ['planos', 'Planos'], ['criativos', 'Criativos'], ['negocios', 'Negócios']];
+const ICO = { painel: 'M4 20V10M10 20V4M16 20v-7M22 20H2', contatos: 'M17 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M22 20v-2a4 4 0 0 0-3-3.8M16 3.2a3.5 3.5 0 0 1 0 6.6', criativos: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01', planos: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', mais: 'M4 6h16M4 12h16M4 18h16' };
+const ABAS = [['painel', 'Início'], ['contatos', 'Contatos'], ['planos', 'Planos'], ['criativos', 'Criativos'], ['mais', 'Mais']];
 function barra(a) {
-  const q = D.cont.filter(x => x.etapa === 'novo').length;
-  $('#barra').hidden = false; $('#sair').hidden = false;
-  $('#barra').innerHTML = ABAS.map(([k, n]) => `<a href="#${k}" ${k === a ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>${n}${k === 'contatos' && q ? `<em aria-label="${q} novos">${q}</em>` : ''}</a>`).join('');
+  const q = paraHoje(D.cont, hoje()).length;
+  $('#barra').hidden = false; $('#sair').hidden = false; $('#topo').hidden = false;
+  $('#barra').innerHTML = ABAS.map(([k, n]) => `<a href="#${k}" ${k === a ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>${n}${k === 'contatos' && q ? `<em aria-label="${q} para chamar">${q}</em>` : ''}</a>`).join('');
 }
 const rede = (r) => `<i class="pt c-${r}"></i>${REDES[r]?.nome || 'Link próprio'}`;
 
 function painel() {
   const an = D.camp.map(c => ({ c, a: analise(c) })), t = an.reduce((s, { a }) => ({ g: s.g + a.g, c: s.c + a.c }), { g: 0, c: 0 });
-  const novos = D.cont.filter(x => x.etapa === 'novo'), ordem = { vermelho: 0, verde: 1, amarelo: 2, cinza: 3 };
+  const ordem = { vermelho: 0, verde: 1, amarelo: 2, cinza: 3 };
   an.sort((x, y) => ordem[x.a.cor] - ordem[y.a.cor] || y.a.c - x.a.c || (x.a.custo ?? 1e9) - (y.a.custo ?? 1e9));
   const semMeta = [...new Set(an.filter(x => x.c.status === 'ativa' && !x.a.alvo).map(x => x.c.negocio_id))].map(neg).filter(Boolean);
   const at = D.cfg.atualizado_em;
-  app.innerHTML = `<h1>Suas campanhas</h1><p class="mudo">${at ? 'Números das redes atualizados em ' + quando(at) + '.' : 'Ainda sem números.'}</p>
+  app.innerHTML = `${G.blocoHoje()}<h2>Suas campanhas</h2><p class="mudo">${at ? 'Números das redes atualizados em ' + quando(at) + '.' : 'Ainda sem números.'}</p>
   <div class="nums"><div><b>${rs(t.g)}</b><span>gastos</span></div><div><b>${t.c}</b><span>contatos</span></div><div><b>${rs(t.c ? t.g / t.c : null)}</b><span>por contato</span></div></div>
-  ${novos.length ? `<a class="bt" style="background:var(--faixa);border-color:var(--faixa);color:#20262b;width:100%" href="#contatos">${novos.length === 1 ? '1 contato esperando' : novos.length + ' contatos esperando'} você chamar</a>` : ''}
   ${semMeta.length ? `<div class="aviso">Falta o lucro de <b>${semMeta.map(n => esc(n.nome)).join(', ')}</b>. Sem ele, não dá para saber até quanto vale pagar por contato. <a href="#negocios">Preencher</a></div>` : ''}
   <h2>Campanha por campanha</h2>${an.map(({ c, a }) => `<section class="cx"><div class="lado"><div><h3>${esc(c.nome)}</h3><span class="mudo">${rede(c.rede)}, ${rs(c.verba_dia)} por dia</span></div><span class="sinal ${a.cor}">${a.titulo}</span></div>
     <div class="mini"><span><b>${rs(a.g)}</b> gastos</span><span><b>${a.i.toLocaleString('pt-BR')}</b> exibições</span><span><b>${a.k}</b> cliques</span><span><b>${a.c}</b> contatos</span>${a.custo != null ? `<span><b>${rs(a.custo)}</b> por contato${a.alvo ? ` (ideal até ${rs(a.alvo.alvo)})` : ''}</span>` : ''}</div>
@@ -59,11 +64,10 @@ const PASSOS = {
   tiktok: ['Crie a conta de anúncios em ads.tiktok.com com o seu login do TikTok. Escolha Brasil, Real e o seu CPF.', 'Coloque saldo ou cartão na área de faturamento.', 'Peça ao Claude: “conecta o TikTok”. Ele manda o link, e você toca em autorizar.', 'Reserve pelo menos US$ 20 por dia para cada grupo de anúncios.']
 };
 function redes() {
-  app.innerHTML = `<h1>Como publicar em cada rede</h1><p class="mudo">O Gestor prepara o plano e o criativo. O Claude publica depois do seu ok.</p>${Object.keys(REDES).map(r => { const x = estadoRede(r); return `<section class="cx"><div class="lado"><h3>${rede(r)}</h3><span class="sinal ${x.cor}">${esc(x.situacao)}</span></div><ol class="lista" style="margin-top:10px">${PASSOS[r].map(p => `<li>${esc(p)}</li>`).join('')}</ol>${r === 'youtube' ? '<a class="bt sec" href="#criar">Criar vídeo</a>' : ''}${r === 'tiktok' ? '<a class="bt sec" href="https://ads.tiktok.com/" target="_blank" rel="noopener">Abrir o TikTok Ads</a>' : ''}</section>`; }).join('')}`;
+  app.innerHTML = `<h1>Como publicar em cada rede</h1><p class="mudo">O app prepara o plano e o criativo. O Claude publica depois do seu ok.</p>${Object.keys(REDES).map(r => { const x = estadoRede(r); return `<section class="cx"><div class="lado"><h3>${rede(r)}</h3><span class="sinal ${x.cor}">${esc(x.situacao)}</span></div><ol class="lista" style="margin-top:10px">${PASSOS[r].map(p => `<li>${esc(p)}</li>`).join('')}</ol>${r === 'youtube' ? '<a class="bt sec" href="#criar">Criar vídeo</a>' : ''}${r === 'tiktok' ? '<a class="bt sec" href="https://ads.tiktok.com/" target="_blank" rel="noopener">Abrir o TikTok Ads</a>' : ''}</section>`; }).join('')}`;
 }
 
-const MSG = { energia: 'Você pediu a análise grátis da sua conta de luz. Pode me enviar uma foto ou o PDF da fatura?', telecom: 'Você pediu para comparar seu plano de celular. Quanto você paga por mês hoje?', evento: 'Você demonstrou interesse no nosso evento. Posso confirmar a sua presença?', imoveis: 'Você pediu informações sobre imóveis. Qual bairro você procura?', camisaria: 'Você pediu um orçamento de camisas. Qual a quantidade e para qual data?', moda: 'Você se interessou pelas nossas peças. Qual modelo e tamanho você procura?' };
-const linkZap = (x) => { const n = neg(x.negocio_id); return `https://wa.me/${zapNum(x.whatsapp)}?text=${encodeURIComponent(`Olá, ${nomeProprio(x.nome)}! Aqui é o Luiz Castro${n ? ', da ' + n.nome.replace(/^(iGreen|Horizontal).*/, '$1') : ''}. ${MSG[n?.modelo] || 'Recebi o seu contato. Como posso ajudar?'}`)}`; };
+const linkZap = (x) => `https://wa.me/${zapNum(x.whatsapp)}?text=${encodeURIComponent(mensagem(x, neg(x.negocio_id)))}`;
 const ROT = { tipo: 'Tipo', cnpj: 'CNPJ', distribuidora: 'Distribuidora', valor_fatura: 'Conta de luz', consumo_kwh: 'Consumo', enviou_fatura: 'Enviou a fatura', termo: 'Pesquisou por', anuncio: 'Anúncio', autorizou_contato: 'Autorizou contato' };
 const detalhe = (k, v) => k === 'valor_fatura' ? rs(v) + (Number(v) >= 20000 ? ' (confirme o valor)' : '') : k === 'consumo_kwh' ? v + ' kWh' : typeof v === 'boolean' ? (v ? 'Sim' : 'Não') : v === 'PF' ? 'Pessoa física' : v === 'PJ' ? 'Empresa' : String(v);
 function contatos() {
@@ -82,16 +86,33 @@ function contatos() {
   $('#fc [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('#add').onclick = () => editarContato();
   if ($('#csv')) $('#csv').onclick = () => baixar(lista);
-  app.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editarContato(D.cont.find(x => x.id === Number(b.dataset.ed))));
-  app.querySelectorAll('[data-et]').forEach(s => s.onchange = () => mudarEtapa(Number(s.dataset.et), s.value));
-  app.querySelectorAll('[data-zap]').forEach(b => b.onclick = () => { const x = D.cont.find(y => y.id === Number(b.dataset.zap)); if (x.etapa === 'novo') mudarEtapa(x.id, 'chamado'); });
+  ligarContatos();
 }
+function ligarContatos() {
+  const q = (id) => D.cont.find(x => x.id === Number(id));
+  app.querySelectorAll('[data-edc]').forEach(b => b.onclick = () => editarContato(q(b.dataset.edc)));
+  app.querySelectorAll('[data-et]').forEach(s => s.onchange = () => mudarEtapa(Number(s.dataset.et), s.value));
+  app.querySelectorAll('[data-vd]').forEach(b => b.onclick = () => registrarVenda(q(b.dataset.vd)));
+  app.querySelectorAll('[data-zap]').forEach(b => b.onclick = () => { // conta o toque e agenda o próximo
+    const x = q(b.dataset.zap), etapa = x.etapa === 'novo' ? 'chamado' : x.etapa, toques = x.etapa === 'novo' ? 0 : x.toques + 1;
+    salvarContato(x, { etapa, toques, proximo_em: proximoToque(etapa, toques, hoje()) });
+  });
+}
+async function salvarContato(x, L, msg) { try { ck(await sb.from('gt_contatos').update({ ...L, atualizado_em: new Date().toISOString() }).eq('id', x.id)); Object.assign(x, L); rota(); if (msg) avisar(msg); return true; } catch (e) { avisar(e.message); rota(); } }
+const comprou = (x) => D.vendas.filter(v => v.contato_id === x.id).reduce((a, v) => a + Number(v.valor), 0);
 const cartao = (x) => `<article class="cx"><div class="lado"><div><h3>${esc(x.nome)}</h3><span class="mudo">${[x.cidade && esc(x.cidade) + (x.uf ? '/' + esc(x.uf) : ''), quando(x.chegou_em)].filter(Boolean).join(', ')}</span></div>
-  <select data-et="${x.id}" aria-label="Etapa de ${esc(x.nome)}" style="width:auto;padding:8px 10px;font-weight:700">${Object.entries(ETAPAS).map(([k, n]) => `<option value="${k}" ${k === x.etapa ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-  <dl>${x.whatsapp ? `<dt>WhatsApp</dt><dd>${esc(fone(x.whatsapp))}</dd>` : ''}${x.email ? `<dt>E-mail</dt><dd>${esc(x.email)}</dd>` : ''}<dt>Como chegou</dt><dd>${CANAL[x.canal]}</dd>${Object.entries(x.detalhes || {}).filter(([k, v]) => ROT[k] && v !== '').map(([k, v]) => `<dt>${ROT[k]}</dt><dd>${esc(detalhe(k, v))}</dd>`).join('')}${Object.entries(x.detalhes?.respostas || {}).map(([k, v]) => `<dt>${esc(k.replaceAll('_', ' '))}</dt><dd>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('')}${x.valor_venda ? `<dt>Venda</dt><dd>${rs(x.valor_venda)}</dd>` : ''}${x.notas ? `<dt>Anotações</dt><dd style="white-space:pre-line">${esc(x.notas)}</dd>` : ''}</dl>
-  <div class="acoes">${x.whatsapp ? `<a class="bt zap" data-zap="${x.id}" href="${linkZap(x)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : ''}<button class="sec" data-ed="${x.id}">Editar</button></div></article>`;
+  <select data-et="${x.id}" aria-label="Etapa de ${esc(x.nome)}" style="width:auto;flex:none;padding:8px 10px;font-weight:700">${Object.entries(ETAPAS).map(([k, n]) => `<option value="${k}" ${k === x.etapa ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <dl>${x.whatsapp ? `<dt>WhatsApp</dt><dd>${esc(fone(x.whatsapp))}</dd>` : ''}${x.email ? `<dt>E-mail</dt><dd>${esc(x.email)}</dd>` : ''}<dt>Como chegou</dt><dd>${CANAL[x.canal]}</dd>${Object.entries(x.detalhes || {}).filter(([k, v]) => ROT[k] && v !== '').map(([k, v]) => `<dt>${ROT[k]}</dt><dd>${esc(detalhe(k, v))}</dd>`).join('')}${Object.entries(x.detalhes?.respostas || {}).map(([k, v]) => `<dt>${esc(k.replaceAll('_', ' '))}</dt><dd>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('')}${x.motivo_perda && x.etapa === 'perdido' ? `<dt>Motivo</dt><dd>${esc(x.motivo_perda)}</dd>` : ''}${comprou(x) ? `<dt>Comprou</dt><dd><b>${rs(comprou(x))}</b></dd>` : ''}${x.proximo_em ? `<dt>Próximo retorno</dt><dd>${x.proximo_em <= hoje() ? '<b>hoje</b>' : x.proximo_em.split('-').reverse().slice(0, 2).join('/')}</dd>` : ''}${x.notas ? `<dt>Anotações</dt><dd style="white-space:pre-line">${esc(x.notas)}</dd>` : ''}</dl>
+  <div class="acoes">${x.whatsapp && x.motivo_perda !== 'Pediu para parar' ? `<a class="bt zap" data-zap="${x.id}" href="${linkZap(x)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : ''}<button class="sec" data-vd="${x.id}">Registrar venda</button><button class="sec" data-edc="${x.id}">Editar</button></div></article>`;
 async function mudarEtapa(id, etapa) {
-  try { ck(await sb.from('gt_contatos').update({ etapa, atualizado_em: new Date().toISOString() }).eq('id', id)); const x = D.cont.find(y => y.id === id); x.etapa = etapa; barra('contatos'); contatos(); avisar('Etapa: ' + ETAPAS[etapa]); if (etapa === 'fechado' && !x.valor_venda) editarContato(x); } catch (e) { avisar(e.message); contatos(); }
+  const x = D.cont.find(y => y.id === id);
+  if (etapa === 'fechado' && !comprou(x)) { rota(); return registrarVenda(x); }
+  if (etapa === 'perdido') { abrirFolha(`<h2>Por que não fechou?</h2><form><label>Motivo<select name="m">${MOTIVOS.map(m => `<option>${m}</option>`).join('')}</select></label><div class="acoes"><button type="submit">Salvar</button><button type="button" class="sec" data-fechar>Cancelar</button></div></form>`); rota(true); $('form', folha).onsubmit = async (e) => { e.preventDefault(); const m = e.target.m.value; folha.close(); salvarContato(x, { etapa, motivo_perda: m, proximo_em: null, toques: 0 }, 'Motivo guardado'); }; return; }
+  salvarContato(x, { etapa, motivo_perda: null, toques: 0, proximo_em: proximoToque(etapa, 0, hoje()) }, 'Etapa: ' + ETAPAS[etapa]);
+}
+function registrarVenda(x) {
+  abrirFolha(`<h2>Venda para ${esc(x.nome)}</h2><form><label>Valor<input name="valor" inputmode="decimal" required></label><label>Dia<input name="dia" type="date" required max="${hoje()}" value="${hoje()}"></label><label>O que comprou<input name="obs" maxlength="120"></label><div class="acoes"><button type="submit">Salvar venda</button><button type="button" class="sec" data-fechar>Cancelar</button></div></form>`);
+  $('form', folha).onsubmit = (e) => { e.preventDefault(); const d = dadosDe(e.target), v = num(d.valor); gravar(e.target, async () => { if (!(v > 0)) throw new Error('Informe o valor da venda.'); ck(await sb.from('gt_vendas').insert({ contato_id: x.id, negocio_id: x.negocio_id, campanha_id: x.campanha_id, valor: v, dia: d.dia, obs: d.obs.trim() || null })); ck(await sb.from('gt_contatos').update({ etapa: 'fechado', motivo_perda: null, toques: 0, proximo_em: proximoToque('fechado', 0, hoje()), atualizado_em: new Date().toISOString() }).eq('id', x.id)); }); };
 }
 function abrirFolha(html) { folha.innerHTML = html; folha.showModal(); $('[data-fechar]', folha).onclick = () => folha.close(); }
 const dadosDe = (f) => Object.fromEntries(new FormData(f));
@@ -101,18 +122,18 @@ function editarContato(x = null) {
   abrirFolha(`<h2>${x ? 'Editar contato' : 'Adicionar contato'}</h2><form><label>Nome<input name="nome" required maxlength="120" value="${esc(x?.nome)}"></label><label>WhatsApp com DDD<input name="whatsapp" inputmode="tel" value="${esc(fone(x?.whatsapp))}"></label>
   <label>Campanha<select name="campanha_id"><option value="">Sem campanha</option>${D.camp.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${REDES[c.rede].curto}: ${esc(c.nome)}</option>`).join('')}</select></label>
   <div class="dois"><label>Cidade<input name="cidade" value="${esc(x?.cidade)}"></label><label>Estado<input name="uf" maxlength="2" value="${esc(x?.uf)}"></label></div>
-  <label>Valor da venda <small>(quando fechar)</small><input name="valor_venda" inputmode="decimal" value="${x?.valor_venda ?? ''}"></label><label>Anotações<textarea name="notas">${esc(x?.notas)}</textarea></label>
+  <label>Próximo retorno<input name="proximo_em" type="date" value="${x?.proximo_em ?? ''}"></label><label>Anotações<textarea name="notas">${esc(x?.notas)}</textarea></label>
   <div class="acoes"><button type="submit">Salvar</button><button type="button" class="sec" data-fechar>Cancelar</button></div></form>`);
   $('form', folha).onsubmit = (e) => { e.preventDefault(); const f = e.target, d = dadosDe(f); gravar(f, async () => {
     const z = so(d.whatsapp); if (z && z.length < 10) throw new Error('Confira o WhatsApp: falta número ou DDD.');
-    const c = camp(Number(d.campanha_id)), L = { nome: d.nome.trim(), whatsapp: z ? zapNum(z) : null, cidade: d.cidade.trim() || null, uf: d.uf.trim().toUpperCase() || null, valor_venda: num(d.valor_venda), notas: d.notas.trim() || null, campanha_id: c?.id ?? null, negocio_id: c?.negocio_id ?? x?.negocio_id ?? null, rede: c?.rede ?? null, atualizado_em: new Date().toISOString() };
-    if (!x) { if (z && D.cont.some(y => y.whatsapp === L.whatsapp && y.campanha_id === L.campanha_id)) throw new Error('Este número já está nesta campanha.'); L.canal = 'whatsapp'; L.etapa = 'conversando'; }
+    const c = camp(Number(d.campanha_id)), L = { nome: d.nome.trim(), whatsapp: z ? zapNum(z) : null, cidade: d.cidade.trim() || null, uf: d.uf.trim().toUpperCase() || null, proximo_em: d.proximo_em || null, notas: d.notas.trim() || null, campanha_id: c?.id ?? null, negocio_id: c?.negocio_id ?? x?.negocio_id ?? null, rede: c?.rede ?? null, atualizado_em: new Date().toISOString() };
+    if (!x) { if (z && D.cont.some(y => y.whatsapp === L.whatsapp && y.campanha_id === L.campanha_id)) throw new Error('Este número já está nesta campanha.'); L.canal = 'whatsapp'; L.etapa = 'conversando'; L.proximo_em ||= proximoToque('conversando', 0, hoje()); }
     ck(await (x ? sb.from('gt_contatos').update(L).eq('id', x.id) : sb.from('gt_contatos').insert(L)));
   }); };
 }
 function baixar(l) {
   const q = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t]/.test(t)) t = "'" + t; return '"' + t.replaceAll('"', '""') + '"'; };
-  const t = [['Nome', 'WhatsApp', 'E-mail', 'Cidade', 'UF', 'Negócio', 'Campanha', 'Rede', 'Como chegou', 'Etapa', 'Conta de luz', 'Venda', 'Chegou em', 'Anotações'], ...l.map(x => [x.nome, fone(x.whatsapp), x.email, x.cidade, x.uf, neg(x.negocio_id)?.nome, camp(x.campanha_id)?.nome, REDES[x.rede]?.nome, CANAL[x.canal], ETAPAS[x.etapa], x.detalhes?.valor_fatura, x.valor_venda, quando(x.chegou_em), x.notas])].map(r => r.map(q).join(';')).join('\r\n');
+  const t = [['Nome', 'WhatsApp', 'E-mail', 'Cidade', 'UF', 'Negócio', 'Campanha', 'Rede', 'Como chegou', 'Etapa', 'Conta de luz', 'Venda', 'Chegou em', 'Anotações'], ...l.map(x => [x.nome, fone(x.whatsapp), x.email, x.cidade, x.uf, neg(x.negocio_id)?.nome, camp(x.campanha_id)?.nome, REDES[x.rede]?.nome, CANAL[x.canal], ETAPAS[x.etapa], x.detalhes?.valor_fatura, comprou(x) || '', quando(x.chegou_em), x.notas])].map(r => r.map(q).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + t], { type: 'text/csv' })); a.download = `contatos-${hoje()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
@@ -130,7 +151,7 @@ function novo() {
   f.onsubmit = (e) => { e.preventDefault(); const d = dadosDe(f), v = num(d.verba), redes = Object.keys(REDES).filter(k => d['r_' + k]);
     if (!(v > 0)) return avisar('Informe a verba por dia.'); if (!redes.length) return avisar('Escolha pelo menos uma rede.');
     rascunho = { negocio: Number(d.negocio), oferta: d.oferta, servico: d.servico, cidade: d.cidade, verba: v, dias: Number(d.dias), redes };
-    const p = montarPlano(neg(rascunho.negocio), rascunho, Number(D.cfg.dolar)); mostrar({ nome: neg(rascunho.negocio).nome, negocio_id: rascunho.negocio, entrada: rascunho, plano: p, status: 'novo' }); };
+    const p = montarPlano(neg(rascunho.negocio), { ...rascunho, reais: D.pal.filter(x => x.negocio_id === rascunho.negocio) }, Number(D.cfg.dolar)); mostrar({ nome: neg(rascunho.negocio).nome, negocio_id: rascunho.negocio, entrada: rascunho, plano: p, status: 'novo' }); };
 }
 const li = (l) => `<ul class="lista">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 const textoRede = (r) => [`${REDES[r.rede].nome.toUpperCase()}, ${rs(r.dia)}/dia`, `${r.tipo}. Objetivo: ${r.objetivo}`, '', 'PÚBLICO', ...r.publico, ...(r.palavras ? ['', 'PALAVRAS-CHAVE', ...r.palavras.map(x => `"${x}"`), '', 'NEGATIVAS', ...r.negativas, '', 'TÍTULOS', ...r.titulos, '', 'DESCRIÇÕES', ...r.descricoes] : []), ...(r.textos ? ['', 'TEXTOS', ...r.textos] : []), ...(r.roteiro ? ['', 'ROTEIRO DO VÍDEO', ...r.roteiro.map(x => x.join(': '))] : []), ...(r.chamada ? ['', 'TÍTULO: ' + r.chamada] : []), '', 'COMO CONDUZIR', ...r.passos, ...(r.link ? ['', 'LINK: ' + r.link] : [])].join('\n');
@@ -156,10 +177,10 @@ function mostrar(o) {
   if ($('#aq')) $('#aq').onclick = () => muda('arquivado', 'Arquivado');
 }
 function planos() {
-  app.innerHTML = `<div class="lado"><h1>Planos</h1><a class="bt" style="background:var(--faixa);border-color:var(--faixa);color:#20262b" href="#novo">Montar plano</a></div>${D.plano.map(o => `<section class="cx"><div class="lado"><div><h3>${o.id}. ${esc(o.nome)}</h3><span class="mudo">${rs(o.plano.verba)} por dia, ${o.plano.dias} dias, ${o.plano.redes.map(r => REDES[r.rede].curto).join(' e ')}</span></div><span class="sinal ${o.status === 'publicado' ? 'verde' : o.status === 'aprovado' ? 'amarelo' : 'cinza'}">${{ rascunho: 'Rascunho', aprovado: 'Aprovado', publicado: 'Publicado' }[o.status]}</span></div><div class="acoes"><a class="bt sec" href="#plano/${o.id}">Abrir</a></div></section>`).join('') || '<p class="vazio">Nenhum plano salvo ainda.</p>'}`;
+  app.innerHTML = `<div class="lado"><h1>Planos</h1><a class="bt" style="background:var(--faixa);border-color:var(--faixa);color:#161513" href="#novo">Montar plano</a></div>${D.plano.map(o => `<section class="cx"><div class="lado"><div><h3>${o.id}. ${esc(o.nome)}</h3><span class="mudo">${rs(o.plano.verba)} por dia, ${o.plano.dias} dias, ${o.plano.redes.map(r => REDES[r.rede].curto).join(' e ')}</span></div><span class="sinal ${o.status === 'publicado' ? 'verde' : o.status === 'aprovado' ? 'amarelo' : 'cinza'}">${{ rascunho: 'Rascunho', aprovado: 'Aprovado', publicado: 'Publicado' }[o.status]}</span></div><div class="acoes"><a class="bt sec" href="#plano/${o.id}">Abrir</a></div></section>`).join('') || '<p class="vazio">Nenhum plano salvo ainda.</p>'}`;
 }
 function negocios() {
-  app.innerHTML = `<div class="lado"><h1>Negócios</h1><button class="am" id="add">Adicionar</button></div><p class="mudo">Com o lucro de cada um, o Gestor calcula até quanto vale pagar por contato.</p>${D.neg.map(n => { const a = custoAlvo(n); return `<section class="cx"><h3>${esc(n.nome)}</h3><span class="mudo">${esc(MODELOS[n.modelo]?.nome)}, ${esc(n.cidade || 'sem local')}</span><p style="margin:8px 0 0">${a ? `Pague até <b>${rs(a.alvo)}</b> por contato. Limite: ${rs(a.limite)}.` : '<span class="sinal amarelo">Falta preencher o lucro</span>'}</p><div class="acoes"><button class="sec" data-ed="${n.id}">Editar</button></div></section>`; }).join('')}`;
+  app.innerHTML = `<div class="lado"><h1>Negócios</h1><button class="am" id="add">Adicionar</button></div><p class="mudo">Com o lucro de cada um, o app calcula até quanto vale pagar por contato.</p>${D.neg.map(n => { const a = custoAlvo(n); return `<section class="cx"><h3>${esc(n.nome)}</h3><span class="mudo">${esc(MODELOS[n.modelo]?.nome)}, ${esc(n.cidade || 'sem local')}</span><p style="margin:8px 0 0">${a ? `Pague até <b>${rs(a.alvo)}</b> por contato. Limite: ${rs(a.limite)}.` : '<span class="sinal amarelo">Falta preencher o lucro</span>'}</p><div class="acoes"><button class="sec" data-ed="${n.id}">Editar</button></div></section>`; }).join('')}`;
   $('#add').onclick = () => editarNegocio(); app.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => editarNegocio(neg(Number(b.dataset.ed))));
 }
 function editarNegocio(n = null) {
@@ -180,16 +201,17 @@ function editarNegocio(n = null) {
   }); };
 }
 function entrar(msg = '') {
-  $('#barra').hidden = true; $('#sair').hidden = true; D = null;
-  app.innerHTML = `<h1>Entrar</h1><p class="mudo">Use o mesmo e-mail e senha do Radar Energia.</p>${msg ? `<div class="aviso">${esc(msg)}</div>` : ''}<form id="f"><label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><div class="acoes"><button type="submit" style="width:100%">Entrar</button></div></form><p style="margin-top:16px"><a href="../">Esqueci a senha (abre o Radar Energia)</a></p>`;
+  $('#barra').hidden = true; $('#sair').hidden = true; $('#topo').hidden = true; D = null;
+  app.innerHTML = `<div class="entrada"><img src="logo.png" alt="Castro Performance"></div><h1>Entrar</h1><p class="mudo">Use o mesmo e-mail e senha do Radar Energia.</p>${msg ? `<div class="aviso">${esc(msg)}</div>` : ''}<form id="f"><label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><div class="acoes"><button type="submit" style="width:100%">Entrar</button></div></form><p style="margin-top:16px"><a href="../">Esqueci a senha (abre o Radar Energia)</a></p>`;
   $('#f').onsubmit = async (e) => { e.preventDefault(); const f = e.target, d = dadosDe(f), b = $('button', f); b.disabled = true; const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.senha }); if (error) { b.disabled = false; return avisar(/invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Tente de novo.'); } iniciar(); };
 }
+const G = telasGestao({ $, app, sb, esc, rs, num, avisar, ck, rede, abrirFolha, folha, gravar, copiar, recarregar: carregar, rota: () => rota(), dados: () => D, neg, camp, hoje, cartaoContato: (x) => cartao(x), ligarContatos });
 const C2 = telasCriativos({ $, app, sb, esc, avisar, ck, rede, abrirFolha, folha, recarregar: carregar, dados: () => D, neg });
-function rota() {
+function rota(manter) {
   C2.sair();
-  if (!D) return; if (folha.open) folha.close();
-  const [a, ...resto] = (location.hash.slice(1) || 'painel').split('/'), [id] = resto, T = { painel, contatos, novo, planos, negocios, redes, criativos: C2.lista, criar: () => C2.criar(...resto), criativo: () => C2.abrir(Number(id)) };
-  barra({ plano: 'planos', novo: 'planos', criar: 'criativos', criativo: 'criativos', redes: 'painel' }[a] || a);
+  if (!D) return; if (folha.open && manter !== true) folha.close();
+  const [a, ...resto] = (location.hash.slice(1) || 'painel').split('/'), [id] = resto, T = { ...G.telas, painel, contatos, novo, planos, negocios, redes, criativos: C2.lista, criar: () => C2.criar(...resto), criativo: () => C2.abrir(Number(id)) };
+  barra({ plano: 'planos', novo: 'planos', criar: 'criativos', criativo: 'criativos', redes: 'mais', negocios: 'mais' }[a] || (G.telas[a] ? 'mais' : a));
   if (a === 'plano') { const o = D.plano.find(x => x.id === Number(id)); return o ? mostrar(o) : planos(); }
   (T[a] || painel)();
 }
@@ -197,12 +219,12 @@ async function iniciar() {
   const { data } = await sb.auth.getSession(); if (!data.session) return entrar();
   try {
     const pf = ck(await sb.from('profiles').select('papel').eq('id', data.session.user.id).maybeSingle());
-    if (pf?.papel !== 'admin') return entrar('Esta conta não tem acesso ao Gestor de Tráfego.');
+    if (pf?.papel !== 'admin') return entrar('Esta conta não tem acesso ao Castro Performance.');
     await carregar(); rota();
   } catch (e) { app.innerHTML = `<p class="vazio">${esc(e.message)}</p><div class="acoes" style="justify-content:center"><button id="de-novo">Tentar de novo</button></div>`; $('#de-novo').onclick = iniciar; }
 }
 $('#sair').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); entrar(); };
 addEventListener('hashchange', () => { scrollTo(0, 0); rota(); });
-document.addEventListener('visibilitychange', async () => { if (document.hidden || !D || folha.open || /^#(novo|plano|cria)/.test(location.hash)) return; try { await carregar(); rota(); } catch {} });
+document.addEventListener('visibilitychange', async () => { if (document.hidden || !D || folha.open || /^#(novo|plano|cria|diagnostico|metas|palavras|tarefas)/.test(location.hash)) return; try { await carregar(); rota(); } catch {} });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 iniciar();

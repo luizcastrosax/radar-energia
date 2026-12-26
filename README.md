@@ -98,7 +98,7 @@ App do estacionamento: pátio, entrada e saída por placa, ticket no WhatsApp, c
 - Acesso próprio, fora do Supabase Auth: funcionário com PIN de 6 números, administrador com senha.
 - Modo teste (`teste = true`) separa os registros de treino do pátio, do caixa e do painel.
 
-## Gestor de Tráfego (`trafego/`)
+## Castro Performance (`trafego/`, antes Gestor de Tráfego)
 Campanhas, contatos e planos de anúncio de todos os negócios (Google Ads, Meta Ads, YouTube e TikTok Ads). Endereço: https://luizcastrosax.github.io/radar-energia/trafego/
 - Entra com a conta do Radar Energia, só administrador. Tabelas `gt_*` (`supabase/trafego.sql`), sem alterar as dos outros apps.
 - **Contatos**: `gt_absorver()` copia os cadastros de `captacoes` (só leitura) para `gt_contatos`, com campanha e rede. Conversas que só existem no WhatsApp são adicionadas à mão.
@@ -107,3 +107,5 @@ Campanhas, contatos e planos de anúncio de todos os negócios (Google Ads, Meta
 - Testes: `node tests/trafego.mjs` e `python3 tests/mobile_trafego.py`.
 - **Criativos** (`js/criativos.js`, `js/arte.js`, `js/video.js`, tabela `gt_criativos`): artes em canvas e vídeo MP4 (WebCodecs + Mediabunny, licença MPL-2.0 em `lib/`) feitos no aparelho e guardados no bucket `criativos`, pasta `trafego/`. As medidas de cada rede ficam em `FORMATOS`.
 - **Vídeo no YouTube**: o anúncio usa o link do YouTube salvo no criativo. Teste no celular: `python3 tests/mobile_trafego.py <saída> <foto1> <foto2>`.
+- **Método completo** (`js/gestao.js`, `js/conhecimento.js`, `js/calculos.js`): diagnóstico, metas, indicadores, retornos com cadência, roteiros, conteúdo, palavras (`dados/palavras.json`, Google Ads), testes A/B, tarefas, relatório em PDF e central das 12 áreas. Teste das contas: `node tests/calculos.mjs`.
+- `gt_horizontal()` só lê um resumo do CRM da camisaria. Marca: `logo.png` e `icone-*.png`, recortados do arquivo original do Luiz.
