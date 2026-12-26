@@ -1,4 +1,5 @@
 // Moldura do app: login, barra de cima, navegação e ligação dos botões.
+import { EMAIL_PRONTO } from '../config.js';
 import * as B from './base.js';
 import * as Ap from './aparelho.js';
 import { S, sessao, admin, ganchos, api, atualizar, aviso, folha, fecharFolha, instalado, adiado, campo, ops, pode, local } from './nucleo.js';
@@ -43,7 +44,17 @@ function telaLogin() {
   pintado = ''; const lk = linkAtivar(), cod = lk?.codigo;
   raiz.innerHTML = `<div class="entrada">${marca}
   <form class="cartao" data-f="${cod ? 'ativar' : 'entrar'}">${cod ? `${lk.login ? `<h2>Crie uma nova senha</h2><p>Para o usuário <strong>${B.esc(lk.login)}</strong>.</p><input type="hidden" name="nome" value="${B.esc(lk.nome || lk.login)}"><input class="so-leitor" name="login" value="${B.esc(lk.login)}" autocomplete="username" readonly tabindex="-1">` : `<h2>Crie o seu acesso de administrador</h2>${campo('Seu nome', 'nome', '', 'autocomplete="name" maxlength="60" required')}${campo('Usuário', 'login', '', 'autocapitalize="none" autocomplete="username" maxlength="80" required', 'Pode ser o seu e-mail.')}`}${campo('Senha', 'senha', '', 'type="password" autocomplete="new-password" minlength="8" required', '8 caracteres ou mais.')}${verSenha}<button class="bt largo">${lk.login ? 'Salvar senha e entrar' : 'Criar acesso e entrar'}</button>`
-    : `${campo('Usuário', 'login', sessao.login(), 'autocapitalize="none" autocomplete="username" required')}${campo('PIN ou senha', 'senha', '', 'type="password" autocomplete="current-password" required')}${verSenha}<button class="bt largo">Entrar</button><p class="nota">Esqueceu? Peça ao administrador para criar um novo PIN.</p>${baixar()}`}</form></div>`;
+    : `${campo('Usuário', 'login', sessao.login(), 'autocapitalize="none" autocomplete="username" required')}${campo('PIN ou senha', 'senha', '', 'type="password" autocomplete="current-password" required')}${verSenha}<button class="bt largo">Entrar</button>${EMAIL_PRONTO ? '<button class="bt claro largo" type="button" data-a="esqueci">Esqueci minha senha</button>' : '<p class="nota">Esqueceu? Peça ao administrador para criar um novo PIN.</p>'}${baixar()}`}</form></div>`;
+}
+
+function telaEsqueci() {
+  pintado = ''; raiz.innerHTML = `<div class="entrada">${marca}<form class="cartao" data-f="esqueci"><h2>Criar nova senha</h2><p>Vou mandar um link para o e-mail do administrador. Ele abre a tela para criar a senha nova.</p>${campo('E-mail', 'email', sessao.login().includes('@') ? sessao.login() : '', 'type="email" inputmode="email" autocapitalize="none" autocomplete="email" required')}<button class="bt largo">Enviar para o meu e-mail</button><button class="bt claro largo" type="button" data-a="ir-login">Voltar</button><p class="nota">Funcionário: peça ao administrador para criar um novo PIN.</p></form></div>`;
+}
+// Volta do e-mail: #access_token=... A prova fica só na memória e sai do endereço na hora.
+let prova = null;
+const voltouDoEmail = () => { const q = new URLSearchParams(location.hash.slice(1)); if (q.get('access_token')) { prova = q.get('access_token'); history.replaceState(null, '', location.pathname); return 'ok'; } if (q.get('error_code') || q.get('error')) { history.replaceState(null, '', location.pathname); return 'vencido'; } return ''; };
+function telaNovaSenha() {
+  pintado = ''; raiz.innerHTML = `<div class="entrada">${marca}<form class="cartao" data-f="nova-senha"><h2>Crie a sua nova senha</h2>${campo('Nova senha', 'senha', '', 'type="password" autocomplete="new-password" minlength="8" required', '8 caracteres ou mais. Maiúsculas e minúsculas fazem diferença.')}${verSenha}<button class="bt largo">Salvar e entrar</button></form></div>`;
 }
 
 async function ir(tela, troca) {
@@ -88,7 +99,7 @@ const CLIQUE = {
   'form-equipe': G.formEquipe, 'ver-equipe': d => G.verEquipe(d.id),
   ativo: async d => { S.cache.equipe = await api('equipe_salvar', { id: d.id, ativo: d.v }); fecharFolha(); await atualizar(); desenhar(true); aviso(d.v === 'true' ? 'Acesso liberado.' : 'Acesso bloqueado.'); },
   convidar: async d => { const t = G.convite(d.id); if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e.name === 'AbortError') return; } } if (await B.copiar(t)) aviso('Mensagem copiada. Cole no WhatsApp.'); else folha('Copie a mensagem', `<textarea rows="8" readonly>${B.esc(t)}</textarea>`); },
-  senha: G.formSenha, sair: async () => { try { await api('sair'); } catch { /* sai mesmo sem internet */ } ganchos.sair(); },
+  esqueci: telaEsqueci, senha: G.formSenha, sair: async () => { try { await api('sair'); } catch { /* sai mesmo sem internet */ } ganchos.sair(); },
   instalar: async () => { if (!convitePwa) return comoInstalar(); const c = convitePwa; convitePwa = null; await c.prompt(); },
   adiar: () => { adiado.adia(); desenhar(true); }, 'ir-login': () => { history.replaceState(null, '', location.pathname); telaLogin(); },
   convite: async d => { S.cache.convite = await api('convite', { tipo: d.tipo }); desenhar(true); aviso(d.tipo === 'gerar' ? 'Link pronto para enviar.' : 'Link cancelado. Ninguém mais se cadastra por ele.'); },
@@ -99,6 +110,8 @@ const CLIQUE = {
 // O preenchimento automático pode insistir numa senha antiga: depois de um erro o campo volta vazio e visível.
 const limpaSenha = () => { const f = document.querySelector('[data-f=entrar]'); if (!f) return; f.senha.value = ''; f.senha.type = 'text'; f.querySelector('[data-ver-senha]').checked = true; f.senha.focus(); };
 const ENVIO = {
+  esqueci: async p => { const email = p.email.trim().toLowerCase(); await B.pedirEmail(email); raiz.innerHTML = `<div class="entrada">${marca}<div class="cartao"><h2>Confira o seu e-mail</h2><p>Se <strong>${B.esc(email)}</strong> for o e-mail do administrador, o link chega em instantes. Abra o mais recente e toque nele.</p><p class="nota">Não achou? Olhe também o spam. O link vale uma vez só.</p><button class="bt claro largo" type="button" data-a="ir-login">Voltar</button></div></div>`; },
+  'nova-senha': async p => { const r = await B.rpc('p10_api', { acao: 'recuperar', p: { senha: p.senha } }, prova); if (r.erro) throw new Error(r.erro); prova = null; sessao.lembra(r.login); sessao.define(r.token); await comeca(); aviso('Senha nova salva.'); },
   entrar: async p => { const r = await api('entrar', p); if (r.erro) { limpaSenha(); throw new Error(r.erro === 'Usuário ou senha incorretos.' ? 'Senha não confere. Se o celular preencheu sozinho, digite a senha nova.' : r.erro); } sessao.lembra(p.login.trim().toLowerCase()); sessao.define(r.token); await comeca(); },
   ativar: async p => { const r = await api('ativar', { ...p, codigo: linkAtivar().codigo }); if (r.erro) throw new Error(r.erro); history.replaceState(null, '', location.pathname); sessao.lembra(p.login.trim().toLowerCase()); sessao.define(r.token); await comeca(); },
   cadastrar: async p => { if (!/^\d{6}$/.test(p.senha)) throw new Error('O PIN precisa ter 6 números.'); if (p.senha !== p.senha2) throw new Error('Os dois PINs estão diferentes.'); const r = await B.rpc('p10_api', { acao: 'cadastrar', p: { codigo: conviteNoLink(), nome: p.nome, login: p.login, senha: p.senha } }); if (r.erro) throw new Error(r.erro); if (!sessao.tem()) sessao.lembra(r.login); telaEsperando(r); },
@@ -149,11 +162,14 @@ document.addEventListener('change', e => { const i = e.target;
   if (i.name === 'imp_modo') { if (i.value === 'ble') { local.set('p10_imp', 'ble'); if (!local.get('p10_impnome')) local.set('p10_impnome', 'Impressora'); } else local.set('p10_imp', i.value); desenhar(true); } if (i.name === 'imp_larg') { local.set('p10_larg', i.value); aviso('Largura salva.'); } });
 document.getElementById('folha').addEventListener('close', () => { if (S.tela !== 'saida') Ap.fecharCamera(); else if (S.dados && !document.querySelector('#f-saida')?.isConnected) P.ligarSaida(); });
 async function comeca() { S.tela = 'inicio'; await atualizar(); history.replaceState({ tela: 'inicio' }, ''); desenhar(true); }
-addEventListener('hashchange', () => { if (!S.dados && location.hash.startsWith('#ativar=')) telaLogin(); else if (conviteNoLink()) location.reload(); });
+addEventListener('hashchange', () => { if (/access_token=|error_code=/.test(location.hash)) return location.reload(); if (!S.dados && location.hash.startsWith('#ativar=')) telaLogin(); else if (conviteNoLink()) location.reload(); });
 let puxando = false;
 async function puxa() { if (puxando || document.hidden || !S.dados) return; puxando = true; try { await atualizar(); } catch { /* tenta na próxima rodada */ } finally { puxando = false; } }
 setInterval(puxa, 10000); document.addEventListener('visibilitychange', puxa);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const volta = conviteNoLink() ? '' : voltouDoEmail();
 if (conviteNoLink()) telaConvite();
+else if (volta === 'ok') telaNovaSenha();
+else if (volta === 'vencido') { telaEsqueci(); aviso('Este link já foi usado ou venceu. Peça outro.', true); }
 else if (location.hash.startsWith('#ativar=') || !sessao.tem()) telaLogin();
 else comeca().catch(e => { if (sessao.tem()) { raiz.innerHTML = `<div class="entrada"><div class="cartao"><h2>${B.esc(e.message)}</h2><button class="bt largo" onclick="location.reload()">Tentar de novo</button></div></div>`; } });

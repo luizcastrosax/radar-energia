@@ -1,14 +1,20 @@
 // Utilidades comuns: conexão, formatação, placa, mensagens de WhatsApp.
 import { URL_API, CHAVE } from '../config.js';
 
-export async function rpc(funcao, corpo) {
+export async function rpc(funcao, corpo, prova) {
   let r;
   try {
-    r = await fetch(`${URL_API}/rest/v1/rpc/${funcao}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CHAVE }, body: JSON.stringify(corpo) });
+    r = await fetch(`${URL_API}/rest/v1/rpc/${funcao}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CHAVE, ...(prova ? { authorization: `Bearer ${prova}` } : {}) }, body: JSON.stringify(corpo) });
   } catch { throw new Error('Sem conexão. Confira a internet e tente de novo.'); }
   const j = await r.json().catch(() => null);
   if (!r.ok) throw new Error(j?.code && j.code !== 'P0001' ? 'Não foi possível concluir. Confira os dados e tente de novo.' : j?.message || 'Não foi possível concluir. Tente de novo.');
   return j;
+}
+// Recuperação de senha: o Supabase manda o e-mail, e o link volta para cá com a prova de que a pessoa abriu a caixa dela.
+export async function pedirEmail(email) {
+  let r; try { r = await fetch(`${URL_API}/auth/v1/recover?redirect_to=${encodeURIComponent(new URL('./', location.href.split('#')[0]).href.split('?')[0])}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CHAVE }, body: JSON.stringify({ email }) }); } catch { throw new Error('Sem conexão. Confira a internet e tente de novo.'); }
+  if (r.status === 429) throw new Error('Já enviamos e-mails há pouco. Aguarde uns minutos e confira a caixa de entrada.');
+  if (!r.ok) throw new Error('Não consegui enviar o e-mail agora. Tente de novo em alguns minutos.');
 }
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const reais = v => v == null ? 'A definir' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

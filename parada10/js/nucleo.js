@@ -36,7 +36,7 @@ export function folha(titulo, html) {
   if (!d.open) d.showModal(); d.scrollTop = 0; return d;
 }
 export const fecharFolha = () => { const d = el('folha'); if (d.open) d.close(); };
-export const campo = (rot, nome, val = '', extra = '', dica = '') => `<label class="campo"><span>${rot}</span><input name="${nome}" value="${esc(val)}" ${extra}>${dica ? `<small>${dica}</small>` : ''}</label>`;
+export const campo = (rot, nome, val = '', extra = '', dica = '') => `<label class="campo"><span>${rot}</span><input name="${nome}" value="${esc(val)}" ${extra}${extra.includes('type="password"') ? ' autocapitalize="none" autocorrect="off" spellcheck="false"' : ''}>${dica ? `<small>${dica}</small>` : ''}</label>`;
 export const dinheiro = (rot, nome, val = '', extra = '', dica = '') => campo(rot, nome, val, `inputmode="decimal" placeholder="0,00" autocomplete="off" ${extra}`, dica);
 export const escolha = (rot, nome, ops, sel) => `<fieldset class="escolha"><legend>${rot}</legend><div>${ops.map(([v, t]) => `<label><input type="radio" name="${nome}" value="${v}" ${v === sel ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
 export const ops = () => S.dados?.config.ops || {};

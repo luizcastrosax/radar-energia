@@ -586,6 +586,16 @@ begin
     end if;
     update parada10.usuarios set tentativas=0,bloqueado_ate=null where id=u.id;
     return jsonb_build_object('token',parada10.nova_sessao(u.id));
+  elsif acao='recuperar' then
+    -- Só vale com a prova assinada pelo Supabase de que a pessoa abriu, há menos de uma hora, o link enviado ao e-mail dela.
+    lg := lower(coalesce(auth.jwt()->>'email',''));
+    if coalesce(auth.jwt()->>'role','')<>'authenticated' or lg='' or not exists(select 1 from jsonb_array_elements(coalesce(auth.jwt()->'amr','[]')) a where a->>'method' in ('otp','recovery','magiclink') and to_timestamp((a->>'timestamp')::bigint)>now()-interval '1 hour')
+      then return jsonb_build_object('erro','O link do e-mail venceu. Peça outro.'); end if;
+    select * into u from parada10.usuarios where login=lg and papel='admin' and ativo for update;
+    if u.id is null then return jsonb_build_object('erro','Este e-mail não é de um administrador.'); end if;
+    update parada10.usuarios set senha_hash=parada10.senha_ok('admin',p->>'senha'),tentativas=0,bloqueado_ate=null where id=u.id;
+    delete from parada10.sessoes where usuario_id=u.id;
+    return jsonb_build_object('token',parada10.nova_sessao(u.id),'login',u.login);
   elsif acao='cadastrar' then return parada10.a_cadastrar(p);
   elsif acao='ativar' then
     select * into c from parada10.config for update;
