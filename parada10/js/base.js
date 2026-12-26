@@ -67,7 +67,10 @@ export function regraPreco(modo, g = {}) {
 }
 export const linkTicket = m => new URL('ticket.html#' + m.codigo, location.href.split('#')[0]).href;
 // No Android, escolhe entre WhatsApp e WhatsApp Business; nos demais, abre o que estiver instalado.
-export function abrirZap(fone, texto, business) {
+const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+export const celular = () => ios() || /android/i.test(navigator.userAgent);
+export function abrirZap(fone, texto, business, sozinho) {
+  if (sozinho && ios()) { location.href = `whatsapp://send?phone=${fone}&text=${encodeURIComponent(texto)}`; return; }
   const web = `https://wa.me/${fone}?text=${encodeURIComponent(texto)}`;
   if (/android/i.test(navigator.userAgent) && fone) { location.href = `intent://send?phone=${fone}&text=${encodeURIComponent(texto)}#Intent;scheme=whatsapp;package=com.whatsapp${business ? '.w4b' : ''};S.browser_fallback_url=${encodeURIComponent(web)};end`; return; }
   window.open(web, '_blank', 'noopener');

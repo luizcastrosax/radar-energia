@@ -2,6 +2,7 @@
 import * as B from './base.js';
 import * as Ap from './aparelho.js';
 import { S, sessao, admin, ganchos, api, atualizar, aviso, folha, fecharFolha, instalado, adiado, campo, ops, pode, local } from './nucleo.js';
+import { ligarSugestoes } from './modelos.js';
 import * as P from './operacao.js';
 import * as G from './gestao.js';
 const raiz = document.getElementById('app');
@@ -131,6 +132,8 @@ const roda = async (f, bt) => { if (bt?.disabled) return; if (bt) bt.disabled = 
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && CLIQUE[b.dataset.a]) roda(() => CLIQUE[b.dataset.a]({ ...b.dataset }, b), b); else if (e.target.id === 'folha' && !e.target.querySelector('form')) fecharFolha(); });
 document.addEventListener('change', e => { if (e.target.matches('[data-ver-senha]')) e.target.form.senha.type = e.target.checked ? 'text' : 'password'; });
 document.addEventListener('submit', e => { const f = e.target.closest('[data-f]'); if (!f) return; e.preventDefault(); const p = Object.fromEntries(new FormData(f)); roda(() => ENVIO[f.dataset.f](p, { ...f.dataset }), f.querySelector('button:not([type=button]):not([data-a])')); });
+ligarSugestoes(() => [...(S.dados?.patio || []), ...(S.cache.hist || [])].map(m => m.modelo));
+document.addEventListener('modelo', e => { const f = e.target.form; if (!f?.categoria) return; if (e.detail.moto) f.categoria.value = 'moto'; else if (e.detail.moto === false && f.categoria.value === 'moto') f.categoria.value = 'carro'; if (f.id === 'f-entrada') P.resumoPreco(); });
 let espera;
 document.addEventListener('input', e => { const i = e.target, f = i.form;
   if (i.id === 'busca') { S.busca = i.value; document.getElementById('lista').innerHTML = P.lista(); } else if (i.id === 'busca-mens') { S.buscaM = i.value; document.getElementById('lista-mens').innerHTML = G.listaMens(); }
