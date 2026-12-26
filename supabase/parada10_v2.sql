@@ -567,6 +567,17 @@ create or replace function parada10.a_limpar_teste() returns void language sql s
   delete from parada10.mensalistas where teste; delete from parada10.convenios where teste; delete from parada10.produtos where teste; delete from parada10.registro where teste; delete from parada10.usuarios where teste $$;
 
 -- ───────── Portas ─────────
+-- Código de uso único para entrar em outro aparelho sem digitar a senha (vale 10 minutos).
+create table if not exists parada10.codigos_entrada(usuario_id bigint primary key references parada10.usuarios(id) on delete cascade, codigo_hash text not null unique, expira_em timestamptz not null);
+alter table parada10.codigos_entrada enable row level security;
+create or replace function parada10.a_codigo_entrada(u parada10.usuarios) returns jsonb language plpgsql set search_path='' as $$
+declare abc text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; b bytea := extensions.gen_random_bytes(8); c text := '';
+begin
+  for i in 0..7 loop c := c||substr(abc,get_byte(b,i)%32+1,1); end loop;
+  insert into parada10.codigos_entrada values (u.id,parada10.sha(c),now()+interval '10 minutes') on conflict (usuario_id) do update set codigo_hash=excluded.codigo_hash,expira_em=excluded.expira_em;
+  return jsonb_build_object('codigo',c);
+end $$;
+
 create or replace function public.p10_api(acao text, token text default null, p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare u parada10.usuarios; t boolean; lg text; c parada10.config;
@@ -583,6 +594,12 @@ begin
       end if;
       return jsonb_build_object('erro','Usuário ou senha incorretos.');
     end if;
+    update parada10.usuarios set tentativas=0,bloqueado_ate=null where id=u.id;
+    return jsonb_build_object('token',parada10.nova_sessao(u.id));
+  elsif acao='entrar_codigo' then
+    select x.* into u from parada10.codigos_entrada k join parada10.usuarios x on x.id=k.usuario_id where k.codigo_hash=parada10.sha(upper(regexp_replace(coalesce(p->>'codigo',''),'[^A-Za-z0-9]','','g'))) and k.expira_em>now() for update of k;
+    delete from parada10.codigos_entrada where usuario_id=u.id;
+    if u.id is null or not u.ativo then return jsonb_build_object('erro','Código inválido, vencido ou já usado. Gere outro.'); end if;
     update parada10.usuarios set tentativas=0,bloqueado_ate=null where id=u.id;
     return jsonb_build_object('token',parada10.nova_sessao(u.id));
   elsif acao='cadastrar' then return parada10.a_cadastrar(p);
@@ -603,7 +620,10 @@ begin
   t := u.teste or (u.papel='admin' and coalesce(p->>'_teste','')='true');
 
   case acao
-    when 'estado' then return parada10.a_estado(u,t);
+    when 'codigo_entrada' then return parada10.a_codigo_entrada(u);
+    when 'estado' then
+      update parada10.sessoes set expira_em=now()+interval '90 days' where token_hash=parada10.sha(token) and expira_em<now()+interval '89 days';
+      return parada10.a_estado(u,t);
     when 'sair' then delete from parada10.sessoes where token_hash=parada10.sha(token); return '{}';
     when 'trocar_senha' then
       if extensions.crypt(coalesce(p->>'atual',''),u.senha_hash)<>u.senha_hash then raise exception 'A senha atual não confere.'; end if;

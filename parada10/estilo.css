@@ -102,3 +102,4 @@ dialog{border:0;padding:0;width:100%;max-width:100%;max-height:94dvh;margin:auto
 @media(max-width:380px){.tiles{gap:18px 16px}}
 
 .ver-senha{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.ver-senha input{width:22px;height:22px;flex:none;margin:0}
+.codigo{text-transform:uppercase;letter-spacing:.12em}.codigo-grande{font-size:38px;font-weight:800;letter-spacing:.06em;text-align:center;margin:8px 0 14px;user-select:all;-webkit-user-select:all}

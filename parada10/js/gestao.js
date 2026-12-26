@@ -59,7 +59,7 @@ export function telaMensalista() {
 
 // ── Administração ──
 export const telaAdmin = () => `<div class="pilha">${[pode('func_relatorios') && ['Relatórios', 'relatorios'], pode('func_historico') && ['Histórico', 'historico'], (admin() || ops().historico_placa) && ['Histórico por placa', 'placa'], ...(admin() && !S.teste ? [['Forma de cobrança e preços', 'precos'], ['Outras configurações', 'config'], ['Serviços e preços', 'servicos']] : []), ...(admin() ? [['Produtos e preços', 'produtos'], ['Convênios', 'convenios']] : []), ['Mensalistas', 'mensalistas'], ['Despesas', 'despesas'], ...(admin() ? [['Funcionários', 'equipe']] : []), ['Impressora', 'impressora'], ...(admin() && !S.teste ? [['Área de teste', 'testar']] : [])].filter(Boolean).map(([n, t]) => botao(n, `data-a="ir" data-tela="${t}"`)).join('')}</div>`;
-export const menu = () => folha(S.dados.usuario.nome, `<div class="pilha">${[['Administração', 'data-a="ir" data-tela="admin"'], ['Atualizar dados', 'data-a="atualizar"'], ['Impressora', 'data-a="ir" data-tela="impressora"'], ['Baixar aplicativo', 'data-a="instalar"'], ['Trocar senha', 'data-a="senha"'], ['Sair', 'data-a="sair"']].map(([n, a]) => botao(n, a, 'claro')).join('')}</div>`);
+export const menu = () => folha(S.dados.usuario.nome, `<div class="pilha">${[['Administração', 'data-a="ir" data-tela="admin"'], ['Atualizar dados', 'data-a="atualizar"'], ['Impressora', 'data-a="ir" data-tela="impressora"'], ['Baixar aplicativo', 'data-a="instalar"'], ['Entrar em outro aparelho', 'data-a="codigo-entrada"'], ['Trocar senha', 'data-a="senha"'], ['Sair', 'data-a="sair"']].map(([n, a]) => botao(n, a, 'claro')).join('')}</div>`);
 
 // ── Preços ──
 export function telaPrecos() {

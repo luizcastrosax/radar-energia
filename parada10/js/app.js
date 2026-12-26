@@ -42,7 +42,11 @@ function telaLogin() {
   pintado = ''; const lk = linkAtivar(), cod = lk?.codigo;
   raiz.innerHTML = `<div class="entrada">${marca}
   <form class="cartao" data-f="${cod ? 'ativar' : 'entrar'}">${cod ? `${lk.login ? `<h2>Crie uma nova senha</h2><p>Para o usuário <strong>${B.esc(lk.login)}</strong>.</p><input type="hidden" name="nome" value="${B.esc(lk.nome || lk.login)}"><input class="so-leitor" name="login" value="${B.esc(lk.login)}" autocomplete="username" readonly tabindex="-1">` : `<h2>Crie o seu acesso de administrador</h2>${campo('Seu nome', 'nome', '', 'autocomplete="name" maxlength="60" required')}${campo('Usuário', 'login', '', 'autocapitalize="none" autocomplete="username" maxlength="80" required', 'Pode ser o seu e-mail.')}`}${campo('Senha', 'senha', '', 'type="password" autocomplete="new-password" minlength="8" required', '8 caracteres ou mais.')}${verSenha}<button class="bt largo">${lk.login ? 'Salvar senha e entrar' : 'Criar acesso e entrar'}</button>`
-    : `${campo('Usuário', 'login', sessao.login(), 'autocapitalize="none" autocomplete="username" required')}${campo('PIN ou senha', 'senha', '', 'type="password" autocomplete="current-password" required')}${verSenha}<button class="bt largo">Entrar</button><p class="nota">Esqueceu? Peça ao administrador para criar um novo PIN.</p>${baixar()}`}</form></div>`;
+    : `${campo('Usuário', 'login', sessao.login(), 'autocapitalize="none" autocomplete="username" required')}${campo('PIN ou senha', 'senha', '', 'type="password" autocomplete="current-password" required')}${verSenha}<button class="bt largo">Entrar</button><button class="bt claro largo" type="button" data-a="tela-codigo">Entrar com código, sem senha</button><p class="nota">Esqueceu o PIN? Peça ao administrador para criar outro.</p>${baixar()}`}</form></div>`;
+}
+
+function telaCodigo() {
+  pintado = ''; raiz.innerHTML = `<div class="entrada">${marca}<form class="cartao" data-f="entrar-codigo"><h2>Entrar com código</h2><p>No aparelho em que você já está dentro, abra o menu e toque em <strong>Entrar em outro aparelho</strong>.</p>${campo('Código', 'codigo', '', 'class="codigo" autocapitalize="characters" autocomplete="one-time-code" autocorrect="off" spellcheck="false" maxlength="12" placeholder="ABCD-2345" required')}<button class="bt largo">Entrar</button><button class="bt claro largo" type="button" data-a="ir-login">Voltar para a senha</button></form></div>`;
 }
 
 async function ir(tela, troca) {
@@ -62,7 +66,7 @@ addEventListener('appinstalled', () => { convitePwa = null; adiado.adia(); fecha
 ganchos.equipe = async () => { if (S.tela !== 'equipe') return; try { await G.carregaEquipe(); if (S.tela === 'equipe') desenhar(true); } catch { /* tenta na próxima rodada */ } };
 function comoInstalar() {
   const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1), android = /android/i.test(ua);
-  folha('Baixar aplicativo', ios ? '<ol class="passos"><li>Abra esta página no <strong>Safari</strong>.</li><li>Toque em <strong>Compartilhar</strong>, o quadrado com a seta para cima.</li><li>Toque em <strong>Adicionar à Tela de Início</strong> e depois em <strong>Adicionar</strong>.</li></ol>'
+  folha('Baixar aplicativo', ios ? '<ol class="passos"><li>Abra esta página no <strong>Safari</strong>.</li><li>Toque em <strong>Compartilhar</strong>, o quadrado com a seta para cima.</li><li>Toque em <strong>Adicionar à Tela de Início</strong> e depois em <strong>Adicionar</strong>.</li><li>Abra pelo ícone novo e toque em <strong>Entrar com código, sem senha</strong>.</li></ol>' + (S.dados ? '<button class="bt largo" data-a="codigo-entrada">Gerar o código agora</button>' : '')
     : android ? '<ol class="passos"><li>Abra esta página no <strong>Chrome</strong>.</li><li>Toque nos <strong>três pontinhos</strong>, no alto da tela.</li><li>Toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</li></ol>'
     : '<ol class="passos"><li>No Chrome, clique nos <strong>três pontinhos</strong>, no canto de cima.</li><li>Clique em <strong>Transmitir, salvar e compartilhar</strong>.</li><li>Clique em <strong>Instalar página como app</strong> e confirme.</li></ol>');
 }
@@ -87,6 +91,7 @@ const CLIQUE = {
   'form-equipe': G.formEquipe, 'ver-equipe': d => G.verEquipe(d.id),
   ativo: async d => { S.cache.equipe = await api('equipe_salvar', { id: d.id, ativo: d.v }); fecharFolha(); await atualizar(); desenhar(true); aviso(d.v === 'true' ? 'Acesso liberado.' : 'Acesso bloqueado.'); },
   convidar: async d => { const t = G.convite(d.id); if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e.name === 'AbortError') return; } } if (await B.copiar(t)) aviso('Mensagem copiada. Cole no WhatsApp.'); else folha('Copie a mensagem', `<textarea rows="8" readonly>${B.esc(t)}</textarea>`); },
+  'tela-codigo': telaCodigo, 'codigo-entrada': async () => { const { codigo } = await api('codigo_entrada'); folha('Entrar em outro aparelho', `<p class="codigo-grande">${codigo.slice(0, 4)}-${codigo.slice(4)}</p><p>No outro aparelho, ou no ícone que você acabou de instalar, toque em <strong>Entrar com código, sem senha</strong> e digite este código.</p><p class="nota">Vale por 10 minutos e uma vez só. Não mostre a ninguém: ele entra como ${B.esc(S.dados.usuario.nome)}.</p>`); },
   senha: G.formSenha, sair: async () => { try { await api('sair'); } catch { /* sai mesmo sem internet */ } ganchos.sair(); },
   instalar: async () => { if (!convitePwa) return comoInstalar(); const c = convitePwa; convitePwa = null; await c.prompt(); },
   adiar: () => { adiado.adia(); desenhar(true); }, 'ir-login': () => { history.replaceState(null, '', location.pathname); telaLogin(); },
@@ -95,8 +100,11 @@ const CLIQUE = {
   'teste-convite': async () => { await modoTeste(false); await ir('equipe'); if (!S.cache.convite.codigo) { S.cache.convite = await api('convite', { tipo: 'gerar' }); desenhar(true); } G.verConvite(); },
   'teste-func': () => modoTeste(true), 'teste-adm': () => modoTeste(false), 'sair-teste': async () => { S.teste = S.comoOperador = false; S.cache = {}; await atualizar(); await ir('testar'); }, 'limpar-teste': async () => { await api('limpar_teste'); aviso('Registros de teste apagados.'); }
 };
+// O preenchimento automático pode insistir numa senha antiga: depois de um erro o campo volta vazio e visível.
+const limpaSenha = () => { const f = document.querySelector('[data-f=entrar]'); if (!f) return; f.senha.value = ''; f.senha.type = 'text'; f.querySelector('[data-ver-senha]').checked = true; f.senha.focus(); };
 const ENVIO = {
-  entrar: async p => { const r = await api('entrar', p); if (r.erro) throw new Error(r.erro); sessao.lembra(p.login.trim().toLowerCase()); sessao.define(r.token); await comeca(); },
+  'entrar-codigo': async p => { const r = await api('entrar_codigo', p); if (r.erro) throw new Error(r.erro); sessao.define(r.token); await comeca(); sessao.lembra(S.dados.usuario.login || sessao.login()); },
+  entrar: async p => { const r = await api('entrar', p); if (r.erro) { limpaSenha(); throw new Error(r.erro === 'Usuário ou senha incorretos.' ? 'Senha não confere. Se o celular preencheu sozinho, digite a senha nova.' : r.erro); } sessao.lembra(p.login.trim().toLowerCase()); sessao.define(r.token); await comeca(); },
   ativar: async p => { const r = await api('ativar', { ...p, codigo: linkAtivar().codigo }); if (r.erro) throw new Error(r.erro); history.replaceState(null, '', location.pathname); sessao.lembra(p.login.trim().toLowerCase()); sessao.define(r.token); await comeca(); },
   cadastrar: async p => { if (!/^\d{6}$/.test(p.senha)) throw new Error('O PIN precisa ter 6 números.'); if (p.senha !== p.senha2) throw new Error('Os dois PINs estão diferentes.'); const r = await B.rpc('p10_api', { acao: 'cadastrar', p: { codigo: conviteNoLink(), nome: p.nome, login: p.login, senha: p.senha } }); if (r.erro) throw new Error(r.erro); if (!sessao.tem()) sessao.lembra(r.login); telaEsperando(r); },
   entrada: p => P.salvarEntrada(p), 'sel-serv': (p, d) => P.selServ(p, d.alvo), 'sel-prod': (p, d) => P.selProd(p, d.alvo), avarias: p => P.salvarAvarias(p), saida: (p, d) => P.salvarSaida(d.id, p), venda: p => P.salvarVenda(p),
