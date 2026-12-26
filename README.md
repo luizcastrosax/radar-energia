@@ -97,3 +97,11 @@ App do estacionamento: pátio, entrada e saída por placa, ticket no WhatsApp, c
 - Banco isolado no schema `parada10` (`supabase/parada10.sql`), sem relação com as tabelas dos outros apps. O navegador só chama `p10_api` (equipe, com sessão) e `p10_ticket` (cliente, com o código do ticket).
 - Acesso próprio, fora do Supabase Auth: funcionário com PIN de 6 números, administrador com senha.
 - Modo teste (`teste = true`) separa os registros de treino do pátio, do caixa e do painel.
+
+## Gestor de Tráfego (`trafego/`)
+Campanhas, contatos e planos de anúncio de todos os negócios (Google Ads, Meta Ads, YouTube e TikTok Ads). Endereço: https://luizcastrosax.github.io/radar-energia/trafego/
+- Entra com a conta do Radar Energia, só administrador. Tabelas `gt_*` (`supabase/trafego.sql`), sem alterar as dos outros apps.
+- **Contatos**: `gt_absorver()` copia os cadastros de `captacoes` (só leitura) para `gt_contatos`, com campanha e rede. Conversas que só existem no WhatsApp são adicionadas à mão.
+- **Estratégia**: `js/modelos.js` (tipos de negócio) e `js/motor.js` (divisão da verba, custo ideal por contato, semáforo). Regras abertas, sem IA paga.
+- **Números**: `gt_metricas` (um registro por campanha e dia) e `gt_config.atualizado_em` são gravados pelo Claude, que lê o Meta e o Google. O app não publica anúncio: plano aprovado é publicado no Claude, com ok do Luiz.
+- Testes: `node tests/trafego.mjs` e `python3 tests/mobile_trafego.py`.
