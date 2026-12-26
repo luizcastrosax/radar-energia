@@ -24,6 +24,10 @@ const tz = { timeZone: 'America/Maceio' };
 export const hora = d => new Date(d).toLocaleTimeString('pt-BR', { ...tz, hour: '2-digit', minute: '2-digit' });
 export const dia = d => new Date(d).toLocaleDateString('pt-BR', { ...tz, day: '2-digit', month: '2-digit' });
 export const diaHora = d => `${dia(d)} às ${hora(d)}`;
+export const dataCurta = d => new Date(d).toLocaleDateString('pt-BR', { ...tz, day: '2-digit', month: '2-digit', year: '2-digit' });
+export const horaCheia = d => new Date(d).toLocaleTimeString('pt-BR', { ...tz, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+export const tempoCheio = (a, b) => { const s = Math.max(0, Math.floor((new Date(b) - new Date(a)) / 1000)), z = n => String(n).padStart(2, '0'); return `${z(Math.floor(s / 3600))}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}`; };
+export const placaZap = p => p.length === 7 ? `${p.slice(0, 3)} ${p.slice(3)}` : p;
 export const diaIso = d => { const [a, m, x] = d.split('-'); return `${x}/${m}/${a}`; };
 export const mesIso = d => new Date(d + 'T12:00:00Z').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const duracao = (de, ate) => {

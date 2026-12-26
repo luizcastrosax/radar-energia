@@ -105,3 +105,4 @@ dialog{border:0;padding:0;width:100%;max-width:100%;max-height:94dvh;margin:auto
 .campo:has(.sugestoes){position:relative}.sugestoes{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1.5px solid #8b96a3;border-radius:8px;overflow:hidden;box-shadow:0 8px 20px #1c232d33}
 .sugestoes button{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;border-top:1px solid var(--linha);background:#fff;color:var(--tinta);text-align:left;font-weight:600}.sugestoes button:first-child{border-top:0}.sugestoes button:hover,.sugestoes button[aria-selected=true]{background:#fff3c4}
 [data-modelo]{scroll-margin-top:110px}.dica.achou{color:var(--ok);font-weight:700}
+.msg-zap{white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf5e3;border-radius:10px;padding:12px 14px;margin:6px 0 16px}

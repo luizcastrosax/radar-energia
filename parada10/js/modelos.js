@@ -14,7 +14,7 @@ const CARROS = {
   'Citroën': 'Aircross,AX,Basalt,Berlingo,C3,C3 Aircross,C3 Picasso,C4,C4 Cactus,C4 Lounge,C4 Pallas,C4 Picasso,C5,C6,C8,DS3,DS4,DS5,Evasion,Grand C4 Picasso,Jumper,Jumpy,Xantia,Xsara,Xsara Picasso,ZX',
   Mitsubishi: '3000 GT,Airtrek,ASX,Colt,Eclipse,Eclipse Cross,Galant,L200,L200 Outdoor,L200 Savana,L200 Sport,L200 Triton,Lancer,Lancer Evolution,Outlander,Pajero,Pajero Dakar,Pajero Full,Pajero Sport,Pajero TR4,Triton',
   Kia: 'Bongo,Besta,Cadenza,Carens,Carnival,Cerato,Cerato Koup,Clarus,EV5,EV6,EV9,K2500,Magentis,Mohave,Niro,Opirus,Optima,Picanto,Quoris,Rio,Sephia,Sorento,Soul,Sportage,Stinger,Stonic,Tasman',
-  BYD: 'Atto 8,D1,Dolphin,Dolphin Mini,Dolphin Plus,ET3,Han,King,Mako,Seal,Shark,Song Plus,Song Premium,Song Pro,Tan,Yuan Plus,Yuan Pro',
+  BYD: 'Atto 2,Atto 3,Atto 8,D1,Dolphin,Dolphin Mini,Dolphin Plus,ET3,Han,King,Mako,Seal,Shark,Song Plus,Song Premium,Song Pro,Tan,Yuan Plus,Yuan Pro',
   GWM: 'Haval H6,Haval H6 GT,Haval H9,Ora 03,Poer P30,Tank 300,Wey 07',
   Geely: 'EC7,EX2,EX5,GC2',
   GAC: 'Aion ES,Aion V,Aion Y,GS3,GS4,Hyptec HT',
@@ -32,7 +32,7 @@ const CARROS = {
   Porsche: '718 Boxster,718 Cayman,911,944,Boxster,Cayenne,Cayenne Coupé,Cayman,Macan,Panamera,Taycan', Lexus: 'CT 200h,ES 300h,IS 250,IS 300,LS,NX,RX,UX', Tesla: 'Cybertruck,Model 3,Model S,Model X,Model Y', 'Alfa Romeo': '145,147,155,156,164,166,2300', Seat: 'Cordoba,Ibiza,Inca', Smart: 'Fortwo,Forfour', SsangYong: 'Actyon,Actyon Sports,Korando,Kyron,Musso,Rexton,Tivoli,XLV',
   Ferrari: '296,458,488,812,California,F430,F8,Portofino,Purosangue,Roma,SF90', Lamborghini: 'Aventador,Gallardo,Huracán,Revuelto,Temerario,Urus', Maserati: 'Ghibli,GranTurismo,Grecale,Levante,Quattroporte', 'Aston Martin': 'DB11,DB12,DBX,Vantage', Bentley: 'Bentayga,Continental,Flying Spur', 'Rolls-Royce': 'Cullinan,Ghost,Phantom,Spectre', McLaren: '570S,720S,Artura,GT',
   Troller: 'Pantanal,T4', Gurgel: 'BR-800,Carajás,Supermini,Tocantins,X-12', Puma: 'GT,GTB,GTE,GTS', Agrale: 'Marruá,8500', Mahindra: 'Pick-up,Scorpio', Lada: 'Laika,Niva,Samara', Willys: 'Jeep,Rural', Simca: 'Chambord', Iveco: 'Daily,Tector,Eurocargo', Buggy: 'BRM,Baby,Bugre,Fyber,Selvagem',
-  'Caminhão': 'Mercedes-Benz Accelo,Mercedes-Benz Atego,Mercedes-Benz 710,Mercedes-Benz 1113,Volkswagen Constellation,Volkswagen Delivery,Volkswagen Worker,Ford Cargo,Hyundai HD,Scania,Volvo VM,Volvo FH', Outros: 'Micro-ônibus,Van,Trailer,Reboque,Triciclo,Quadriciclo'
+  'Caminhão': 'Mercedes-Benz Accelo,Mercedes-Benz Atego,Mercedes-Benz 710,Mercedes-Benz 1113,Volkswagen Constellation,Volkswagen Delivery,Volkswagen Worker,Ford Cargo,Hyundai HD,Scania,Volvo VM,Volvo FH', Outros: 'Carroça,Micro-ônibus,Van,Trailer,Reboque,Triciclo,Quadriciclo'
 };
 const MOTOS = {
   Honda: 'ADV 160,Africa Twin,Biz 100,Biz 110i,Biz 125,Bros 125,Bros 150,Bros 160,C 100 Dream,CB 1000R,CB 300F Twister,CB 300R,CB 400,CB 450,CB 500,CB 500F,CB 500X,CB 600F Hornet,CB 650F,CB 650R,CB 750 Hornet,CB Twister 250,CBR 1000RR,CBR 500R,CBR 600F,CBR 600RR,CBR 650R,CBX 200 Strada,CBX 250 Twister,CBX 750,CG 125,CG 125 Cargo,CG 125 Fan,CG 150 Fan,CG 150 Titan,CG 160 Cargo,CG 160 Fan,CG 160 Start,CG 160 Titan,Elite 125,Forza 350,Gold Wing,Lead 110,NC 700X,NC 750X,NX 350 Sahara,NX 400 Falcon,NX 500,NXR 150 Bros,NXR 160 Bros,PCX 150,PCX 160,Pop 100,Pop 110i,Rebel 500,Sahara 300,SH 150i,SH 300i,Shadow 600,Shadow 750,Tornado XR 250,Transalp XL 700V,Transalp XL 750,X-ADV,XL 125,XLR 125,XLX 250,XR 200,XR 300L Tornado,XRE 190,XRE 300',

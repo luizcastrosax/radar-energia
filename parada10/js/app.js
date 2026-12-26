@@ -99,7 +99,7 @@ const CLIQUE = {
   'form-equipe': G.formEquipe, 'ver-equipe': d => G.verEquipe(d.id),
   ativo: async d => { S.cache.equipe = await api('equipe_salvar', { id: d.id, ativo: d.v }); fecharFolha(); await atualizar(); desenhar(true); aviso(d.v === 'true' ? 'Acesso liberado.' : 'Acesso bloqueado.'); },
   convidar: async d => { const t = G.convite(d.id); if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e.name === 'AbortError') return; } } if (await B.copiar(t)) aviso('Mensagem copiada. Cole no WhatsApp.'); else folha('Copie a mensagem', `<textarea rows="8" readonly>${B.esc(t)}</textarea>`); },
-  esqueci: telaEsqueci, senha: G.formSenha, sair: async () => { try { await api('sair'); } catch { /* sai mesmo sem internet */ } ganchos.sair(); },
+  'ver-mensagem': G.verMensagem, esqueci: telaEsqueci, senha: G.formSenha, sair: async () => { try { await api('sair'); } catch { /* sai mesmo sem internet */ } ganchos.sair(); },
   instalar: async () => { if (!convitePwa) return comoInstalar(); const c = convitePwa; convitePwa = null; await c.prompt(); },
   adiar: () => { adiado.adia(); desenhar(true); }, 'ir-login': () => { history.replaceState(null, '', location.pathname); telaLogin(); },
   convite: async d => { S.cache.convite = await api('convite', { tipo: d.tipo }); desenhar(true); aviso(d.tipo === 'gerar' ? 'Link pronto para enviar.' : 'Link cancelado. Ninguém mais se cadastra por ele.'); },

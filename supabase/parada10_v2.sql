@@ -21,6 +21,14 @@ alter table parada10.movimentos add column if not exists cor text not null defau
   add column if not exists convenio_id bigint references parada10.convenios on delete set null, add column if not exists valor_convenio numeric(10,2) not null default 0, add column if not exists convenio_pago boolean not null default false,
   add column if not exists prisma int, add column if not exists avarias jsonb not null default '{}', add column if not exists pago boolean not null default true,
   add column if not exists caixa_id bigint references parada10.caixas on delete set null, add column if not exists recebido numeric(10,2), add column if not exists produtos_total numeric(10,2) not null default 0;
+-- Promoção por acessos: cada entrada guarda o seu número no ciclo e se ganhou a gratuidade.
+alter table parada10.movimentos add column if not exists acesso_n int, add column if not exists promo_gratis boolean not null default false;
+create index if not exists mov_placa_acessos on parada10.movimentos(placa, teste);
+-- Clientes trazidos do aplicativo antigo: dados para preencher a entrada e acessos já feitos.
+create table if not exists parada10.clientes (
+  placa text primary key, modelo text not null default '', cor text not null default '', nome text not null default '', whatsapp text not null default '',
+  categoria text not null default 'carro' references parada10.tarifas, acessos int not null default 0 check (acessos>=0), criado_em timestamptz not null default now());
+alter table parada10.clientes enable row level security;
 create unique index if not exists prisma_em_uso on parada10.movimentos(prisma, teste) where status='aberto' and prisma is not null;
 create index if not exists mov_caixa on parada10.movimentos(caixa_id);
 create index if not exists mov_saida on parada10.movimentos(saida desc);
@@ -51,7 +59,7 @@ do $$ declare r record; begin
 
 -- ───────── Configurações: o padrão é o do app atual do Luiz ─────────
 create or replace function parada10.ops() returns jsonb language sql stable set search_path='' as $$
-  select '{"caixa_ativo":true,"caixa_so_admin":false,"foto_carro":false,"cartao_qr":false,"receber_depois":false,"zap_ativo":true,"zap_auto":true,"zap_business":true,"avarias":false,"avarias_completo":true,"foto_avarias":false,"obs_ativo":true,"func_edita_obs":true,"obs_no_patio":true,"ocr_placa":true,"valor_menor":false,"func_valor_menor":false,"historico_placa":true,"nao_informar_recebido":false,"alterar_cobranca":false,"modelo_cor":true,"exibir_cliente":true,"exibir_func_entrada":true,"func_altera_forma":false,"func_ve_caixa":true,"func_relatorios":false,"func_oculta_saidas":false,"func_historico":false,"bloqueia_hist_diario":true,"func_cancela":false,"func_cad_mensalista":false,"permanecer_cadastro":false,"imprimir_entrada":false,"imprimir_saida":false,"pix_tipo":"cpf","pix_copia":"","pix_no_ticket":false,"prismas_ativo":false,"prismas":0,"admin_exclui":true,"exclui_so_dono":true,"imp_foto":false,"imp_2via":true,"imp_endereco":true,"imp_num_ticket":true,"imp_num_comp":false,"imp_nome":true,"imp_cobranca":false,"sem_qr":true,"sem_tolerancia":true,"fonte_modelo":true,"imp_avarias":false,"imp_doc":true,"tel_ativo":true,"tel_zap":true,"cnpj":"","cnpj_ativo":false,"boas_vindas":""}'::jsonb || (select c.ops from parada10.config c) $$;
+  select '{"caixa_ativo":true,"caixa_so_admin":false,"foto_carro":false,"cartao_qr":false,"receber_depois":false,"zap_ativo":true,"zap_auto":true,"zap_link":false,"promo_ativa":true,"promo_acessos":15,"zap_business":true,"avarias":false,"avarias_completo":true,"foto_avarias":false,"obs_ativo":true,"func_edita_obs":true,"obs_no_patio":true,"ocr_placa":true,"valor_menor":false,"func_valor_menor":false,"historico_placa":true,"nao_informar_recebido":false,"alterar_cobranca":false,"modelo_cor":true,"exibir_cliente":true,"exibir_func_entrada":true,"func_altera_forma":false,"func_ve_caixa":true,"func_relatorios":false,"func_oculta_saidas":false,"func_historico":false,"bloqueia_hist_diario":true,"func_cancela":false,"func_cad_mensalista":false,"permanecer_cadastro":false,"imprimir_entrada":false,"imprimir_saida":false,"pix_tipo":"cpf","pix_copia":"","pix_no_ticket":false,"prismas_ativo":false,"prismas":0,"admin_exclui":true,"exclui_so_dono":true,"imp_foto":false,"imp_2via":true,"imp_endereco":true,"imp_num_ticket":true,"imp_num_comp":false,"imp_nome":true,"imp_cobranca":false,"sem_qr":true,"sem_tolerancia":true,"fonte_modelo":true,"imp_avarias":false,"imp_doc":true,"tel_ativo":true,"tel_zap":true,"cnpj":"","cnpj_ativo":false,"boas_vindas":""}'::jsonb || (select c.ops from parada10.config c) $$;
 create or replace function parada10.op(k text) returns boolean language sql stable set search_path='' as $$ select coalesce((parada10.ops()->>k)::boolean,false) $$;
 create or replace function parada10.pode(u parada10.usuarios, k text) returns boolean language sql stable set search_path='' as $$ select u.papel='admin' or parada10.op(k) $$;
 create or replace function parada10.txt(p jsonb, k text, n int) returns text language sql immutable set search_path='' as $$ select left(trim(coalesce(p->>k,'')),n) $$;
@@ -101,7 +109,7 @@ end $$;
 create or replace function parada10.calcular(m parada10.movimentos, ate timestamptz, modo text) returns numeric language plpgsql stable set search_path='' as $$
 declare g jsonb; c parada10.convenios; v numeric; mi int := greatest(0,floor(extract(epoch from (ate-m.entrada))/60))::int; tol int;
 begin
-  if modo='mensalista' then return 0; end if;
+  if modo='mensalista' or m.promo_gratis then return 0; end if;
   if m.convenio_id is not null then select * into c from parada10.convenios where id=m.convenio_id; if c.valor_fixo is not null then return c.valor_fixo; end if; end if;
   g := parada10.regra(m.categoria);
   if modo='hora' then v := coalesce(parada10.tabela(m.tarifa,mi),parada10.tabela(g,mi));
@@ -240,11 +248,26 @@ create or replace function parada10.a_estado(u parada10.usuarios, t boolean) ret
        - case when u.papel<>'admin' and parada10.op('func_oculta_saidas') then 'saidas' else '-' end from parada10.caixas c where c.teste=t and c.fechado_em is null)) $$;
 
 -- ───────── Entrada, extras, saída ─────────
+create or replace function parada10.promo(pl text, t boolean, fora bigint) returns jsonb language sql stable set search_path='' as $$
+  select jsonb_build_object('n',case when g.gratis then g.lim when g.ativa then g.pagos-g.usados*g.lim+1 else g.pagos+g.usados+1 end,'gratis',g.gratis)
+  from (select x.*,x.ativa and x.pagos-x.usados*x.lim>=x.lim gratis from (
+    select o.lim,parada10.op('promo_ativa') and o.lim>0 ativa,count(m.id) filter (where not m.promo_gratis)+coalesce((select c.acessos from parada10.clientes c where c.placa=pl and not t),0) pagos,count(m.id) filter (where m.promo_gratis) usados
+    from (select (parada10.ops()->>'promo_acessos')::int lim) o left join parada10.movimentos m on m.placa=pl and m.teste=t and m.id<>fora and m.status<>'cancelado' and m.modalidade<>'mensalista' and m.convenio_id is null group by o.lim) x) g $$;
+create or replace function parada10.conta_acesso() returns trigger language plpgsql set search_path='' as $$
+declare j jsonb;
+begin
+  if new.status<>'aberto' then return new; end if;
+  if new.modalidade='mensalista' or new.convenio_id is not null then new.acesso_n := null; new.promo_gratis := false; return new; end if;
+  j := parada10.promo(new.placa,new.teste,new.id); new.acesso_n := (j->>'n')::int; new.promo_gratis := (j->>'gratis')::boolean; return new;
+end $$;
+drop trigger if exists conta_acesso on parada10.movimentos;
+create trigger conta_acesso before insert or update of placa on parada10.movimentos for each row execute function parada10.conta_acesso();
 create or replace function parada10.a_buscar_placa(t boolean, p jsonb) returns jsonb language sql stable set search_path='' as $$
   select jsonb_build_object(
     'ultima',(select jsonb_build_object('categoria',(array_agg(m.categoria order by m.entrada desc))[1],'entrada',max(m.entrada),'modelo',(array_agg(m.modelo order by m.entrada desc) filter (where m.modelo<>''))[1],'cor',(array_agg(m.cor order by m.entrada desc) filter (where m.cor<>''))[1],'nome',(array_agg(m.nome order by m.entrada desc) filter (where m.nome<>''))[1],'whatsapp',(array_agg(m.whatsapp order by m.entrada desc) filter (where m.whatsapp<>''))[1])
        from parada10.movimentos m where m.placa=parada10.placa(p->>'placa') and m.teste=t and m.status<>'cancelado' having count(*)>0),
-    'mensalista',(select jsonb_build_object('id',k.id,'nome',k.nome,'whatsapp',k.whatsapp,'categoria',k.categoria,'vaga',k.vaga,'modelo',k.modelo,'cor',k.cor,'atrasos',parada10.atrasos(k)) from parada10.mensalistas k where k.ativo and k.teste=t and parada10.placa(p->>'placa')=any(k.placas) limit 1)) $$;
+    'mensalista',(select jsonb_build_object('id',k.id,'nome',k.nome,'whatsapp',k.whatsapp,'categoria',k.categoria,'vaga',k.vaga,'modelo',k.modelo,'cor',k.cor,'atrasos',parada10.atrasos(k)) from parada10.mensalistas k where k.ativo and k.teste=t and parada10.placa(p->>'placa')=any(k.placas) limit 1),
+    'cadastro',(select to_jsonb(c)-'criado_em'-'acessos' from parada10.clientes c where c.placa=parada10.placa(p->>'placa') and not t),'promo',parada10.promo(parada10.placa(p->>'placa'),t,0)) $$;
 
 create or replace function parada10.baixa_estoque(t boolean, i bigint, q int) returns parada10.produtos language plpgsql set search_path='' as $$
 declare s parada10.produtos;
@@ -664,6 +687,6 @@ begin
   return jsonb_build_object('agora',now(),'nome',c.nome,'endereco',c.endereco,'telefone',case when (o->>'tel_ativo')::boolean then c.telefone else '' end,'boas_vindas',o->>'boas_vindas','logo',c.logo,
     'pix',case when (o->>'pix_no_ticket')::boolean then c.pix else '' end,'pix_copia',case when (o->>'pix_no_ticket')::boolean then o->>'pix_copia' else '' end,'pix_tipo',o->>'pix_tipo',
     'regra',parada10.regra(m.categoria)||m.tarifa||jsonb_build_object('sem_tol',(o->>'sem_tolerancia')::boolean),
-    'mov',(select jsonb_object_agg(key,value) from jsonb_each(j) where key in ('numero','placa','modelo','cor','categoria','modalidade','vaga','status','entrada','saida','desconto','total','forma','chamado_em','estadia','convenio','servicos','produtos','pago','valor_convenio')));
+    'mov',(select jsonb_object_agg(key,value) from jsonb_each(j) where key in ('numero','placa','modelo','cor','categoria','modalidade','vaga','status','entrada','saida','desconto','total','forma','chamado_em','estadia','convenio','servicos','produtos','pago','valor_convenio','promo_gratis')));
 end $$;
 revoke all on all functions in schema parada10 from public;

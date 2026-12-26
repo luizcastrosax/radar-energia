@@ -14,11 +14,11 @@ function pinta(k) {
     <dl><div><dt>Entrada</dt><dd>${diaHora(m.entrada)}</dd></div>
       ${fechado ? `<div><dt>Saída</dt><dd>${diaHora(m.saida)}</dd></div>` : ''}
       <div><dt>Permanência</dt><dd>${duracao(m.entrada, fechado ? m.saida : k.agora)}</dd></div>
-      <div><dt>Cobrança</dt><dd>${MODO[m.modalidade]}</dd></div>
+      <div><dt>Cobrança</dt><dd>${m.promo_gratis ? 'Grátis pela promoção' : MODO[m.modalidade]}</dd></div>
       ${m.convenio ? `<div><dt>Convênio</dt><dd>${esc(m.convenio)}</dd></div>` : ''}${m.servicos.map(s => `<div><dt>${esc(s.nome)}</dt><dd>${reais(s.preco)}</dd></div>`).join('')}${m.produtos.map(s => `<div><dt>${s.qtd} ${esc(s.nome)}</dt><dd>${reais(s.preco * s.qtd)}</dd></div>`).join('')}
       ${Number(m.desconto) ? `<div><dt>Desconto</dt><dd>− ${reais(m.desconto)}</dd></div>` : ''}
       ${m.forma ? `<div><dt>Pagamento</dt><dd>${FORMA[m.forma]}</dd></div>` : ''}</dl>
-    ${fechado ? '' : `<p class="nota">${m.convenio ? '' : esc(regraPreco(m.modalidade, k.regra))}</p>`}</section>
+    ${fechado ? '' : `<p class="nota">${m.convenio || m.promo_gratis ? '' : esc(regraPreco(m.modalidade, k.regra))}</p>`}</section>
   ${k.boas_vindas && !fechado ? `<p class="tk-fim">${esc(k.boas_vindas)}</p>` : ''}${fechado ? '' : `<details class="tk-qr"><summary>Mostrar QR Code na saída</summary>${qrSvg(location.href)}</details>`}${pix(k, fechado ? (m.pago ? 0 : m.total) : agora)}
   ${fechado ? '<p class="tk-fim">Obrigado pela preferência. Boa viagem!</p>' : m.chamado_em
     ? `<p class="tk-aviso">Avisamos a equipe às ${hora(m.chamado_em)} que você está a caminho.</p><button class="bt claro" id="avisar">Avisar de novo</button>`
