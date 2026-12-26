@@ -67,3 +67,17 @@ create or replace function public.gt_absorver() returns int language sql securit
   select count(*)::int from novos $$;
 revoke all on function public.gt_absorver() from public, anon;
 grant execute on function public.gt_absorver() to authenticated;
+alter table public.gt_negocios add column if not exists marca jsonb not null default '{}';
+create table if not exists public.gt_criativos (
+  id bigint generated always as identity primary key,
+  negocio_id bigint not null references public.gt_negocios(id) on delete cascade,
+  plano_id bigint references public.gt_planos(id) on delete set null,
+  nome text not null, textos jsonb not null default '{}', arquivos jsonb not null default '[]', youtube text,
+  criado_em timestamptz not null default now());
+create index if not exists gt_cri_neg on public.gt_criativos(negocio_id);
+create index if not exists gt_cri_pla on public.gt_criativos(plano_id);
+alter table public.gt_criativos enable row level security;
+revoke all on public.gt_criativos from anon, public;
+grant select, insert, update, delete on public.gt_criativos to authenticated;
+drop policy if exists gt_admin on public.gt_criativos;
+create policy gt_admin on public.gt_criativos for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));

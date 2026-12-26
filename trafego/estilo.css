@@ -28,3 +28,8 @@ dialog{border:0;border-radius:16px;padding:18px;width:min(560px,calc(100vw - 20p
 #aviso{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--asf);color:#fff;padding:11px 16px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}#aviso.on{opacity:1}
 @media(max-width:420px){.nums b{font-size:20px}.tres{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.criativo{display:flex;gap:14px;align-items:center;color:var(--tinta);text-decoration:none;padding:10px}.criativo img{width:72px;height:90px;object-fit:cover;border-radius:8px}.criativo small{display:block;color:var(--mudo);font-size:14.5px}
+.palco{display:grid;place-items:center;background:#d9dfdd;border-radius:var(--r);padding:12px;margin:8px 0}.palco canvas{max-width:100%;max-height:52vh;width:auto;height:auto;border-radius:6px;display:block}
+.fotos{display:flex;gap:8px;flex-wrap:wrap}.fotos button{position:relative;padding:0;border:0;background:none;min-height:0}.fotos img{height:110px;border-radius:8px;display:block}.fotos i{position:absolute;width:20px;height:20px;margin:-10px;border:3px solid #fff;border-radius:50%;background:var(--faixa);box-shadow:0 0 0 1px #20262b;pointer-events:none}
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;align-items:start}figure{margin:0!important}figure img,figure video{width:100%;max-height:300px;object-fit:contain;border-radius:8px;background:#e4e8e6;display:block;margin-bottom:8px}figure .acoes button{flex:1;padding:8px}
+input[type=color]{padding:4px;height:46px}input[type=file]{padding:9px}progress{width:100%;height:14px;accent-color:var(--verde);margin-top:8px}

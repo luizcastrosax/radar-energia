@@ -105,3 +105,5 @@ Campanhas, contatos e planos de anúncio de todos os negócios (Google Ads, Meta
 - **Estratégia**: `js/modelos.js` (tipos de negócio) e `js/motor.js` (divisão da verba, custo ideal por contato, semáforo). Regras abertas, sem IA paga.
 - **Números**: `gt_metricas` (um registro por campanha e dia) e `gt_config.atualizado_em` são gravados pelo Claude, que lê o Meta e o Google. O app não publica anúncio: plano aprovado é publicado no Claude, com ok do Luiz.
 - Testes: `node tests/trafego.mjs` e `python3 tests/mobile_trafego.py`.
+- **Criativos** (`js/criativos.js`, `js/arte.js`, `js/video.js`, tabela `gt_criativos`): artes em canvas e vídeo MP4 (WebCodecs + Mediabunny, licença MPL-2.0 em `lib/`) feitos no aparelho e guardados no bucket `criativos`, pasta `trafego/`. As medidas de cada rede ficam em `FORMATOS`.
+- **Vídeo no YouTube**: o anúncio usa o link do YouTube salvo no criativo. Teste no celular: `python3 tests/mobile_trafego.py <saída> <foto1> <foto2>`.

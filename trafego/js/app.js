@@ -1,5 +1,6 @@
 import { MODELOS, REDES } from './modelos.js';
 import { montarPlano, custoAlvo, semaforo, alertas } from './motor.js';
+import { telasCriativos } from './criativos.js';
 const C = window.RADAR_CONFIG, sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey); // mesma conta do Radar Energia
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), folha = $('#folha');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -18,13 +19,13 @@ const ETAPAS = { novo: 'Novo', chamado: 'Já chamei', conversando: 'Conversando'
 const CANAL = { formulario: 'Preencheu o formulário', whatsapp: 'Chamou no WhatsApp', outro: 'Outro caminho' };
 async function carregar() {
   const abs = await sb.rpc('gt_absorver'); // traz os cadastros novos das páginas
-  const [n, c, m, p, k, g] = await Promise.all([sb.from('gt_negocios').select('*').order('ordem').order('id'), sb.from('gt_campanhas').select('*').order('id'), sb.from('gt_metricas').select('*'), sb.from('gt_planos').select('*').neq('status', 'arquivado').order('id', { ascending: false }), sb.from('gt_contatos').select('*').order('chegou_em', { ascending: false }), sb.from('gt_config').select('*').eq('id', 1).maybeSingle()]);
-  D = { neg: ck(n), camp: ck(c), met: ck(m), plano: ck(p), cont: ck(k), cfg: ck(g) || { dolar: 5.66 }, falhou: !!abs.error };
+  const [n, c, m, p, k, g, v] = await Promise.all([sb.from('gt_negocios').select('*').order('ordem').order('id'), sb.from('gt_campanhas').select('*').order('id'), sb.from('gt_metricas').select('*'), sb.from('gt_planos').select('*').neq('status', 'arquivado').order('id', { ascending: false }), sb.from('gt_contatos').select('*').order('chegou_em', { ascending: false }), sb.from('gt_config').select('*').eq('id', 1).maybeSingle(), sb.from('gt_criativos').select('*').order('id', { ascending: false })]);
+  D = { neg: ck(n), camp: ck(c), met: ck(m), plano: ck(p), cont: ck(k), cfg: ck(g) || { dolar: 5.66 }, cria: ck(v), falhou: !!abs.error };
 }
 const neg = (id) => D.neg.find(x => x.id === id), camp = (id) => D.camp.find(x => x.id === id);
 const analise = (c) => semaforo(c, D.met.filter(m => m.campanha_id === c.id), neg(c.negocio_id), hoje());
-const ICO = { painel: 'M4 20V10M10 20V4M16 20v-7M22 20H2', contatos: 'M17 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M22 20v-2a4 4 0 0 0-3-3.8M16 3.2a3.5 3.5 0 0 1 0 6.6', novo: 'M12 5v14M5 12h14', planos: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', negocios: 'M4 9h16v11H4zM8 9V5h8v4' };
-const ABAS = [['painel', 'Painel'], ['contatos', 'Contatos'], ['novo', 'Novo plano'], ['planos', 'Planos'], ['negocios', 'Negócios']];
+const ICO = { painel: 'M4 20V10M10 20V4M16 20v-7M22 20H2', contatos: 'M17 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M22 20v-2a4 4 0 0 0-3-3.8M16 3.2a3.5 3.5 0 0 1 0 6.6', criativos: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01', planos: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', negocios: 'M4 9h16v11H4zM8 9V5h8v4' };
+const ABAS = [['painel', 'Painel'], ['contatos', 'Contatos'], ['planos', 'Planos'], ['criativos', 'Criativos'], ['negocios', 'Negócios']];
 function barra(a) {
   const q = D.cont.filter(x => x.etapa === 'novo').length;
   $('#barra').hidden = false; $('#sair').hidden = false;
@@ -48,7 +49,18 @@ function painel() {
   <h2>As quatro redes</h2><div class="cx">${redesHtml()}</div>`;
   app.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { filtro = b.dataset.ver; etapaF = 'todas'; location.hash = 'contatos'; });
 }
-const redesHtml = () => [['google', 'Conectado', 'verde', '3 campanhas da iGreen.'], ['meta', 'Conectado', 'verde', '3 campanhas da iGreen.'], ['youtube', 'Falta vídeo', 'amarelo', 'Usa a mesma conta do Google Ads. Para anunciar, precisa de um vídeo publicado no seu canal.'], ['tiktok', 'Falta conectar', 'vermelho', `Precisa de conta no TikTok Ads e de pelo menos US$ 20 por dia (cerca de ${rs(20 * D.cfg.dolar)}).`]].map(([r, s, cor, t]) => { const x = D.cfg.redes?.[r]; const n = D.camp.filter(c => c.rede === r && c.status === 'ativa').length; return `<div style="padding:9px 0"><div class="lado"><h3>${rede(r)}</h3><span class="sinal ${x?.cor || cor}">${esc(x?.situacao || s)}</span></div><p class="mudo" style="margin:3px 0 0">${n ? `${n} ${n === 1 ? 'campanha ativa' : 'campanhas ativas'}. ` : ''}${n ? '' : esc(x?.texto || t)}</p></div>`; }).join('');
+const temYT = () => D.cria.some(c => c.youtube);
+const estadoRede = (r) => D.cfg.redes?.[r] || ({ google: { cor: 'verde', situacao: 'Conectado' }, meta: { cor: 'verde', situacao: 'Conectado' }, youtube: temYT() ? { cor: 'verde', situacao: 'Vídeo pronto' } : { cor: 'amarelo', situacao: 'Falta vídeo' }, tiktok: { cor: 'vermelho', situacao: 'Falta conectar' } })[r];
+const redesHtml = () => Object.keys(REDES).map(r => { const x = estadoRede(r), n = D.camp.filter(c => c.rede === r && c.status === 'ativa').length; return `<div style="padding:9px 0"><div class="lado"><h3>${rede(r)}</h3><span class="sinal ${x.cor}">${esc(x.situacao)}</span></div>${n ? `<p class="mudo" style="margin:3px 0 0">${n} ${n === 1 ? 'campanha ativa' : 'campanhas ativas'}.</p>` : ''}</div>`; }).join('') + '<div class="acoes"><a class="bt sec" href="#redes">Ver o que falta em cada rede</a></div>';
+const PASSOS = {
+  google: ['Já dá para publicar: é só aprovar o plano e pedir no Claude.', 'Confira o saldo no app do Google Ads antes de publicar.'],
+  meta: ['Já dá para publicar com as páginas da iGreen e da Horizontal.', 'Imóveis, Parada 10 e Taekwondo precisam de uma página do Facebook própria, com o WhatsApp do negócio ligado a ela.', 'Depois de criar a página, reconecte o Meta Ads no Claude e marque a página nova.'],
+  youtube: ['Usa a mesma conta do Google Ads. Não precisa conectar nada.', 'Em Criativos, crie o vídeo e toque em Enviar para mandar ao app do YouTube.', 'Publique como Não listado, se não quiser que apareça no seu canal.', 'Copie o link do vídeo e cole no criativo. Pronto: já dá para anunciar.'],
+  tiktok: ['Crie a conta de anúncios em ads.tiktok.com com o seu login do TikTok. Escolha Brasil, Real e o seu CPF.', 'Coloque saldo ou cartão na área de faturamento.', 'Peça ao Claude: “conecta o TikTok”. Ele manda o link, e você toca em autorizar.', 'Reserve pelo menos US$ 20 por dia para cada grupo de anúncios.']
+};
+function redes() {
+  app.innerHTML = `<h1>Como publicar em cada rede</h1><p class="mudo">O Gestor prepara o plano e o criativo. O Claude publica depois do seu ok.</p>${Object.keys(REDES).map(r => { const x = estadoRede(r); return `<section class="cx"><div class="lado"><h3>${rede(r)}</h3><span class="sinal ${x.cor}">${esc(x.situacao)}</span></div><ol class="lista" style="margin-top:10px">${PASSOS[r].map(p => `<li>${esc(p)}</li>`).join('')}</ol>${r === 'youtube' ? '<a class="bt sec" href="#criar">Criar vídeo</a>' : ''}${r === 'tiktok' ? '<a class="bt sec" href="https://ads.tiktok.com/" target="_blank" rel="noopener">Abrir o TikTok Ads</a>' : ''}</section>`; }).join('')}`;
+}
 
 const MSG = { energia: 'Você pediu a análise grátis da sua conta de luz. Pode me enviar uma foto ou o PDF da fatura?', telecom: 'Você pediu para comparar seu plano de celular. Quanto você paga por mês hoje?', evento: 'Você demonstrou interesse no nosso evento. Posso confirmar a sua presença?', imoveis: 'Você pediu informações sobre imóveis. Qual bairro você procura?', camisaria: 'Você pediu um orçamento de camisas. Qual a quantidade e para qual data?', moda: 'Você se interessou pelas nossas peças. Qual modelo e tamanho você procura?' };
 const linkZap = (x) => { const n = neg(x.negocio_id); return `https://wa.me/${zapNum(x.whatsapp)}?text=${encodeURIComponent(`Olá, ${nomeProprio(x.nome)}! Aqui é o Luiz Castro${n ? ', da ' + n.nome.replace(/^(iGreen|Horizontal).*/, '$1') : ''}. ${MSG[n?.modelo] || 'Recebi o seu contato. Como posso ajudar?'}`)}`; };
@@ -134,7 +146,7 @@ function mostrar(o) {
   <h2>Plano por rede</h2><div class="cx">${p.redes.map((r, i) => `<details ${i ? '' : 'open style="border:0"'}><summary>${rede(r.rede)}, ${rs(r.dia)} por dia</summary><p class="mudo">${esc(r.papel)}. ${esc(r.tipo)}.</p><h3>Público</h3>${li(r.publico)}${r.palavras ? `<h3>Palavras que a pessoa digita</h3>${li(r.palavras)}<h3>Palavras para bloquear</h3><p>${r.negativas.map(esc).join(', ')}</p><h3>Títulos</h3>${li(r.titulos)}<h3>Descrições</h3>${li(r.descricoes)}` : ''}${r.textos ? `<h3>Textos do anúncio</h3>${li(r.textos)}` : ''}${r.roteiro ? `<h3>Roteiro do vídeo</h3><dl>${r.roteiro.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}${r.chamada ? `<p><b>Título:</b> ${esc(r.chamada)}</p>` : ''}<h3>Como conduzir</h3>${li(r.passos)}<button class="sec" data-cp="${i}" style="margin-bottom:14px">Copiar tudo desta rede</button></details>`).join('')}</div>
   ${p.fora.length ? `<h2>Ficou de fora</h2>${p.fora.map(x => `<p>${rede(x.rede)}: ${esc(x.motivo)}.</p>`).join('')}` : ''}
   <h2>Cuidados</h2>${li(p.cuidados)}<h2>Depois de publicar</h2>${p.marcos.map(([a, b]) => `<p><b>${esc(a)}</b><br>${esc(b)}</p>`).join('')}
-  <div class="acoes">${o.status === 'novo' ? '<button class="am" id="sv">Salvar plano</button><button class="sec" id="vt">Mudar</button>' : ''}${o.status === 'rascunho' ? '<button class="am" id="ap">Aprovar para publicar</button>' : ''}${o.status === 'aprovado' ? `<div class="aviso" style="width:100%">Agora abra o Claude e diga: <b>“publica o plano ${o.id}”</b>. Os anúncios só vão ao ar depois do seu ok final.</div><button class="sec" id="rs">Voltar a rascunho</button>` : ''}${o.id ? '<button class="perigo" id="aq">Arquivar</button>' : ''}</div>`;
+  <div class="acoes">${o.status === 'novo' ? '<button class="am" id="sv">Salvar plano</button><button class="sec" id="vt">Mudar</button>' : ''}${o.status === 'rascunho' ? '<button class="am" id="ap">Aprovar para publicar</button>' : ''}${o.status === 'aprovado' ? `<div class="aviso" style="width:100%">Agora abra o Claude e diga: <b>“publica o plano ${o.id}”</b>. Os anúncios só vão ao ar depois do seu ok final.</div><button class="sec" id="rs">Voltar a rascunho</button>` : ''}${o.id ? `<a class="bt" href="#criar/${o.negocio_id}/${o.id}">Criar os criativos</a><button class="perigo" id="aq">Arquivar</button>` : ''}</div>${o.id && D.cria.some(c => c.plano_id === o.id) ? `<h2>Criativos deste plano</h2>${D.cria.filter(c => c.plano_id === o.id).map(C2.cartao).join('')}` : ''}`;
   app.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copiar(textoRede(p.redes[b.dataset.cp])));
   const muda = async (status, msg) => { try { ck(await sb.from('gt_planos').update({ status, atualizado_em: new Date().toISOString() }).eq('id', o.id)); await carregar(); avisar(msg); status === 'arquivado' ? location.hash = 'planos' : mostrar({ ...o, status }); } catch (e) { avisar(e.message); } };
   if ($('#vt')) $('#vt').onclick = novo;
@@ -144,7 +156,7 @@ function mostrar(o) {
   if ($('#aq')) $('#aq').onclick = () => muda('arquivado', 'Arquivado');
 }
 function planos() {
-  app.innerHTML = `<h1>Planos</h1>${D.plano.map(o => `<section class="cx"><div class="lado"><div><h3>${o.id}. ${esc(o.nome)}</h3><span class="mudo">${rs(o.plano.verba)} por dia, ${o.plano.dias} dias, ${o.plano.redes.map(r => REDES[r.rede].curto).join(' e ')}</span></div><span class="sinal ${o.status === 'publicado' ? 'verde' : o.status === 'aprovado' ? 'amarelo' : 'cinza'}">${{ rascunho: 'Rascunho', aprovado: 'Aprovado', publicado: 'Publicado' }[o.status]}</span></div><div class="acoes"><a class="bt sec" href="#plano/${o.id}">Abrir</a></div></section>`).join('') || '<p class="vazio">Nenhum plano salvo ainda.</p>'}<div class="acoes"><a class="bt" href="#novo">Montar um plano</a></div>`;
+  app.innerHTML = `<div class="lado"><h1>Planos</h1><a class="bt" style="background:var(--faixa);border-color:var(--faixa);color:#20262b" href="#novo">Montar plano</a></div>${D.plano.map(o => `<section class="cx"><div class="lado"><div><h3>${o.id}. ${esc(o.nome)}</h3><span class="mudo">${rs(o.plano.verba)} por dia, ${o.plano.dias} dias, ${o.plano.redes.map(r => REDES[r.rede].curto).join(' e ')}</span></div><span class="sinal ${o.status === 'publicado' ? 'verde' : o.status === 'aprovado' ? 'amarelo' : 'cinza'}">${{ rascunho: 'Rascunho', aprovado: 'Aprovado', publicado: 'Publicado' }[o.status]}</span></div><div class="acoes"><a class="bt sec" href="#plano/${o.id}">Abrir</a></div></section>`).join('') || '<p class="vazio">Nenhum plano salvo ainda.</p>'}`;
 }
 function negocios() {
   app.innerHTML = `<div class="lado"><h1>Negócios</h1><button class="am" id="add">Adicionar</button></div><p class="mudo">Com o lucro de cada um, o Gestor calcula até quanto vale pagar por contato.</p>${D.neg.map(n => { const a = custoAlvo(n); return `<section class="cx"><h3>${esc(n.nome)}</h3><span class="mudo">${esc(MODELOS[n.modelo]?.nome)}, ${esc(n.cidade || 'sem local')}</span><p style="margin:8px 0 0">${a ? `Pague até <b>${rs(a.alvo)}</b> por contato. Limite: ${rs(a.limite)}.` : '<span class="sinal amarelo">Falta preencher o lucro</span>'}</p><div class="acoes"><button class="sec" data-ed="${n.id}">Editar</button></div></section>`; }).join('')}`;
@@ -172,10 +184,12 @@ function entrar(msg = '') {
   app.innerHTML = `<h1>Entrar</h1><p class="mudo">Use o mesmo e-mail e senha do Radar Energia.</p>${msg ? `<div class="aviso">${esc(msg)}</div>` : ''}<form id="f"><label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><div class="acoes"><button type="submit" style="width:100%">Entrar</button></div></form><p style="margin-top:16px"><a href="../">Esqueci a senha (abre o Radar Energia)</a></p>`;
   $('#f').onsubmit = async (e) => { e.preventDefault(); const f = e.target, d = dadosDe(f), b = $('button', f); b.disabled = true; const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.senha }); if (error) { b.disabled = false; return avisar(/invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Tente de novo.'); } iniciar(); };
 }
+const C2 = telasCriativos({ $, app, sb, esc, avisar, ck, rede, abrirFolha, folha, recarregar: carregar, dados: () => D, neg });
 function rota() {
+  C2.sair();
   if (!D) return; if (folha.open) folha.close();
-  const [a, id] = (location.hash.slice(1) || 'painel').split('/'), T = { painel, contatos, novo, planos, negocios };
-  barra(a === 'plano' ? 'planos' : a);
+  const [a, ...resto] = (location.hash.slice(1) || 'painel').split('/'), [id] = resto, T = { painel, contatos, novo, planos, negocios, redes, criativos: C2.lista, criar: () => C2.criar(...resto), criativo: () => C2.abrir(Number(id)) };
+  barra({ plano: 'planos', novo: 'planos', criar: 'criativos', criativo: 'criativos', redes: 'painel' }[a] || a);
   if (a === 'plano') { const o = D.plano.find(x => x.id === Number(id)); return o ? mostrar(o) : planos(); }
   (T[a] || painel)();
 }
@@ -189,6 +203,6 @@ async function iniciar() {
 }
 $('#sair').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); entrar(); };
 addEventListener('hashchange', () => { scrollTo(0, 0); rota(); });
-document.addEventListener('visibilitychange', async () => { if (document.hidden || !D || folha.open || /^#(novo|plano)/.test(location.hash)) return; try { await carregar(); rota(); } catch {} });
+document.addEventListener('visibilitychange', async () => { if (document.hidden || !D || folha.open || /^#(novo|plano|cria)/.test(location.hash)) return; try { await carregar(); rota(); } catch {} });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 iniciar();

@@ -29,12 +29,22 @@ export function dividirVerba(verba, pesos, redes, dolar) {
   return { partes, fora };
 }
 const ampla = (c) => !c || /brasil/i.test(c);
+// Troca {cidade}, {oferta} e {servico} pelos dados do negócio, sem deixar frase quebrada quando é o Brasil todo.
+export function preenchedor(neg, ent = {}) {
+  const cidade = (ent.cidade || neg.cidade || '').trim(), oferta = (ent.oferta || neg.oferta || neg.nome).trim().replace(/[.!]+$/, ''), servico = (ent.servico || neg.nome).trim().toLowerCase();
+  const geral = ampla(cidade), lugares = geral ? [''] : cidade.split(/\s*,\s*|\s+e\s+/).filter(Boolean);
+  const p = (t, lugar = cidade) => (geral ? t.replaceAll('mora em {cidade}', 'mora perto').replace(/( (em|de))? ?\{cidade\}/g, '') : t.replaceAll('{cidade}', lugar)).replaceAll('{oferta}', oferta).replaceAll('{servico}', servico).replace(/\s{2,}/g, ' ').trim();
+  return { p, geral, lugares };
+}
+export function textosCriativo(neg, ent) {
+  const M = MODELOS[neg.modelo] || MODELOS.servico, { p } = preenchedor(neg, ent), curtos = M.titulos.map(t => p(t)).filter(t => t !== p(M.chamada));
+  return { titulo: p(M.chamada), apoio: p(M.descricoes[0]), botao: 'Chame no WhatsApp', gancho: p(M.gancho), frases: curtos.slice(0, 3), cena: p(M.cena) };
+}
 export function montarPlano(neg, ent, dolar) {
   const M = MODELOS[neg.modelo] || MODELOS.servico;
   const cidade = (ent.cidade || neg.cidade || '').trim(), oferta = (ent.oferta || neg.oferta || neg.nome).trim().replace(/[.!]+$/, ''), servico = (ent.servico || neg.nome).trim().toLowerCase();
   const onde = ampla(cidade) ? 'Todo o Brasil' : cidade + (neg.raio ? ` e ${neg.raio} km em volta` : '');
-  const geral = ampla(cidade), lugares = geral ? [''] : cidade.split(/\s*,\s*|\s+e\s+/).filter(Boolean);
-  const p = (t, lugar = cidade) => (geral ? t.replaceAll('mora em {cidade}', 'mora perto').replace(/( (em|de))? ?\{cidade\}/g, '') : t.replaceAll('{cidade}', lugar)).replaceAll('{oferta}', oferta).replaceAll('{servico}', servico).replace(/\s{2,}/g, ' ').trim();
+  const { p, geral, lugares } = preenchedor(neg, ent);
   const cabe = (l, n) => [...new Set(l.map(t => p(t)))].filter(x => x && [...x].length <= n);
   const alvo = custoAlvo(neg), { partes, fora } = dividirVerba(Number(ent.verba), M.pesos, ent.redes, dolar);
   const chaves = [...new Set(M.palavras.flatMap(t => lugares.map(l => p(t, l).toLowerCase())))].filter(Boolean);
@@ -44,7 +54,7 @@ export function montarPlano(neg, ent, dolar) {
     google: () => ({ tipo: 'Campanha de Pesquisa', objetivo: 'Contato pelo WhatsApp ou formulário', publico: ['Quem digita uma destas buscas agora', geral ? 'Local: todo o Brasil' : `Local: ${onde}, só quem está na região`, 'Correspondência de frase, para não pagar por busca solta'], palavras: chaves, negativas: M.negativas, titulos: cabe(M.titulos, 30), descricoes: cabe(M.descricoes, 90), passos: ['Nos primeiros 3 dias, veja os termos pesquisados e negative o que não presta', 'Desligue a rede de display e os parceiros de pesquisa: a verba fica só no Google'] }),
     meta: () => ({ tipo: 'Mensagens no WhatsApp', objetivo: 'Conversas iniciadas', publico: [`Frio: ${onde}, ${M.idade} anos, público amplo com estas sugestões: ${M.interesses.join(', ')}`, 'Morno: quem interagiu com o Instagram ou a página nos últimos 90 dias', 'Quente: quem já conversou, mais um público semelhante quando houver 100 contatos'], textos: M.textos.map(t => p(t)), chamada: p(M.chamada), passos: ['Suba 3 artes diferentes no mesmo conjunto e deixe o Meta escolher', 'Troque a arte quando a mesma pessoa já tiver visto o anúncio 3 vezes'] }),
     youtube: () => ({ tipo: 'Geração de Demanda (Demand Gen)', objetivo: 'Conversões ou cliques, dentro do Google Ads', publico: [`Local: ${onde}`, `Segmento personalizado: quem pesquisou no Google ${chaves.slice(0, 3).map(c => `"${c}"`).join(', ')}`, `Segmentos de mercado: ${M.mercado.join(', ')}`, 'Remarketing: quem viu seus vídeos ou visitou a página'], roteiro, chamada: p(M.chamada), passos: ['Grave na vertical (Shorts) e na horizontal', 'Nos canais, marque só o YouTube, para não gastar no Discover e no Gmail'] }),
-    tiktok: () => ({ tipo: 'Geração de leads ou tráfego', objetivo: 'Contato pelo WhatsApp ou formulário', publico: [`Local: ${ampla(cidade) ? 'Brasil' : 'Alagoas ou a região que o TikTok oferecer para ' + cidade}`, `Idade a partir de 18 anos, público amplo: o vídeo é que filtra`, `Interesses de apoio: ${M.interesses.slice(0, 3).join(', ')}`], roteiro, chamada: p(M.chamada), passos: ['Vídeo vertical com cara de vídeo comum, não de comercial', 'Coloque legenda: muita gente assiste sem som', 'Suba 3 ganchos diferentes para o mesmo vídeo'] })
+    tiktok: () => ({ tipo: 'Tráfego para a sua página', objetivo: 'Clique que vira contato no formulário ou no WhatsApp', publico: [ampla(cidade) ? 'Local: Brasil' : 'Local: Brasil. Aqui o TikTok não aceita cidade nem raio, então diga a região logo no começo do vídeo', `Idade a partir de 18 anos, público amplo: o vídeo é que filtra`, `Interesses de apoio: ${M.interesses.slice(0, 3).join(', ')}`], roteiro, chamada: p(M.chamada), passos: ['Vídeo vertical com cara de vídeo comum, não de comercial', 'Coloque legenda: muita gente assiste sem som', 'Suba 3 ganchos diferentes para o mesmo vídeo'] })
   };
   const redes = partes.map(x => ({ rede: x.rede, dia: x.dia, papel: REDES[x.rede].papel, link: link(x.rede), ...D[x.rede]() }));
   const dias = Number(ent.dias), total = r2(partes.reduce((a, x) => a + x.dia, 0) * dias);
