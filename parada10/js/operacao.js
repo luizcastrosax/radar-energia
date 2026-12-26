@@ -1,6 +1,7 @@
 // Início, entrada, saída, pátio, venda e histórico de veículos.
 import * as B from './base.js';
 import * as Ap from './aparelho.js';
+import { corpoAbrir } from './gestao.js';
 import { S, api, admin, agora, atualizar, aviso, folha, fecharFolha, campo, dinheiro, escolha, marcar, selecao, vazio, ops, pode, regraDe, local } from './nucleo.js';
 const { esc, reais } = B;
 export const MOD = 'maxlength="60" data-modelo autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list"';
@@ -179,7 +180,7 @@ export function conta() {
   document.getElementById('confirma').textContent = tot > 0 ? fm === 'depois' ? `Liberar e cobrar ${reais(tot)} depois` : `Receber ${reais(tot)} e liberar` : 'Liberar veículo'; return { tot, manual: auto == null, din, rec };
 }
 function mostraPix(x, on, tot) { const chv = on ? String(tot) : ''; if (x.dataset.v === chv) return; x.dataset.v = chv; x.hidden = !on; if (!on) return; const c = Ap.pixAtual(tot); x.innerHTML = c ? `${Ap.qrSvg(c)}<p class="nota">O cliente lê com o app do banco. Confira se o valor caiu antes de liberar.</p>` : `<p class="nota">${admin() ? 'Cadastre a chave Pix em Outras configurações para mostrar o QR Code aqui.' : 'A chave Pix ainda não foi cadastrada.'}</p>`; }
-const pedirCaixa = volta => { S.cache.voltar = volta; folha('Abra o caixa', `<p>Para receber, primeiro informe quanto há de troco na gaveta.</p><form data-f="abrir-caixa">${dinheiro('Caixa inicial', 'valor', '', '', 'Se não houver, deixe em branco.')}<button class="bt largo">Abrir caixa e continuar</button></form>`); };
+const pedirCaixa = volta => { S.cache.voltar = volta; folha('Abra o caixa', `<p><strong>Para receber, o caixa precisa estar aberto.</strong></p>${corpoAbrir('Abrir caixa e continuar')}`); };
 export { pedirCaixa };
 export const precisaCaixa = () => !S.dados.caixa && ops().caixa_ativo;
 export async function salvarSaida(id, p) {

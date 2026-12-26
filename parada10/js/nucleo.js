@@ -31,7 +31,7 @@ const el = id => document.getElementById(id);
 let relogio;
 export function aviso(t, erro) { const a = el('aviso'); a.textContent = t; a.className = 'on' + (erro ? ' erro' : ''); if (a.showPopover) { a.popover = 'manual'; if (a.matches(':popover-open')) a.hidePopover(); a.showPopover(); } clearTimeout(relogio); relogio = setTimeout(() => { a.className = ''; if (a.showPopover && a.matches(':popover-open')) a.hidePopover(); }, erro ? 5500 : 3500); }
 export function folha(titulo, html) {
-  const d = el('folha');
+  const d = el('folha'); d.classList.remove('presa'); delete d.dataset.fim;
   d.innerHTML = `<div class="folha-topo"><h2>${esc(titulo)}</h2><button class="fechar" data-a="fechar" aria-label="Fechar">✕</button></div><div class="folha-corpo">${html}</div>`;
   if (!d.open) d.showModal(); d.scrollTop = 0; return d;
 }

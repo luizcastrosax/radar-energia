@@ -4,6 +4,7 @@ import * as B from './base.js';
 import * as Ap from './aparelho.js';
 import { S, sessao, admin, ganchos, api, atualizar, aviso, folha, fecharFolha, instalado, adiado, campo, ops, pode, local } from './nucleo.js';
 import { ligarSugestoes } from './modelos.js';
+import { vigiar, marcarAcesso, soneca } from './turno.js';
 import * as P from './operacao.js';
 import * as G from './gestao.js';
 const raiz = document.getElementById('app');
@@ -87,7 +88,7 @@ const CLIQUE = {
   menos: (d, b) => { const i = b.parentElement.querySelector('input'); i.value = Math.max(0, (parseInt(i.value, 10) || 0) - 1); }, 'mais-um': (d, b) => { const i = b.parentElement.querySelector('input'); i.value = (parseInt(i.value, 10) || 0) + 1; },
   saida: d => P.saida(d.id), partilhar: d => P.partilhar(d.id), cancelar: d => P.cancelar(d.id), editar: d => P.editar(d.id), fotos: d => P.fotos(d.id), zap: d => P.zap(d.id), imprimir: d => P.imprimirMov(d.id), 'ver-ticket': d => P.verTicket(d.id), 'ver-mov': d => P.verMov(d.id), 'mudar-forma': d => P.mudarForma(d.id), corrigir: d => P.corrigir(d.id, d.tipo), mapa: () => { S.mapa = !S.mapa; desenhar(true); },
   tirar: async d => { P.guarda(await api('extra', { id: +d.id, ...(d.serv ? { tirar_servico: +d.serv } : { tirar_produto: +d.prod }) })); await atualizar(); await P.saida(d.id); },
-  'abrir-caixa': G.abrirCaixa, 'fechar-caixa': G.fecharCaixa, 'mov-caixa': d => G.movCaixa(d.tipo), movimentos: G.movimentos, devedores: G.devedores, 'imprimir-caixa': async () => Ap.imprimir(await G.docCaixa()), mes: async () => { const h = S.dados.hoje; await G.gerar({ de: h.slice(0, 8) + '01', ate: h }); await ir('resultado'); },
+  soneca, 'abrir-caixa': G.abrirCaixa, 'fechar-caixa': G.fecharCaixa, 'mov-caixa': d => G.movCaixa(d.tipo), movimentos: G.movimentos, devedores: G.devedores, 'imprimir-caixa': async () => Ap.imprimir(await G.docCaixa()), mes: async () => { const h = S.dados.hoje; await G.gerar({ de: h.slice(0, 8) + '01', ate: h }); await ir('resultado'); },
   'cancelar-despesa': async d => { S.cache.desp = await api('despesas', { cancelar: +d.id }); await atualizar(); desenhar(true); aviso('Despesa cancelada. O dinheiro voltou ao caixa.'); },
   mensalista: d => { S.edM = d.id || null; return ir('mensalista'); }, 'ver-mensalista': d => G.verMensalista(d.id), cobrar: d => G.cobrar(d.id), encerrar: d => G.encerrar(d.id), 'encerrar-ok': async d => { S.cache.mens = await api('mensalista_salvar', { id: d.id, desativar: true }); fecharFolha(); desenhar(true); aviso('Mensalista encerrado.'); }, 'limpar-busca': () => { S.buscaM = ''; desenhar(true); },
   servico: d => G.formServico(d.id), produto: d => G.formProduto(d.id), convenio: d => G.formConvenio(d.id), 'servico-excluir': d => G.confirmaExcluir('servico', d.id, S.dados.servicos.find(x => x.id === +d.id).nome), 'produto-excluir': d => G.confirmaExcluir('produto', d.id, S.dados.produtos.find(x => x.id === +d.id).nome), 'convenio-excluir': d => G.confirmaExcluir('convenio', d.id, S.cache.conv.find(x => x.id === +d.id).nome),
@@ -124,7 +125,7 @@ const ENVIO = {
   'mudar-forma': async (p, d) => { P.guarda(await api('corrigir', { id: +d.id, tipo: 'forma', forma: p.forma })); await atualizar(); desenhar(true); P.verMov(d.id); aviso('Pagamento corrigido.'); },
   cliente: async p => { S.cache.cli = await api('clientes', { ...p, tipo: 'salvar' }); fecharFolha(); desenhar(true); aviso('Cliente salvo.'); },
   placa: async p => { const l = await api('historico', { placa: p.placa, ano: S.dados.hoje.slice(0, 4) }); S.cache.placa = { p: p.placa, l }; S.cache.hist = l; desenhar(true); },
-  'abrir-caixa': async p => { await api('caixa', { tipo: 'abrir', valor: B.numero(p.valor) }); const v = S.cache.voltar; S.cache.voltar = null; await atualizar(); if (v) await P.saida(v); else fecharFolha(); desenhar(['inicio', 'caixa', 'patio'].includes(S.tela)); aviso('Caixa aberto.'); },
+  'abrir-caixa': async p => { const n = B.numero(p.valor); if (n == null || !(Number(n) >= 0)) throw new Error('Digite quanto há na gaveta. Se não houver nada, digite 0.'); let ja = false; try { await api('caixa', { tipo: 'abrir', valor: n }); } catch (e) { if (!/já está aberto/.test(e.message)) throw e; ja = true; } const v = S.cache.voltar; S.cache.voltar = null; await atualizar(); if (v) await P.saida(v); else fecharFolha(); desenhar(['inicio', 'caixa', 'patio'].includes(S.tela)); aviso(ja ? 'O caixa já tinha sido aberto por outra pessoa.' : 'Caixa aberto.'); },
   'mov-caixa': async (p, d) => { await api('caixa', { tipo: d.tipo, valor: B.numero(p.valor), descricao: p.descricao }); fecharFolha(); await atualizar(); aviso('Registrado no caixa.'); },
   'fechar-caixa': async p => { const c = await api('caixa', { tipo: 'fechar', valor: B.numero(p.valor), descricao: p.descricao }); G.resumoCaixa(c); await atualizar(); },
   receber: async (p, d) => { if (P.precisaCaixa()) return P.pedirCaixa(null); await api('receber', { id: +d.id, forma: p.forma }); await atualizar(); await G.devedores(); aviso('Pagamento recebido.'); },
@@ -163,10 +164,10 @@ document.addEventListener('change', e => { const i = e.target;
   if (i.name === 'filtro-cli') { S.filtroC = i.value; document.getElementById('lista-cli').innerHTML = G.listaCli(); } if (i.name === 'ordem') { S.ordem = i.value; document.getElementById('lista').innerHTML = P.lista(); } if (i.name === 'por') { S.buscaPor = i.value; S.busca = ''; desenhar(true); document.getElementById('busca')?.focus(); } if (i.name === 'tipo' && S.tela === 'relatorios') { S.rel = i.value; desenhar(true); }
   if (i.name === 'imp_modo') { if (i.value === 'ble') { local.set('p10_imp', 'ble'); if (!local.get('p10_impnome')) local.set('p10_impnome', 'Impressora'); } else local.set('p10_imp', i.value); desenhar(true); } if (i.name === 'imp_larg') { local.set('p10_larg', i.value); aviso('Largura salva.'); } });
 document.getElementById('folha').addEventListener('close', () => { if (S.tela !== 'saida') Ap.fecharCamera(); else if (S.dados && !document.querySelector('#f-saida')?.isConnected) P.ligarSaida(); });
-async function comeca() { S.tela = 'inicio'; await atualizar(); history.replaceState({ tela: 'inicio' }, ''); desenhar(true); }
+async function comeca() { S.tela = 'inicio'; marcarAcesso(); await atualizar(); history.replaceState({ tela: 'inicio' }, ''); desenhar(true); vigiar(); }
 addEventListener('hashchange', () => { if (/access_token=|error_code=/.test(location.hash)) return location.reload(); if (!S.dados && location.hash.startsWith('#ativar=')) telaLogin(); else if (conviteNoLink()) location.reload(); });
 let puxando = false;
-async function puxa() { if (puxando || document.hidden || !S.dados) return; puxando = true; try { await atualizar(); } catch { /* tenta na próxima rodada */ } finally { puxando = false; } }
+async function puxa() { if (puxando || document.hidden || !S.dados) return; puxando = true; try { await atualizar(); vigiar(); } catch { /* tenta na próxima rodada */ } finally { puxando = false; } }
 setInterval(puxa, 10000); document.addEventListener('visibilitychange', puxa);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const volta = conviteNoLink() ? '' : voltouDoEmail();
