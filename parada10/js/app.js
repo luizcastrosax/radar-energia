@@ -35,11 +35,14 @@ function telaEsperando(r) {
   const visita = sessao.tem();
   raiz.innerHTML = `<div class="entrada">${marca}<div class="cartao"><h2>Cadastro enviado</h2><p>${B.esc(r.nome)}, seu usuário é <strong>${B.esc(r.login)}</strong>. Avise o administrador: assim que ele liberar, você entra com o PIN que criou.</p>${instalado() ? '' : '<button class="bt largo" type="button" data-a="instalar">Baixar aplicativo</button>'}${visita ? '' : '<button class="bt claro largo" data-a="ir-login">Já fui liberado, entrar</button>'}</div></div>`;
 }
+// Link de uso único: #ativar=codigo cria o acesso; #ativar=codigo&u=login&n=nome só troca a senha de quem já existe.
+const linkAtivar = () => { const m = /^#ativar=([^&]+)(?:&(.*))?$/.exec(location.hash); if (!m) return null; const q = new URLSearchParams(m[2] || ''); return { codigo: m[1], login: q.get('u') || '', nome: q.get('n') || '' }; };
+const verSenha = '<label class="ver-senha"><input type="checkbox" data-ver-senha><span>Mostrar senha</span></label>';
 function telaLogin() {
-  pintado = ''; const cod = /^#ativar=(.+)$/.exec(location.hash)?.[1];
+  pintado = ''; const lk = linkAtivar(), cod = lk?.codigo;
   raiz.innerHTML = `<div class="entrada">${marca}
-  <form class="cartao" data-f="${cod ? 'ativar' : 'entrar'}">${cod ? `<h2>Crie o seu acesso de administrador</h2>${campo('Seu nome', 'nome', '', 'autocomplete="name" maxlength="60" required')}${campo('Usuário', 'login', '', 'autocapitalize="none" autocomplete="username" maxlength="80" required', 'Pode ser o seu e-mail.')}${campo('Senha', 'senha', '', 'type="password" autocomplete="new-password" minlength="8" required', '8 caracteres ou mais.')}<button class="bt largo">Criar acesso e entrar</button>`
-    : `${campo('Usuário', 'login', sessao.login(), 'autocapitalize="none" autocomplete="username" required')}${campo('PIN ou senha', 'senha', '', 'type="password" autocomplete="current-password" required')}<button class="bt largo">Entrar</button><p class="nota">Esqueceu? Peça ao administrador para criar um novo PIN.</p>${baixar()}`}</form></div>`;
+  <form class="cartao" data-f="${cod ? 'ativar' : 'entrar'}">${cod ? `${lk.login ? `<h2>Crie uma nova senha</h2><p>Para o usuário <strong>${B.esc(lk.login)}</strong>.</p><input type="hidden" name="nome" value="${B.esc(lk.nome || lk.login)}"><input class="so-leitor" name="login" value="${B.esc(lk.login)}" autocomplete="username" readonly tabindex="-1">` : `<h2>Crie o seu acesso de administrador</h2>${campo('Seu nome', 'nome', '', 'autocomplete="name" maxlength="60" required')}${campo('Usuário', 'login', '', 'autocapitalize="none" autocomplete="username" maxlength="80" required', 'Pode ser o seu e-mail.')}`}${campo('Senha', 'senha', '', 'type="password" autocomplete="new-password" minlength="8" required', '8 caracteres ou mais.')}${verSenha}<button class="bt largo">${lk.login ? 'Salvar senha e entrar' : 'Criar acesso e entrar'}</button>`
+    : `${campo('Usuário', 'login', sessao.login(), 'autocapitalize="none" autocomplete="username" required')}${campo('PIN ou senha', 'senha', '', 'type="password" autocomplete="current-password" required')}${verSenha}<button class="bt largo">Entrar</button><p class="nota">Esqueceu? Peça ao administrador para criar um novo PIN.</p>${baixar()}`}</form></div>`;
 }
 
 async function ir(tela, troca) {
@@ -94,7 +97,7 @@ const CLIQUE = {
 };
 const ENVIO = {
   entrar: async p => { const r = await api('entrar', p); if (r.erro) throw new Error(r.erro); sessao.lembra(p.login.trim().toLowerCase()); sessao.define(r.token); await comeca(); },
-  ativar: async p => { const r = await api('ativar', { ...p, codigo: /^#ativar=(.+)$/.exec(location.hash)[1] }); if (r.erro) throw new Error(r.erro); history.replaceState(null, '', location.pathname); sessao.lembra(p.login.trim().toLowerCase()); sessao.define(r.token); await comeca(); },
+  ativar: async p => { const r = await api('ativar', { ...p, codigo: linkAtivar().codigo }); if (r.erro) throw new Error(r.erro); history.replaceState(null, '', location.pathname); sessao.lembra(p.login.trim().toLowerCase()); sessao.define(r.token); await comeca(); },
   cadastrar: async p => { if (!/^\d{6}$/.test(p.senha)) throw new Error('O PIN precisa ter 6 números.'); if (p.senha !== p.senha2) throw new Error('Os dois PINs estão diferentes.'); const r = await B.rpc('p10_api', { acao: 'cadastrar', p: { codigo: conviteNoLink(), nome: p.nome, login: p.login, senha: p.senha } }); if (r.erro) throw new Error(r.erro); if (!sessao.tem()) sessao.lembra(r.login); telaEsperando(r); },
   entrada: p => P.salvarEntrada(p), 'sel-serv': (p, d) => P.selServ(p, d.alvo), 'sel-prod': (p, d) => P.selProd(p, d.alvo), avarias: p => P.salvarAvarias(p), saida: (p, d) => P.salvarSaida(d.id, p), venda: p => P.salvarVenda(p),
   achar: p => { const m = P.porTexto(p.q); if (!m) throw new Error('Este veículo não está no pátio.'); return P.saida(m.id); },
@@ -124,6 +127,7 @@ const ENVIO = {
 };
 const roda = async (f, bt) => { if (bt?.disabled) return; if (bt) bt.disabled = true; try { await f(); } catch (e) { if (S.dados || !sessao.tem() || conviteNoLink()) aviso(e.message, true); } finally { if (bt?.isConnected) bt.disabled = false; } };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && CLIQUE[b.dataset.a]) roda(() => CLIQUE[b.dataset.a]({ ...b.dataset }, b), b); else if (e.target.id === 'folha' && !e.target.querySelector('form')) fecharFolha(); });
+document.addEventListener('change', e => { if (e.target.matches('[data-ver-senha]')) e.target.form.senha.type = e.target.checked ? 'text' : 'password'; });
 document.addEventListener('submit', e => { const f = e.target.closest('[data-f]'); if (!f) return; e.preventDefault(); const p = Object.fromEntries(new FormData(f)); roda(() => ENVIO[f.dataset.f](p, { ...f.dataset }), f.querySelector('button:not([type=button]):not([data-a])')); });
 let espera;
 document.addEventListener('input', e => { const i = e.target, f = i.form;
