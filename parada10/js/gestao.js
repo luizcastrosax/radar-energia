@@ -1,6 +1,7 @@
 // Caixa, mensalistas, cadastros, relatórios e configurações.
 import * as B from './base.js';
 import * as Ap from './aparelho.js';
+import { limpa } from './modelos.js';
 import { S, api, admin, folha, campo, dinheiro, escolha, marcar, selecao, vazio, ops, pode } from './nucleo.js';
 import { aReceber, MOD, textoEntrada, textoSaida } from './operacao.js';
 const { esc, reais } = B;
@@ -58,8 +59,35 @@ export function telaMensalista() {
 }
 
 // ── Administração ──
-export const telaAdmin = () => `<div class="pilha">${[pode('func_relatorios') && ['Relatórios', 'relatorios'], pode('func_historico') && ['Histórico', 'historico'], (admin() || ops().historico_placa) && ['Histórico por placa', 'placa'], ...(admin() && !S.teste ? [['Forma de cobrança e preços', 'precos'], ['Outras configurações', 'config'], ['Serviços e preços', 'servicos']] : []), ...(admin() ? [['Produtos e preços', 'produtos'], ['Convênios', 'convenios']] : []), ['Mensalistas', 'mensalistas'], ['Despesas', 'despesas'], ...(admin() ? [['Funcionários', 'equipe']] : []), ['Impressora', 'impressora'], ...(admin() && !S.teste ? [['Área de teste', 'testar']] : [])].filter(Boolean).map(([n, t]) => botao(n, `data-a="ir" data-tela="${t}"`)).join('')}</div>`;
+export const telaAdmin = () => `<div class="pilha">${[pode('func_relatorios') && ['Relatórios', 'relatorios'], pode('func_historico') && ['Histórico', 'historico'], (admin() || ops().historico_placa) && ['Histórico por placa', 'placa'], ...(admin() && !S.teste ? [['Forma de cobrança e preços', 'precos'], ['Outras configurações', 'config'], ['Serviços e preços', 'servicos']] : []), ...(admin() ? [['Produtos e preços', 'produtos'], ['Convênios', 'convenios']] : []), ...(admin() ? [['Clientes', 'clientes']] : []), ['Mensalistas', 'mensalistas'], ['Despesas', 'despesas'], ...(admin() ? [['Funcionários', 'equipe']] : []), ['Impressora', 'impressora'], ...(admin() && !S.teste ? [['Área de teste', 'testar']] : [])].filter(Boolean).map(([n, t]) => botao(n, `data-a="ir" data-tela="${t}"`)).join('')}</div>`;
 export const menu = () => folha(S.dados.usuario.nome, `<div class="pilha">${[['Administração', 'data-a="ir" data-tela="admin"'], ['Atualizar dados', 'data-a="atualizar"'], ['Impressora', 'data-a="ir" data-tela="impressora"'], ['Baixar aplicativo', 'data-a="instalar"'], ['Trocar senha', 'data-a="senha"'], ['Sair', 'data-a="sair"']].map(([n, a]) => botao(n, a, 'claro')).join('')}</div>`);
+
+// ── Clientes: a base que se forma nas entradas, mais o que for cadastrado à mão ──
+const achaC = p => (S.cache.cli || []).find(c => c.placa === p);
+const filtraCli = () => { const t = (S.buscaC || '').trim(), n = limpa(t), q = B.limpaPlaca(t), f = t.replace(/\D/g, ''), so = S.filtroC || 'todos'; return (S.cache.cli || []).filter(c => (so === 'todos' || (so === 'sem' ? !c.whatsapp || !c.nome : so === 'mens' ? c.mensalista : !c.mensalista)) && (!t || limpa(c.nome).includes(n) || (q && c.placa.includes(q)) || limpa(c.modelo).includes(n) || (f.length > 3 && c.whatsapp.includes(f)))); };
+export function telaClientes() {
+  const l = S.cache.cli || [], sem = l.filter(c => !c.whatsapp || !c.nome).length;
+  return `<div class="cartao"><p class="centro"><strong>${l.length}</strong> veículo(s) na base${sem ? ` · <strong>${sem}</strong> sem nome ou celular` : ''}</p><label class="campo"><span>Buscar</span><input id="busca-cli" type="search" placeholder="Nome, placa, modelo ou celular" autocomplete="off" value="${esc(S.buscaC || '')}"></label>${selecao('Mostrar', 'filtro-cli', [['todos', 'Todos'], ['avulsos', 'Rotativos'], ['mens', 'Mensalistas'], ['sem', 'Sem nome ou celular']], S.filtroC || 'todos')}<div class="acoes">${S.teste ? '' : '<button class="bt" data-a="cliente">Novo cliente</button>'}<button class="bt escuro" data-a="planilha-cli">Baixar planilha</button></div></div><div id="lista-cli">${listaCli()}</div>`;
+}
+export function listaCli() {
+  const l = filtraCli(), M = 150; if (!l.length) return vazio((S.cache.cli || []).length ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda.', (S.cache.cli || []).length ? 'Confira o nome ou a placa.' : 'Eles entram aqui na primeira visita.');
+  return `<ul class="linhas">${l.slice(0, M).map(c => `<li><button class="linha" data-a="ver-cliente" data-placa="${c.placa}"><span class="meio"><strong>${c.nome ? esc(c.nome) : 'Sem nome'}</strong><span class="sub"><b>${esc(B.placaBonita(c.placa))}</b> ${esc(c.modelo)}</span><small>${c.whatsapp ? B.fone(c.whatsapp) : 'Sem celular'}</small></span><span class="fim">${c.mensalista ? 'Mensal' : c.acessos}<small>${c.mensalista ? '' : c.acessos === 1 ? 'acesso' : 'acessos'}</small></span></button></li>`).join('')}</ul>${l.length > M ? `<p class="centro nota">Mostrando ${M} de ${l.length}. Use a busca para achar os outros.</p>` : ''}`;
+}
+export function verCliente(p) {
+  const c = achaC(p), aqui = S.dados.patio.find(m => m.placa === p); if (!c) return;
+  folha(c.nome || B.placaBonita(c.placa), `<div class="feito">${B.placaHtml(c.placa, 'grande')}<p>${esc([c.modelo, c.cor].filter(Boolean).join(' · '))}</p></div>${dl([['Celular', c.whatsapp ? B.fone(c.whatsapp) : 'Não informado'], ['Acessos', c.acessos], ['Última entrada', c.ultima ? `${B.diaHora(c.ultima)}${aqui ? ' (no pátio agora)' : ''}` : 'Ainda não veio'], c.mensalista && ['Situação', 'Mensalista']])}${c.whatsapp ? `<button class="bt zap largo" data-a="zap-cliente" data-placa="${c.placa}">Conversar no WhatsApp</button>` : ''}<div class="acoes">${c.mensalista ? '<button class="bt claro" data-a="ir" data-tela="mensalistas">Abrir Mensalistas</button>' : S.teste ? '' : `<button class="bt" data-a="cliente" data-placa="${c.placa}">Editar</button>`}${aqui ? `<button class="bt claro" data-a="saida" data-id="${aqui.id}">Abrir no pátio</button>` : `<button class="bt claro" data-a="hist-cliente" data-placa="${c.placa}">Ver acessos</button>`}</div>`);
+}
+export function formCliente(p) {
+  const c = achaC(p) || { placa: '', nome: '', whatsapp: '', modelo: '', cor: '', categoria: 'carro' };
+  folha(p ? 'Editar cliente' : 'Novo cliente', `<form data-f="cliente" autocomplete="off">${campo('Placa', 'placa', c.placa, `data-placa autocapitalize="characters" maxlength="10" required ${p ? 'readonly' : ''}`)}${campo('Nome', 'nome', c.nome, 'maxlength="80"')}${campo('Celular', 'whatsapp', B.fone(c.whatsapp), 'type="tel" inputmode="tel" placeholder="(82) 99999-9999"')}<div class="dois">${campo('Modelo', 'modelo', c.modelo, MOD)}${selecao('Cor', 'cor', [['', 'Sem cor'], ...Object.keys(B.CORES).map(x => [x, x[0].toUpperCase() + x.slice(1)])], c.cor)}</div>${escolha('Categoria do veículo', 'categoria', Object.entries(B.CAT), c.categoria)}<button class="bt largo">Salvar cliente</button></form>`);
+}
+export const zapCliente = p => { const c = achaC(p); B.abrirZap(c.whatsapp, `Olá${c.nome ? `, *${c.nome}*` : ''}! Tudo bem?\n\nAqui é do ${S.dados.config.nome}.`, ops().zap_business); };
+const celula = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+export function planilhaCli() {
+  const l = filtraCli(); if (!l.length) throw new Error('Não há clientes para baixar.');
+  const L = [['Nome', 'Celular', 'Placa', 'Modelo', 'Cor', 'Categoria', 'Tipo', 'Acessos', 'Última entrada'], ...l.map(c => [c.nome, B.fone(c.whatsapp), c.placa, c.modelo, c.cor, B.CAT[c.categoria], c.mensalista ? 'Mensalista' : 'Rotativo', c.acessos, c.ultima ? `${B.dataCurta(c.ultima)} ${B.hora(c.ultima)}` : ''])];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + L.map(x => x.map(celula).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `parada10-clientes-${S.dados.hoje}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 
 // ── Preços ──
 export function telaPrecos() {

@@ -90,12 +90,12 @@ export async function placaDigitada(i) {
   if (S.dados.patio.some(m => m.placa === p)) { dica.textContent = 'Este veículo já está no pátio.'; return; }
   try {
     const r = await api('buscar_placa', { placa: p }); if (!i.isConnected || B.limpaPlaca(i.value) !== p) return;
-    const k = r.mensalista, a = r.cadastro, u = r.ultima || (a && { ...a, antigo: true }), pr = r.promo, põe = (n, v) => { v = String(v ?? ''); if (v && f[n] && !f[n].value) { f[n].value = v; doCadastro[n] = f[n].value; } };
-    for (const n of ['modelo', 'cor', 'nome']) põe(n, k?.[n] || u?.[n] || a?.[n]); põe('whatsapp', B.fone(k?.whatsapp || u?.whatsapp || a?.whatsapp));
-    if (k || u) { f.categoria.value = doCadastro.categoria = (k || u).categoria; } if (k) f.modalidade.value = doCadastro.modalidade = 'mensalista';
+    const k = r.mensalista, a = r.cadastro, u = r.ultima || (a && { ...a, antigo: true }), novo = a?.editado_em && (!r.ultima || a.editado_em > r.ultima.entrada) ? a : null, pr = r.promo, põe = (n, v) => { v = String(v ?? ''); if (v && f[n] && !f[n].value) { f[n].value = v; doCadastro[n] = f[n].value; } };
+    for (const n of ['modelo', 'cor', 'nome']) põe(n, k?.[n] || novo?.[n] || u?.[n] || a?.[n]); põe('whatsapp', B.fone(k?.whatsapp || novo?.whatsapp || u?.whatsapp || a?.whatsapp));
+    if (k || u) { f.categoria.value = doCadastro.categoria = (k || novo || u).categoria; } if (k) f.modalidade.value = doCadastro.modalidade = 'mensalista';
     if (k?.vaga && [...f.vaga.options].some(o => o.value === String(k.vaga))) põe('vaga', k.vaga);
     dica.classList.toggle('achou', !!(k || u));
-    dica.textContent = k ? `Mensalista: ${k.nome}${k.atrasos ? ` · ${k.atrasos} pagamento(s) em atraso` : ''}` : u ? `Cliente conhecido${u.nome ? `: ${u.nome}` : ''}. ${u.antigo ? 'Veio do cadastro antigo.' : `Última visita em ${B.dia(u.entrada)}.`}${ops().promo_ativa && pr ? pr.gratis ? ' Este acesso é GRÁTIS pela promoção.' : ` Acesso ${pr.n} de ${ops().promo_acessos}.` : ''}` : B.placaPadrao(p) ? 'Primeira vez aqui. Os dados ficam guardados para a próxima.' : 'Placa fora do padrão brasileiro. Confira.'; resumoPreco();
+    dica.textContent = k ? `Mensalista: ${k.nome}${k.atrasos ? ` · ${k.atrasos} pagamento(s) em atraso` : ''}` : u ? `Cliente conhecido${novo?.nome || u.nome ? `: ${novo?.nome || u.nome}` : ''}. ${u.antigo ? 'Primeira visita no Parada 10.' : `Última visita em ${B.dia(u.entrada)}.`}${ops().promo_ativa && pr ? pr.gratis ? ' Este acesso é GRÁTIS pela promoção.' : ` Acesso ${pr.n} de ${ops().promo_acessos}.` : ''}` : B.placaPadrao(p) ? 'Primeira vez aqui. Os dados ficam guardados para a próxima.' : 'Placa fora do padrão brasileiro. Confira.'; resumoPreco();
   } catch { /* a busca é só um atalho */ }
 }
 const cam = (t, dica, bt = '') => folha(t, `<div class="camera"><video playsinline muted></video><div class="mira"></div></div><p class="nota">${dica}</p>${bt}`).querySelector('video');

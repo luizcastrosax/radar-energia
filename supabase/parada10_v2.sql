@@ -28,6 +28,7 @@ create index if not exists mov_placa_acessos on parada10.movimentos(placa, teste
 create table if not exists parada10.clientes (
   placa text primary key, modelo text not null default '', cor text not null default '', nome text not null default '', whatsapp text not null default '',
   categoria text not null default 'carro' references parada10.tarifas, acessos int not null default 0 check (acessos>=0), criado_em timestamptz not null default now());
+alter table parada10.clientes add column if not exists editado_em timestamptz;
 alter table parada10.clientes enable row level security;
 create unique index if not exists prisma_em_uso on parada10.movimentos(prisma, teste) where status='aberto' and prisma is not null;
 create index if not exists mov_caixa on parada10.movimentos(caixa_id);
@@ -591,6 +592,30 @@ create or replace function parada10.a_limpar_teste() returns void language sql s
   delete from parada10.mensalistas where teste; delete from parada10.convenios where teste; delete from parada10.produtos where teste; delete from parada10.registro where teste; delete from parada10.usuarios where teste $$;
 
 -- ───────── Portas ─────────
+create or replace function parada10.a_clientes(u parada10.usuarios, t boolean, p jsonb) returns jsonb language plpgsql set search_path='' as $$
+declare pl text := parada10.placa(p->>'placa'); cat text := coalesce(nullif(p->>'categoria',''),'carro');
+begin
+  if p->>'tipo'='salvar' then
+    if t then raise exception 'Saia do modo teste para cadastrar clientes.'; end if;
+    if length(pl)<5 then raise exception 'Digite a placa completa.'; end if;
+    if cat not in ('carro','moto','grande') then raise exception 'Escolha a categoria do veículo.'; end if;
+    if exists(select 1 from parada10.mensalistas where ativo and not teste and pl=any(placas)) then raise exception 'Esta placa é de um mensalista. Altere em Mensalistas.'; end if;
+    insert into parada10.clientes(placa,modelo,cor,nome,whatsapp,categoria,editado_em) values (pl,parada10.txt(p,'modelo',60),parada10.txt(p,'cor',20),parada10.txt(p,'nome',80),parada10.fone(p->>'whatsapp'),cat,now())
+      on conflict (placa) do update set modelo=excluded.modelo,cor=excluded.cor,nome=excluded.nome,whatsapp=excluded.whatsapp,categoria=excluded.categoria,editado_em=now();
+  end if;
+  return (with v as (
+      select m.placa,count(*)::int acessos,max(m.entrada) ultima,(array_agg(m.categoria order by m.entrada desc))[1] categoria,(array_agg(m.modelo order by m.entrada desc) filter (where m.modelo<>''))[1] modelo,(array_agg(m.cor order by m.entrada desc) filter (where m.cor<>''))[1] cor,
+        (array_agg(m.nome order by m.entrada desc) filter (where m.nome<>''))[1] nome,(array_agg(m.whatsapp order by m.entrada desc) filter (where m.whatsapp<>''))[1] whatsapp
+      from parada10.movimentos m where m.teste=t and m.status<>'cancelado' group by m.placa),
+    k as (select distinct on (x.pl) x.pl placa,q.nome,q.whatsapp,q.categoria,q.modelo,q.cor from parada10.mensalistas q cross join lateral unnest(q.placas) x(pl) where q.ativo and q.teste=t and x.pl<>'' order by x.pl,q.id),
+    c as (select * from parada10.clientes where not t),
+    j as (select coalesce(k.placa,c.placa,v.placa) placa,k.placa is not null mensalista,coalesce(c.editado_em>v.ultima,true) c1,c.modelo cm,c.cor cc,c.nome cn,c.whatsapp cw,c.categoria ct,k.nome kn,k.whatsapp kw,k.modelo km,k.cor kc,k.categoria kt,v.modelo vm,v.cor vc,v.nome vn,v.whatsapp vw,v.categoria vt,coalesce(v.acessos,0)+coalesce(c.acessos,0) acessos,v.ultima
+      from v full join c on c.placa=v.placa full join k on k.placa=coalesce(v.placa,c.placa)),
+    r as (select j.placa,j.mensalista,j.acessos,j.ultima,coalesce(nullif(j.kn,''),case when j.c1 then nullif(j.cn,'') end,j.vn,j.cn,'') nome,coalesce(nullif(j.kw,''),case when j.c1 then nullif(j.cw,'') end,j.vw,j.cw,'') whatsapp,
+        coalesce(nullif(j.km,''),case when j.c1 then nullif(j.cm,'') end,j.vm,j.cm,'') modelo,coalesce(nullif(j.kc,''),case when j.c1 then nullif(j.cc,'') end,j.vc,j.cc,'') cor,coalesce(j.kt,case when j.c1 then j.ct end,j.vt,j.ct) categoria from j)
+    select coalesce(jsonb_agg(to_jsonb(r) order by lower(nullif(r.nome,'')) nulls last,r.placa),'[]'::jsonb) from r);
+end $$;
+
 create or replace function public.p10_api(acao text, token text default null, p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare u parada10.usuarios; t boolean; lg text; c parada10.config;
@@ -666,6 +691,7 @@ begin
   if u.papel<>'admin' then raise exception 'Só o administrador pode fazer isso.'; end if;
   case acao
     when 'produto' then perform parada10.a_produto(u,t,p); return parada10.a_estado(u,t);
+    when 'clientes' then return parada10.a_clientes(u,t,p);
     when 'convenio' then return parada10.a_convenio(u,t,p);
     when 'testar_precos' then return (select jsonb_object_agg(x.key,(select jsonb_agg(parada10.tabela(x.value,mi.value::int) order by mi.ordinality) from jsonb_array_elements_text(p->'minutos') with ordinality mi)) from jsonb_each(p->'regras') x);
     when 'convite' then return parada10.a_convite(u,t,p);
