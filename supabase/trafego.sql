@@ -109,3 +109,4 @@ create or replace function public.gt_horizontal() returns json language sql stab
     'valor_aberto', (select coalesce(sum(valor_pedido),0) from hz_leads where status in ('orcamento','negociando')),
     'vendas', (select coalesce(json_agg(v),'[]'::json) from (select to_char(coalesce(etapa_em, updated_at, created_at) at time zone 'America/Maceio','YYYY-MM') mes, count(*) n, coalesce(sum(valor_pedido),0) valor from hz_leads where status in ('fechado','entregue') group by 1) v)) end $$;
 revoke all on function public.gt_horizontal() from public, anon; grant execute on function public.gt_horizontal() to authenticated;
+-- gt_gravar_numeros(jsonb): usada só pela rotina diária do Claude (06:41, Maceió). Definição na migração gestor_de_trafego_numeros_do_dia.

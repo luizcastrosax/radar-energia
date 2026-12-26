@@ -54,11 +54,23 @@ const CONSENT = {
 };
 const dataBR = d => { if (!d) return ''; const [a, m, dd] = d.split('-').map(Number); const dt = new Date(a, m - 1, dd); return dt.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' }) + ' · ' + dt.toLocaleDateString('pt-BR', { weekday: 'long' }); };
 
-// Rastreio: só carrega se o administrador cadastrou o Pixel / a tag do Google
+// Rastreio: só carrega se o administrador cadastrou o Pixel / a tag do Google e se a pessoa aceitar (LGPD)
+const temRastreio = cfg => /^\d{6,20}$/.test(cfg?.meta_pixel_id || '') || /^(AW|G)-[A-Z0-9]+$/.test(cfg?.google_tag_id || '');
+const escolhaMedicao = v => { try { if (v) localStorage.setItem('medicao', v); return localStorage.getItem('medicao'); } catch { return v || null; } };
+function pedirMedicao(cfg) {
+  if (!temRastreio(cfg)) return;
+  const e = escolhaMedicao(); if (e === 'sim') return rastreio(cfg); if (e === 'nao') return;
+  const d = document.createElement('div'); d.id = 'medicao'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Medição de anúncios');
+  d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;max-width:520px;margin:auto;background:#fff;color:#16241c;border:1px solid #c9d6cd;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:50';
+  const bt = 'width:auto;flex:1;min-height:44px;margin:0;padding:8px 12px;border-radius:9px;border:1.5px solid #16241c;font-size:15px;font-weight:700;cursor:pointer;';
+  d.innerHTML = `Podemos usar cookies do Meta e do Google para saber quais anúncios funcionam? Você pode recusar e usar a página normalmente.<div style="display:flex;gap:8px;margin-top:10px"><button type="button" data-v="nao" style="${bt}background:#fff;color:#16241c">Recusar</button><button type="button" data-v="sim" style="${bt}background:#16241c;color:#fff">Aceitar</button></div>`;
+  d.onclick = ev => { const v = ev.target.closest('button')?.dataset.v; if (!v) return; escolhaMedicao(v); d.remove(); if (v === 'sim') rastreio(cfg); };
+  document.body.appendChild(d);
+}
 function rastreio(cfg) {
   if (cfg?.meta_pixel_id && /^\d{6,20}$/.test(cfg.meta_pixel_id)) {
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', cfg.meta_pixel_id); fbq('track', 'PageView');
+    fbq('set', 'autoConfig', false, cfg.meta_pixel_id); fbq('init', cfg.meta_pixel_id); fbq('track', 'PageView');
   }
   if (cfg?.google_tag_id && /^(AW|G)-[A-Z0-9]+$/.test(cfg.google_tag_id)) {
     const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + cfg.google_tag_id; document.head.appendChild(s);
@@ -76,7 +88,7 @@ async function iniciar() {
   const c = r.data, cfg = m.data;
   LINK_IGREEN = /^https:\/\/[a-z0-9.-]*igreenenergy\.com\.br\//i.test(cfg?.link_igreen_fatura || '') ? cfg.link_igreen_fatura : '';
   if (!c || !c.ativa) { app.innerHTML = '<h1>Campanha encerrada</h1><p class="sub">Esta página não está mais ativa.</p>'; return; }
-  rastreio(cfg);
+  pedirMedicao(cfg);
   document.title = c.nome;
   const arte = /^https?:/.test(c.criativo_url || '') ? c.criativo_url : '../' + (c.criativo_url || '');
   const tipoEscolha = c.produto !== 'summit';

@@ -109,3 +109,5 @@ Campanhas, contatos e planos de anúncio de todos os negócios (Google Ads, Meta
 - **Vídeo no YouTube**: o anúncio usa o link do YouTube salvo no criativo. Teste no celular: `python3 tests/mobile_trafego.py <saída> <foto1> <foto2>`.
 - **Método completo** (`js/gestao.js`, `js/conhecimento.js`, `js/calculos.js`): diagnóstico, metas, indicadores, retornos com cadência, roteiros, conteúdo, palavras (`dados/palavras.json`, Google Ads), testes A/B, tarefas, relatório em PDF e central das 12 áreas. Teste das contas: `node tests/calculos.mjs`.
 - `gt_horizontal()` só lê um resumo do CRM da camisaria. Marca: `logo.png` e `icone-*.png`, recortados do arquivo original do Luiz.
+- **Atualização diária**: tarefa agendada no Claude (06:41, Maceió) lê o Meta e o Google e grava com `gt_gravar_numeros()`. Não altera anúncio nem verba.
+- **Medição nas páginas de captura** (`divulgacao/index.html`): o Pixel e a tag do Google só carregam depois do aceite da pessoa. Teste: `python3 tests/medicao.py`.
