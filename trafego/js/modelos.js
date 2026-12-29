@@ -23,7 +23,7 @@ export const MODELOS = {
     descricoes: ['Compare seu plano atual pelo WhatsApp. Você só troca se valer a pena.', 'Mude de operadora e continue com o mesmo número. Atendimento de gente de verdade.'],
     textos: ['Cansado do seu plano de celular? Mude de operadora e fique com o mesmo número. Compare pelo WhatsApp, sem compromisso.', 'Quanto você paga por mês no celular? Mande o valor e veja se existe um plano melhor para o seu uso.'],
     chamada: 'Mude de plano. Mantenha seu número.', gancho: 'Você sabe quanto pagou de celular nos últimos 12 meses?', cena: 'Faça a conta na tela: valor do plano vezes 12.', acao: 'Mande quanto você paga hoje e eu comparo.',
-    cuidados: ['Não cite marcas de outras operadoras nos textos.', 'Só anuncie preço que esteja na tabela oficial vigente.'] }),
+    cuidados: ['Não cite marcas de outras operadoras nos textos.', 'Só anuncie preço que esteja na tabela oficial vigente.', 'No Meta, anuncie só para iPhone, no Brasil todo: o chip virtual permite cadastrar de longe. Android precisa do chip físico.'] }),
   evento: m({ nome: 'Evento presencial', idade: '21 a 60', pesos: { meta: 65, google: 10, youtube: 10, tiktok: 15 },
     porque: 'Ninguém pesquisa um evento que ainda não conhece. O Meta apresenta o convite para quem mora perto; o Google só apoia quem já ouviu falar.',
     pessoas: [['Quem busca uma oportunidade nova', 'Fim de ano, planos para o próximo'], ['Quem já ouviu falar e tem dúvida', 'Quer ver de perto antes de decidir'], ['Convidado de participante', 'Vai se alguém for junto']],

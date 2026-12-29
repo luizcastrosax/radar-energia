@@ -35,7 +35,7 @@ window.PLANOS = {
     meta: {
       objetivo: 'Conversas no WhatsApp (clique para o WhatsApp)',
       publico: [
-        'Brasil · 21 a 60 anos · público amplo (Advantage+) — o Meta não deixa escolher pessoas por operadora; quem filtra é a mensagem do anúncio.'
+        'Brasil · só iPhone (chip virtual, cadastro de longe) · 21 a 60 anos · público amplo (Advantage+) — o Meta não deixa escolher pessoas por operadora; quem filtra é a mensagem do anúncio.'
       ],
       posicionamentos: 'Automáticos',
       textos: [

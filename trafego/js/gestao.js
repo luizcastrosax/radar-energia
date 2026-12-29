@@ -27,7 +27,7 @@ export function telasGestao(X) {
     const G = [['Planejar', [['diagnostico', 'Diagnóstico', 'Nota do negócio e o que arrumar primeiro'], ['metas', 'Metas', 'Do faturamento até a verba'], ['palavras', 'Palavras', 'O que as pessoas pesquisam e quanto custa'], ['negocios', 'Negócios', 'Oferta, lucro e onde atende']]],
       ['Vender', [['seguir', 'Retornos', 'Quem você precisa chamar hoje'], ['roteiros', 'Roteiros', 'O que dizer e como responder objeção'], ['conteudo', 'Conteúdo', 'Calendário de 4 semanas']]],
       ['Medir', [['indicadores', 'Indicadores', 'Custo por cliente, retorno e lucro'], ['testes', 'Testes', 'Qual anúncio ganhou de verdade'], ['relatorio', 'Relatório', 'Reunião da semana e PDF do mês']]],
-      ['Organizar', [['tarefas', 'Tarefas', 'O que fazer e até quando'], ['redes', 'Redes', 'O que falta para publicar'], ['central', 'Central', 'As 12 áreas e onde cada uma está']]]];
+      ['Organizar', [['anuncios', 'Anúncios no ar', 'Ver e ajustar o que está rodando'], ['tarefas', 'Tarefas', 'O que fazer e até quando'], ['redes', 'Redes', 'O que falta para publicar'], ['central', 'Central', 'As 12 áreas e onde cada uma está']]]];
     app.innerHTML = `<h1>Tudo em um lugar</h1>${G.map(([t, l]) => `<h2>${t}</h2><div class="cx menu">${l.map(([h, n, d]) => `<a href="#${h}"><b>${n}</b><span>${d}</span></a>`).join('')}</div>`).join('')}`;
   }
   function diagnostico() {

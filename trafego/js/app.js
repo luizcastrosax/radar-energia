@@ -3,6 +3,7 @@ import { montarPlano, custoAlvo, semaforo, alertas } from './motor.js';
 import { telasCriativos } from './criativos.js';
 import { telasGestao } from './gestao.js';
 import { mensagem, MOTIVOS } from './conhecimento.js';
+import { telaAnuncios } from './anuncios.js';
 import { proximoToque, paraHoje } from './calculos.js';
 const C = window.RADAR_CONFIG, sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey); // mesma conta do Radar Energia
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), folha = $('#folha');
@@ -22,8 +23,8 @@ const CANAL = { formulario: 'Preencheu o formulário', whatsapp: 'Chamou no What
 async function carregar() {
   const abs = await sb.rpc('gt_absorver'); // traz os cadastros novos das páginas
   const lista = (t, o, a = true) => sb.from(t).select('*').order(o, { ascending: a });
-  const [n, c, m, p, k, g, v, ve, mt, dg, ta, co, te, pa, hz] = await Promise.all([sb.from('gt_negocios').select('*').order('ordem').order('id'), sb.from('gt_campanhas').select('*').order('id'), sb.from('gt_metricas').select('*'), sb.from('gt_planos').select('*').neq('status', 'arquivado').order('id', { ascending: false }), sb.from('gt_contatos').select('*').order('chegou_em', { ascending: false }), sb.from('gt_config').select('*').eq('id', 1).maybeSingle(), lista('gt_criativos', 'id', false), lista('gt_vendas', 'dia', false), lista('gt_metas', 'mes', false), lista('gt_diagnosticos', 'id', false), lista('gt_tarefas', 'id'), lista('gt_conteudos', 'dia'), lista('gt_testes', 'id', false), lista('gt_palavras', 'id'), sb.rpc('gt_horizontal')]);
-  D = { neg: ck(n), camp: ck(c), met: ck(m), plano: ck(p), cont: ck(k), cfg: ck(g) || { dolar: 5.66 }, cria: ck(v), vendas: ck(ve), metas: ck(mt), diag: ck(dg), tar: ck(ta), conte: ck(co), tes: ck(te), pal: ck(pa), hz: hz.error ? null : hz.data, falhou: !!abs.error };
+  const [n, c, m, p, k, g, v, ve, mt, dg, ta, co, te, pa, hz, aj] = await Promise.all([sb.from('gt_negocios').select('*').order('ordem').order('id'), sb.from('gt_campanhas').select('*').order('id'), sb.from('gt_metricas').select('*'), sb.from('gt_planos').select('*').neq('status', 'arquivado').order('id', { ascending: false }), sb.from('gt_contatos').select('*').order('chegou_em', { ascending: false }), sb.from('gt_config').select('*').eq('id', 1).maybeSingle(), lista('gt_criativos', 'id', false), lista('gt_vendas', 'dia', false), lista('gt_metas', 'mes', false), lista('gt_diagnosticos', 'id', false), lista('gt_tarefas', 'id'), lista('gt_conteudos', 'dia'), lista('gt_testes', 'id', false), lista('gt_palavras', 'id'), sb.rpc('gt_horizontal'), lista('gt_ajustes', 'id', false)]);
+  D = { neg: ck(n), camp: ck(c), met: ck(m), plano: ck(p), cont: ck(k), cfg: ck(g) || { dolar: 5.66 }, cria: ck(v), vendas: ck(ve), metas: ck(mt), diag: ck(dg), tar: ck(ta), conte: ck(co), tes: ck(te), pal: ck(pa), ajustes: ck(aj), hz: hz.error ? null : hz.data, falhou: !!abs.error };
   if (!D.pal.length && !semeou) { semeou = true; try { // primeira abertura: guarda a pesquisa de palavras feita no Google
     const l = await (await fetch('dados/palavras.json')).json(), L = l.flatMap(({ modelo, ...x }) => D.neg.filter(q => q.modelo === modelo).slice(0, 1).map(q => ({ ...x, negocio_id: q.id, em: '2026-12-26' })));
     D.pal = ck(await sb.from('gt_palavras').upsert(L, { onConflict: 'negocio_id,termo' }).select()); } catch {} }
@@ -50,7 +51,7 @@ function painel() {
   ${semMeta.length ? `<div class="aviso">Falta o lucro de <b>${semMeta.map(n => esc(n.nome)).join(', ')}</b>. Sem ele, não dá para saber até quanto vale pagar por contato. <a href="#negocios">Preencher</a></div>` : ''}
   <h2>Campanha por campanha</h2>${an.map(({ c, a }) => `<section class="cx"><div class="lado"><div><h3>${esc(c.nome)}</h3><span class="mudo">${rede(c.rede)}, ${rs(c.verba_dia)} por dia</span></div><span class="sinal ${a.cor}">${a.titulo}</span></div>
     <div class="mini"><span><b>${rs(a.g)}</b> gastos</span><span><b>${a.i.toLocaleString('pt-BR')}</b> exibições</span><span><b>${a.k}</b> cliques</span><span><b>${a.c}</b> contatos</span>${a.custo != null ? `<span><b>${rs(a.custo)}</b> por contato${a.alvo ? ` (ideal até ${rs(a.alvo.alvo)})` : ''}</span>` : ''}</div>
-    <p class="mudo" style="margin:0">${a.texto}</p><div class="acoes"><button class="sec" data-ver="${c.id}">Ver contatos</button></div></section>`).join('') || '<p class="vazio">Nenhuma campanha ainda. Monte o primeiro plano.</p>'}
+    <p class="mudo" style="margin:0">${a.texto}</p><div class="acoes"><button class="sec" data-ver="${c.id}">Ver contatos</button><a class="bt sec" href="#anuncios">Ajustar</a></div></section>`).join('') || '<p class="vazio">Nenhuma campanha ainda. Monte o primeiro plano.</p>'}
   <h2>As quatro redes</h2><div class="cx">${redesHtml()}</div>`;
   app.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { filtro = b.dataset.ver; etapaF = 'todas'; location.hash = 'contatos'; });
 }
@@ -206,12 +207,13 @@ function entrar(msg = '') {
   $('#f').onsubmit = async (e) => { e.preventDefault(); const f = e.target, d = dadosDe(f), b = $('button', f); b.disabled = true; const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.senha }); if (error) { b.disabled = false; return avisar(/invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Tente de novo.'); } iniciar(); };
 }
 const G = telasGestao({ $, app, sb, esc, rs, num, avisar, ck, rede, abrirFolha, folha, gravar, copiar, recarregar: carregar, rota: () => rota(), dados: () => D, neg, camp, hoje, cartaoContato: (x) => cartao(x), ligarContatos });
+const anuncios = telaAnuncios({ $, app, sb, esc, rs, num, avisar, ck, rede, abrirFolha, folha, gravar, copiar, recarregar: carregar, rota: () => rota(), dados: () => D, camp });
 const C2 = telasCriativos({ $, app, sb, esc, avisar, ck, rede, abrirFolha, folha, recarregar: carregar, dados: () => D, neg });
 function rota(manter) {
   C2.sair();
   if (!D) return; if (folha.open && manter !== true) folha.close();
-  const [a, ...resto] = (location.hash.slice(1) || 'painel').split('/'), [id] = resto, T = { ...G.telas, painel, contatos, novo, planos, negocios, redes, criativos: C2.lista, criar: () => C2.criar(...resto), criativo: () => C2.abrir(Number(id)) };
-  barra({ plano: 'planos', novo: 'planos', criar: 'criativos', criativo: 'criativos', redes: 'mais', negocios: 'mais' }[a] || (G.telas[a] ? 'mais' : a));
+  const [a, ...resto] = (location.hash.slice(1) || 'painel').split('/'), [id] = resto, T = { ...G.telas, painel, contatos, anuncios, novo, planos, negocios, redes, criativos: C2.lista, criar: () => C2.criar(...resto), criativo: () => C2.abrir(Number(id)) };
+  barra({ plano: 'planos', novo: 'planos', criar: 'criativos', criativo: 'criativos', redes: 'mais', negocios: 'mais', anuncios: 'mais' }[a] || (G.telas[a] ? 'mais' : a));
   if (a === 'plano') { const o = D.plano.find(x => x.id === Number(id)); return o ? mostrar(o) : planos(); }
   (T[a] || painel)();
 }

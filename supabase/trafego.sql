@@ -110,3 +110,13 @@ create or replace function public.gt_horizontal() returns json language sql stab
     'vendas', (select coalesce(json_agg(v),'[]'::json) from (select to_char(coalesce(etapa_em, updated_at, created_at) at time zone 'America/Maceio','YYYY-MM') mes, count(*) n, coalesce(sum(valor_pedido),0) valor from hz_leads where status in ('fechado','entregue') group by 1) v)) end $$;
 revoke all on function public.gt_horizontal() from public, anon; grant execute on function public.gt_horizontal() to authenticated;
 -- gt_gravar_numeros(jsonb): usada só pela rotina diária do Claude (06:41, Maceió). Definição na migração gestor_de_trafego_numeros_do_dia.
+
+-- Ajustes de anúncios pedidos no app (29/12/2026). O Claude aplica na rede e responde aqui.
+alter table public.gt_campanhas add column if not exists config jsonb not null default '{}';
+create table if not exists public.gt_ajustes (id bigint generated always as identity primary key, campanha_id bigint not null references public.gt_campanhas(id) on delete cascade, mudancas jsonb not null check (jsonb_typeof(mudancas) = 'object'), status text not null default 'pendente' check (status in ('pendente','aplicado','cancelado','recusado')), resposta text, criado_em timestamptz not null default now(), resolvido_em timestamptz);
+create index if not exists gt_aju_camp on public.gt_ajustes(campanha_id);
+alter table public.gt_ajustes enable row level security;
+revoke all on public.gt_ajustes from anon, public;
+grant select, insert, update, delete on public.gt_ajustes to authenticated;
+drop policy if exists gt_admin on public.gt_ajustes;
+create policy gt_admin on public.gt_ajustes for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));

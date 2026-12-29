@@ -7,7 +7,7 @@ R = pathlib.Path(__file__).resolve().parent.parent; OUT = pathlib.Path(sys.argv[
 N = lambda i, nome, mod, cid='Brasil': dict(id=i, nome=nome, modelo=mod, oferta='Análise gratuita da conta de luz' if mod == 'energia' else 'Encontro em 10 de janeiro', cidade=cid, raio=None, whatsapp='5582999990000', destino='https://exemplo.com/?c=x', ticket=None, margem=None, fechamento=None, custo_alvo=None, ordem=i)
 CM = lambda i, n, r, nome: dict(id=i, negocio_id=n, rede=r, nome=nome, status='ativa', verba_dia=6, inicio='2026-12-25', externo_id=str(i))
 T = {'gt_negocios': [N(1, 'iGreen Energia', 'energia'), N(2, 'iGreen Summit', 'evento', 'Maceió')], 'gt_campanhas': [CM(1, 1, 'google', 'Energia · Pesquisa Brasil'), CM(2, 1, 'meta', 'Energia · WhatsApp Brasil'), CM(3, 2, 'google', 'Summit · Pesquisa Maceió')],
- 'gt_metricas': [dict(campanha_id=1, dia='2026-12-25', gasto=6.75, impressoes=113, cliques=9, contatos=2), dict(campanha_id=2, dia='2026-12-25', gasto=7.6, impressoes=272, cliques=3, contatos=1)], 'gt_planos': [], 'gt_criativos': [], 'gt_vendas': [], 'gt_metas': [], 'gt_diagnosticos': [], 'gt_tarefas': [], 'gt_conteudos': [], 'gt_testes': [], 'gt_palavras': [],
+ 'gt_metricas': [dict(campanha_id=1, dia='2026-12-25', gasto=6.75, impressoes=113, cliques=9, contatos=2), dict(campanha_id=2, dia='2026-12-25', gasto=7.6, impressoes=272, cliques=3, contatos=1)], 'gt_planos': [], 'gt_criativos': [], 'gt_vendas': [], 'gt_metas': [], 'gt_diagnosticos': [], 'gt_tarefas': [], 'gt_conteudos': [], 'gt_testes': [], 'gt_palavras': [], 'gt_ajustes': [],
  'gt_contatos': [dict(id=1, captacao_id=1, negocio_id=1, campanha_id=1, rede='google', canal='formulario', nome='CLIENTE <b>TESTE</b>', whatsapp='5511999990000', email=None, cidade='Ribeirão Preto', uf='SP', detalhes={'tipo': 'PF', 'valor_fatura': 83400, 'enviou_fatura': False}, notas=None, etapa='novo', toques=0, proximo_em=None, motivo_perda=None, valor_venda=None, chegou_em='2026-12-25T18:30:00Z')],
  'gt_config': [dict(id=1, dolar=5.66, atualizado_em='2026-12-26T06:20:00Z', redes={})], 'profiles': [{'papel': 'admin'}]}
 H = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'}
@@ -31,7 +31,7 @@ def rota(route):
             if str(x['id']) == ident: x.update(json.loads(q.post_data))
         return ok([])
     if q.method == 'POST':
-        L = json.loads(q.post_data); L = L if isinstance(L, list) else [L]; base = {'gt_planos': {'status': 'rascunho'}, 'gt_contatos': {'detalhes': {}, 'toques': 0, 'proximo_em': None, 'motivo_perda': None, 'chegou_em': '2026-12-26T06:00:00Z'}, 'gt_conteudos': {'status': 'ideia'}, 'gt_tarefas': {'feita_em': None}, 'gt_diagnosticos': {'em': '2026-12-26T06:00:00Z'}, 'gt_testes': {'encerrado': False}}.get(tab, {})
+        L = json.loads(q.post_data); L = L if isinstance(L, list) else [L]; base = {'gt_planos': {'status': 'rascunho'}, 'gt_contatos': {'detalhes': {}, 'toques': 0, 'proximo_em': None, 'motivo_perda': None, 'chegou_em': '2026-12-26T06:00:00Z'}, 'gt_conteudos': {'status': 'ideia'}, 'gt_tarefas': {'feita_em': None}, 'gt_diagnosticos': {'em': '2026-12-26T06:00:00Z'}, 'gt_testes': {'encerrado': False}, 'gt_ajustes': {'status': 'pendente', 'resposta': None, 'criado_em': '2026-12-29T13:00:00Z', 'resolvido_em': None}}.get(tab, {})
         N2 = [{'id': len(T[tab]) + 1 + i, **base, **d} for i, d in enumerate(L)]
         if tab in ('gt_diagnosticos', 'gt_vendas'): T[tab][:0] = N2
         else: T[tab].extend(N2)
@@ -49,6 +49,9 @@ with sync_playwright() as p:
     def tela(n):
         larg = pg.evaluate('document.documentElement.scrollWidth'); assert larg <= 390, (n, larg); pg.screenshot(path=OUT / f'{n}.png', full_page=True)
     pg.goto('about:blank'); pg.goto(base + '#painel'); pg.wait_for_selector('text=Campanha por campanha'); assert 'R$ 14,35' in pg.inner_text('#app').replace('\xa0', ' '); tela('painel')
+    pg.goto(base + '#anuncios'); pg.wait_for_selector('text=Anúncios no ar'); pg.click('[data-aj="2"]'); pg.click('dialog [type=submit]'); pg.wait_for_selector('text=Nada mudou')
+    pg.select_option('[name=aparelho]', 'iphone'); pg.fill('[name=onde]', 'Brasil'); pg.screenshot(path=OUT / 'ajustar.png'); pg.click('dialog [type=submit]'); pg.wait_for_selector('text=1 ajuste esperando'); assert T['gt_ajustes'][0]['mudancas'] == {'aparelho': 'iphone', 'onde': 'Brasil'}, T['gt_ajustes']; tela('anuncios')
+    pg.click('[data-aj="1"]'); assert pg.locator('dialog [name=aparelho]').count() == 0; pg.click('[data-fechar]'); pg.click('[data-can="1"]'); pg.wait_for_selector('text=1 ajuste esperando', state='detached'); assert T['gt_ajustes'][0]['status'] == 'cancelado'
     pg.click('nav a[href="#contatos"]'); pg.wait_for_selector('text=CLIENTE <b>TESTE</b>'); assert 'confirme o valor' in pg.inner_text('#app'); tela('contatos')
     assert 'wa.me/5511999990000' in pg.get_attribute('[data-zap]', 'href')
     pg.click('#fc [data-k="2"]'); assert 'A rede contou' in pg.inner_text('#app')
