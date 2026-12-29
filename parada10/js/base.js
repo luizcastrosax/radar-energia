@@ -81,8 +81,9 @@ const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i
 export const celular = () => ios() || /android/i.test(navigator.userAgent);
 export function abrirZap(fone, texto, business, sozinho) {
   if (sozinho && ios()) { location.href = `whatsapp://send?phone=${fone}&text=${encodeURIComponent(texto)}`; return; }
+  // No Android, sem pacote fixo, o próprio celular escolhe entre WhatsApp e WhatsApp Business.
   const web = `https://wa.me/${fone}?text=${encodeURIComponent(texto)}`;
-  if (/android/i.test(navigator.userAgent) && fone) { location.href = `intent://send?phone=${fone}&text=${encodeURIComponent(texto)}#Intent;scheme=whatsapp;package=com.whatsapp${business ? '.w4b' : ''};S.browser_fallback_url=${encodeURIComponent(web)};end`; return; }
+  if (/android/i.test(navigator.userAgent) && fone) { location.href = `intent://send?phone=${fone}&text=${encodeURIComponent(texto)}#Intent;scheme=whatsapp;${business ? 'package=com.whatsapp.w4b;' : ''}S.browser_fallback_url=${encodeURIComponent(web)};end`; return; }
   window.open(web, '_blank', 'noopener');
 }
 export const linkConvite = c => new URL('./#convite=' + c, location.href.split('#')[0]).href;

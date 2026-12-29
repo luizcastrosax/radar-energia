@@ -63,7 +63,7 @@ do $$ declare r record; begin
 
 -- ───────── Configurações: o padrão é o do app atual do Luiz ─────────
 create or replace function parada10.ops() returns jsonb language sql stable set search_path='' as $$
-  select '{"caixa_ativo":true,"caixa_so_admin":false,"abre_auto":true,"fecha_auto":true,"fecha_hora":"18:00","foto_carro":false,"cartao_qr":false,"receber_depois":false,"zap_ativo":true,"zap_auto":true,"zap_link":false,"promo_ativa":true,"promo_acessos":15,"aviso_ativo":true,"aviso_dias":5,"zap_business":true,"avarias":false,"avarias_completo":true,"foto_avarias":false,"obs_ativo":true,"func_edita_obs":true,"obs_no_patio":true,"ocr_placa":true,"valor_menor":false,"func_valor_menor":false,"historico_placa":true,"nao_informar_recebido":false,"alterar_cobranca":false,"modelo_cor":true,"exibir_cliente":true,"exibir_func_entrada":true,"func_altera_forma":false,"func_ve_caixa":true,"func_relatorios":false,"func_oculta_saidas":false,"func_historico":false,"bloqueia_hist_diario":true,"func_cancela":false,"func_cad_mensalista":false,"permanecer_cadastro":false,"imprimir_entrada":false,"imprimir_saida":false,"pix_tipo":"cpf","pix_copia":"","pix_no_ticket":false,"prismas_ativo":false,"prismas":0,"admin_exclui":true,"exclui_so_dono":true,"imp_foto":false,"imp_2via":true,"imp_endereco":true,"imp_num_ticket":true,"imp_num_comp":false,"imp_nome":true,"imp_cobranca":false,"sem_qr":true,"sem_tolerancia":true,"fonte_modelo":true,"imp_avarias":false,"imp_doc":true,"tel_ativo":true,"tel_zap":true,"cnpj":"","cnpj_ativo":false,"boas_vindas":""}'::jsonb || (select c.ops from parada10.config c) $$;
+  select '{"caixa_ativo":true,"caixa_so_admin":false,"abre_auto":true,"fecha_auto":true,"fecha_hora":"18:00","foto_carro":false,"cartao_qr":false,"receber_depois":false,"zap_ativo":true,"zap_auto":true,"zap_link":false,"promo_ativa":true,"promo_acessos":15,"aviso_ativo":true,"aviso_dias":5,"zap_business":false,"avarias":false,"avarias_completo":true,"foto_avarias":false,"obs_ativo":true,"func_edita_obs":true,"obs_no_patio":true,"ocr_placa":true,"valor_menor":false,"func_valor_menor":false,"historico_placa":true,"nao_informar_recebido":false,"alterar_cobranca":false,"modelo_cor":true,"exibir_cliente":true,"exibir_func_entrada":true,"func_altera_forma":false,"func_ve_caixa":true,"func_relatorios":false,"func_oculta_saidas":false,"func_historico":false,"bloqueia_hist_diario":true,"func_cancela":false,"func_cad_mensalista":false,"permanecer_cadastro":false,"imprimir_entrada":false,"imprimir_saida":false,"pix_tipo":"cpf","pix_copia":"","pix_no_ticket":false,"prismas_ativo":false,"prismas":0,"admin_exclui":true,"exclui_so_dono":true,"imp_foto":false,"imp_2via":true,"imp_endereco":true,"imp_num_ticket":true,"imp_num_comp":false,"imp_nome":true,"imp_cobranca":false,"sem_qr":true,"sem_tolerancia":true,"fonte_modelo":true,"imp_avarias":false,"imp_doc":true,"tel_ativo":true,"tel_zap":true,"cnpj":"","cnpj_ativo":false,"boas_vindas":""}'::jsonb || (select c.ops from parada10.config c) $$;
 create or replace function parada10.op(k text) returns boolean language sql stable set search_path='' as $$ select coalesce((parada10.ops()->>k)::boolean,false) $$;
 create or replace function parada10.pode(u parada10.usuarios, k text) returns boolean language sql stable set search_path='' as $$ select u.papel='admin' or parada10.op(k) $$;
 create or replace function parada10.txt(p jsonb, k text, n int) returns text language sql immutable set search_path='' as $$ select left(trim(coalesce(p->>k,'')),n) $$;
@@ -371,6 +371,17 @@ begin
   begin
     update parada10.movimentos set placa=pl,modelo=parada10.txt(p,'modelo',60),cor=parada10.txt(p,'cor',20),nome=parada10.txt(p,'nome',80),whatsapp=parada10.fone(p->>'whatsapp'),vaga=vg,obs=ob where id=m.id returning * into m;
   exception when unique_violation then raise exception 'Placa ou vaga já ocupada.'; end;
+  return parada10.mov_json(m);
+end $$;
+
+-- Completa o contato mesmo depois da saída, para o comprovante poder ser enviado.
+create or replace function parada10.a_contato(u parada10.usuarios, t boolean, p jsonb) returns jsonb language plpgsql set search_path='' as $$
+declare m parada10.movimentos; f text := parada10.fone(p->>'whatsapp');
+begin
+  if f='' then raise exception 'Digite o celular com DDD.'; end if;
+  select * into m from parada10.movimentos where id=(p->>'id')::bigint and teste=t and status<>'cancelado' and (status='aberto' or saida>now()-interval '7 days') for update;
+  if m.id is null then raise exception 'Este registro não aceita mais alteração.'; end if;
+  update parada10.movimentos set whatsapp=f,nome=coalesce(nullif(parada10.txt(p,'nome',80),''),nome) where id=m.id returning * into m;
   return parada10.mov_json(m);
 end $$;
 
@@ -703,6 +714,7 @@ begin
     when 'entrada' then return parada10.a_entrada(u,t,p);
     when 'simular' then return parada10.a_simular(t,p);
     when 'editar' then return parada10.a_editar(u,t,p);
+    when 'contato' then return parada10.a_contato(u,t,p);
     when 'extra' then return parada10.a_extra(u,t,p);
     when 'saida' then return parada10.a_saida(u,t,p);
     when 'corrigir' then return parada10.a_corrigir(u,t,p);
