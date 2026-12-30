@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel do Horizon Kids</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../icones/icone-192.png">
+<style>
+@font-face{font-family:'Lilita One';src:url(../lib/lilita-one-latin-400-normal.woff2)}
+@font-face{font-family:Nunito;font-weight:700;src:url(../lib/nunito-latin-700-normal.woff2)}
+@font-face{font-family:Nunito;font-weight:900;src:url(../lib/nunito-latin-900-normal.woff2)}
+:root{color-scheme:light;--azul:#0046dc;--tinta:#0a2a8a;--sol:#ffce34;--coral:#d8432a;--claro:#e6edfa}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--tinta);font:700 16px/1.45 Nunito,system-ui,sans-serif}
+h1,h2,.n{font-family:'Lilita One','Arial Black',sans-serif;font-weight:400;margin:0;line-height:1.05}h1{font-size:34px}h2{font-size:25px;margin-bottom:12px}
+header{background:var(--azul);color:#fff;padding:22px 16px}header>div,main{max-width:1000px;margin:auto}header>div{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+main{padding:22px 16px 50px;display:grid;gap:34px}
+button,select{font:900 15px Nunito,system-ui,sans-serif;min-height:44px;border:0;border-radius:12px;padding:8px 14px;background:var(--azul);color:#fff;cursor:pointer}select,.leve{background:var(--claro);color:var(--tinta)}header button{background:#ffffff2e}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+input{font:700 16px Nunito,system-ui,sans-serif;min-height:48px;width:100%;border:2px solid #b7c6ea;border-radius:12px;padding:8px 12px;color:var(--tinta);background:#fff}
+#entrada{max-width:380px;display:grid;gap:10px;margin:20px auto}
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0;border-block:2px solid var(--claro)}.numeros div{padding:14px 10px 14px 0}.numeros .n{font-size:40px;color:var(--azul);display:block}
+#dias{display:flex;align-items:flex-end;gap:5px;height:150px}#dias div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px}#dias i{flex:none;width:100%;background:var(--azul);border-radius:5px 5px 0 0;min-height:2px}#dias div:last-child i{background:var(--sol)}
+.praia{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:2px solid var(--claro)}.praia small{display:block;font-size:14px}.trilho{height:24px;background:var(--claro);border-radius:6px;overflow:hidden;display:flex}.trilho i{background:var(--azul)}.trilho i+i{background:var(--coral)}
+.pessoa{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;border-top:2px solid var(--claro)}.pessoa>span{flex:1 1 200px}.pessoa b{font-weight:900;font-size:18px}.pessoa small{display:block;font-size:14px}.oculto b{text-decoration:line-through;opacity:.6}.acoes{display:flex;gap:8px;flex-wrap:wrap}.edita{flex:1 1 100%;display:flex;gap:8px}
+.chave i{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--azul);vertical-align:-1px;margin-right:6px}.chave i.p{background:var(--coral);margin-left:14px}
+@media(max-width:560px){.praia{grid-template-columns:1fr}#dias div span{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div><h1>Horizon Kids</h1><div id="topo" hidden><button id="sair">Sair</button></div></div></header>
+<main>
+  <form id="entrada" hidden><h2>Painel do dono</h2><p style="margin:0">Use o mesmo e-mail e senha do Horizontal Company.</p>
+    <label for="email">E-mail</label><input id="email" name="username" type="email" autocomplete="username" required>
+    <label for="senha">Senha</label><input id="senha" name="password" type="password" autocomplete="current-password" required>
+    <output id="erro" style="color:var(--coral);min-height:1.4em"></output><button>Entrar</button></form>
+  <div id="corpo" hidden style="display:grid;gap:34px">
+    <section><label for="dias-n">Período </label><select id="dias-n"><option value="1">24 horas</option><option value="7" selected>7 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select> <button class="leve" id="atualiza">Atualizar</button><p id="estado" role="status" style="margin:8px 0 0"></p>
+      <div class="numeros" id="numeros"></div></section>
+    <section><h2>Aparelhos por dia</h2><div id="dias"></div></section>
+    <section><h2>Onde as pessoas param</h2><p class="chave" style="margin:0 0 10px"><i></i>chegaram ao fim <i class="p"></i>perderam as vidas</p><div id="praias"></div></section>
+    <section><h2>Jogadores</h2><input id="busca" type="search" placeholder="Procurar apelido" aria-label="Procurar apelido"><div id="pessoas"></div></section>
+  </div>
+</main>
+<script src="../config.js"></script>
+<script>
+{
+  const $ = i => document.getElementById(i), R = HK.CFG.ranking, BASE = R.url.replace('/rest/v1/rpc/', ''), K = 'hk.painel'; let sessao = null, dados = null;
+  try { sessao = JSON.parse(localStorage.getItem(K)); } catch (e) { }
+  const guarda = s => { sessao = s; try { s ? localStorage.setItem(K, JSON.stringify(s)) : localStorage.removeItem(K); } catch (e) { } };
+  async function token(tipo, corpo) { const r = await fetch(`${BASE}/auth/v1/token?grant_type=${tipo}`, { method: 'POST', headers: { apikey: R.chave, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.status === 400 ? 'dados' : 'falha'); guarda({ a: j.access_token, r: j.refresh_token, ate: Date.now() + (j.expires_in - 60) * 1000 }); }
+  async function rpc(f, corpo) {
+    if (sessao.ate < Date.now()) await token('refresh_token', { refresh_token: sessao.r });
+    const r = await fetch(R.url + f, { method: 'POST', headers: { apikey: R.chave, Authorization: 'Bearer ' + sessao.a, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }); if (r.status === 401) throw new Error('dados'); if (!r.ok) throw new Error('falha'); return r.json();
+  }
+  const el = (t, txt, c) => { const e = document.createElement(t); if (txt !== undefined) e.textContent = txt; if (c) e.className = c; return e; }, num = n => Number(n || 0).toLocaleString('pt-BR'), quando = d => d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  function tela(dentro) { $('entrada').hidden = dentro; $('corpo').hidden = !dentro; $('topo').hidden = !dentro; if (!dentro) $('corpo').style.display = 'none'; else $('corpo').style.display = 'grid'; }
+  async function carrega() {
+    $('estado').textContent = 'Carregando…';
+    try { const d = await rpc('hk_painel', { p_dias: +$('dias-n').value }); if (!d) { guarda(null); tela(false); $('erro').textContent = 'Este login não é de administrador.'; return; } dados = d; pinta(); $('estado').textContent = ''; }
+    catch (e) { if (e.message === 'dados') { guarda(null); tela(false); $('erro').textContent = 'Entre de novo.'; } else $('estado').textContent = 'Não consegui carregar. Confira a internet e toque em Atualizar.'; }
+  }
+  function pinta() {
+    const d = dados; $('numeros').replaceChildren(...[['jogadores', 'aparelhos jogaram'], ['hoje', 'hoje'], ['voltaram', 'voltaram outro dia'], ['partidas', 'partidas'], ['cadastros', 'cadastros no total']].map(([k, t]) => { const x = el('div'); x.append(el('span', num(d[k]), 'n'), t); return x; }));
+    const m = Math.max(1, ...d.dias.map(x => x.n)); $('dias').replaceChildren(...d.dias.map(x => { const c = el('div'), i = el('i'); i.style.height = `calc((100% - 44px) * ${x.n / m})`; c.append(el('span', x.n || ''), i, el('span', x.dia.slice(8))); c.title = `${x.dia.slice(8)}/${x.dia.slice(5, 7)}: ${x.n}`; return c; }));
+    $('praias').replaceChildren(...(d.praias.length ? d.praias.map(p => { const q = HK.CFG.cenarios[p.praia], l = el('div', undefined, 'praia'), a = el('div'), b = el('div'), t = el('div', undefined, 'trilho'), n = Math.max(1, p.vitorias + p.derrotas); a.append(`${p.praia + 1}. ${q ? q.nome : ''}`, el('small', num(p.jogadores) + (p.jogadores === 1 ? ' aparelho' : ' aparelhos'))); for (const v of [p.vitorias, p.derrotas]) { const i = el('i'); i.style.width = v / n * 100 + '%'; t.append(i); } b.append(t, el('small', `${num(p.vitorias)} no fim, ${num(p.derrotas)} perderam${p.onde ? ` por volta de ${num(p.onde)} m de ${num(q.comp)}` : ''}, ${num(p.saidas)} pararam`)); l.append(a, b); return l; }) : [el('p', 'Ainda não há partidas neste período.')]));
+    pessoas();
+  }
+  function pessoas() {
+    const f = $('busca').value.trim().toLowerCase(), l = dados.pessoas.filter(p => p.nome.toLowerCase().includes(f));
+    $('pessoas').replaceChildren(...(l.length ? l.map(p => {
+      const d = el('div', undefined, 'pessoa' + (p.oculto ? ' oculto' : '')), s = el('span'), a = el('div', undefined, 'acoes'); s.append(el('b', p.nome), el('small', [p.recorde ? num(p.recorde) + ' m' : 'sem recorde', p.conta ? 'com cadastro' : 'sem cadastro', p.oculto ? 'fora do ranking' : '', p.bloqueado ? 'senha bloqueada por erros' : '', quando(p.visto)].filter(Boolean).join(' · ')));
+      const bt = (t, fn) => { const b = el('button', t, 'leve'); b.onclick = fn; a.append(b); };
+      if (p.recorde) bt(p.oculto ? 'Mostrar' : 'Tirar do ranking', () => faz(p.oculto ? 'mostrar' : 'ocultar', p)); bt('Trocar apelido', () => edita(d, p, 'renomear', 'Novo apelido', 14)); if (p.conta) bt('Nova senha', () => edita(d, p, 'senha', 'Nova senha (4 ou mais)', 40)); d.append(s, a); return d;
+    }) : [el('p', 'Nenhum jogador encontrado.')]));
+  }
+  function edita(d, p, acao, dica, max) { const velho = d.querySelector('.edita'); if (velho) velho.remove(); const f = el('form', undefined, 'edita'), i = el('input'); i.placeholder = dica; i.maxLength = max; i.setAttribute('aria-label', dica); i.autocomplete = 'off'; f.append(i, el('button', 'Salvar')); f.onsubmit = e => { e.preventDefault(); faz(acao, p, i.value.trim()); }; d.append(f); i.focus(); }
+  const MSG = { ok: 'Feito.', senha: 'A senha precisa de 4 ou mais caracteres.', nome: 'Apelido inválido: de 2 a 14 letras ou números.', em_uso: 'Esse apelido já tem dono.', negado: 'Este login não é de administrador.', nada: 'Jogador não encontrado.' };
+  async function faz(acao, p, valor) { try { const r = await rpc('hk_admin', { p_acao: acao, p_id: p.id, p_valor: valor || null }); if (r === 'ok') await carrega(); $('estado').textContent = (r === 'ok' ? p.nome + ': ' : '') + (MSG[r] || r); $('estado').scrollIntoView({ block: 'center' }); } catch (e) { $('estado').textContent = 'Não consegui salvar. Tente de novo.'; } }
+  $('entrada').onsubmit = async e => { e.preventDefault(); $('erro').textContent = 'Entrando…'; try { await token('password', { email: $('email').value.trim(), password: $('senha').value }); $('senha').value = ''; $('erro').textContent = ''; tela(true); carrega(); } catch (x) { $('erro').textContent = x.message === 'dados' ? 'E-mail ou senha não conferem.' : 'Não consegui conectar. Tente de novo.'; } };
+  $('sair').onclick = () => { fetch(BASE + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: R.chave, Authorization: 'Bearer ' + sessao.a } }).catch(() => 0); guarda(null); tela(false); };
+  $('atualiza').onclick = $('dias-n').onchange = carrega; $('busca').oninput = pessoas;
+  tela(!!sessao); if (sessao) carrega();
+}
+</script>
+</body>
+</html>

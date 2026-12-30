@@ -37,7 +37,7 @@
       // Ao abrir: traz da nuvem o que foi jogado em outro aparelho
       async abre() {
         if (!pode || !salvo.conta) return; if (salvo.conta.sujo) return envia();
-        try { const r = await chama('hk_carregar', { p_chave: salvo.id }); if (r.status === 'fora') { salvo.conta = null; grava(); mudou(); } else if (r.versao > salvo.conta.versao && !salvo.conta.sujo && !ocupado()) { veste(r.progresso); salvo.nome = r.nome; salvo.conta.versao = r.versao; grava(); mudou(); } } catch (e) { }
+        try { const r = await chama('hk_carregar', { p_chave: salvo.id }); if (r.status === 'fora') { salvo.conta = null; grava(); mudou(); } else if (r.nome !== salvo.conta.nome && !ocupado()) { salvo.nome = salvo.conta.nome = r.nome; grava(); mudou(); } if (r.status === 'ok' && r.versao > salvo.conta.versao && !salvo.conta.sujo && !ocupado()) { veste(r.progresso); salvo.nome = r.nome; salvo.conta.versao = r.versao; grava(); mudou(); } } catch (e) { }
       },
       async cria(nome, senha) { const r = await chama('hk_criar', { p_chave: salvo.id, p_nome: nome, p_senha: senha, p_progresso: { ...pacote(), nome } }); if (r.status === 'ok') { salvo.nome = r.nome; salvo.conta = { nome: r.nome, versao: r.versao, sujo: false }; salvo.enviado = 0; grava(); mudou(); } return r.status; },
       async entra(nome, senha) {
