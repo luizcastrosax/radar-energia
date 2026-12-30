@@ -1,0 +1,81 @@
+// Mascote: lê o GLB, junta as peças de cada articulação (menos trabalho para o celular) e controla as animações.
+{
+  const lin = h => new THREE.Color(h).convertSRGBToLinear();
+  // clipe -> [nome no GLB, em loop?]
+  const CLIPES = { aceno: 'Aceno', parado: 'Respirar', correr: 'Correr', pulo: 'Salto', duplo: 'Salto duplo', deslizar: 'Deslizar', cair: 'Cair e levantar', escalar: 'Escalar' };
+
+  HK.criaMascote = () => new Promise((ok, erro) => {
+    const bin = Uint8Array.from(atob(HK.GLB), c => c.charCodeAt(0)).buffer;
+    new THREE.GLTFLoader().parse(bin, '', gltf => ok(monta(gltf)), erro);
+  });
+
+  function monta(gltf) {
+    const raiz = gltf.scene, partesTenis = [], olhos = [];
+    raiz.updateMatrixWorld(true);
+    const mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: 0x3a3a3a });
+    const juntas = [];
+    raiz.traverse(o => { if (!o.isMesh && o.children.some(c => c.isMesh)) juntas.push(o); });
+    for (const j of juntas) {
+      const pecas = j.children.filter(c => c.isMesh), pos = [], nor = [], cor = [], idx = [];
+      for (const m of pecas) {
+        m.updateMatrix();
+        const g = m.geometry.clone().applyMatrix4(m.matrix), p = g.attributes.position, base = pos.length / 3, c = m.material.color;
+        for (let i = 0; i < p.count; i++) cor.push(c.r, c.g, c.b);
+        pos.push(...p.array); nor.push(...g.attributes.normal.array);
+        for (const i of g.index.array) idx.push(i + base);
+        const n = m.name;
+        const canal = /^(Tenis|Lingueta)/.test(n) ? 'a' : /^(Biqueira|Borracha|Cano|Cadarco)/.test(n) ? 'b' : /^(Ouro|Sola_ouro)/.test(n) ? 'c' : /^Solado/.test(n) ? 'd' : '';
+        if (canal) partesTenis.push({ junta: j, canal, de: base, qtd: p.count });
+        j.remove(m);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+      g.setIndex(idx);
+      const mesh = new THREE.Mesh(g, mat); mesh.castShadow = true; mesh.frustumCulled = false;
+      j.add(mesh); j.userData.malha = mesh;
+      if (/^Olho/.test(j.name)) olhos.push(j);
+    }
+
+    const ESC = 1.55, pivo = new THREE.Group(), gira = new THREE.Group(), grupo = new THREE.Group();
+    raiz.scale.setScalar(ESC);
+    raiz.position.y = -.8; gira.position.y = .8;       // gira em torno do meio do corpo
+    gira.add(raiz); pivo.add(gira); grupo.add(pivo);
+
+    const mixer = new THREE.AnimationMixer(raiz), acoes = {};
+    for (const k in CLIPES) {
+      const clip = gltf.animations.find(a => a.name === CLIPES[k]);
+      if (k === 'pulo' || k === 'duplo' || k === 'escalar') clip.tracks = clip.tracks.filter(t => !/\.position$/.test(t.name)); // a altura vem da física
+      const a = mixer.clipAction(clip); a.play(); a.weight = k === 'parado' ? 1 : 0; acoes[k] = a;
+    }
+    let pisca = 2, atual = 'parado';
+    const M = {
+      grupo, pivo, gira, mat,
+      // estado: nome do clipe; fase: 0..1 dentro dele
+      anima(estado, fase, dt, extra) {
+        atual = estado;
+        const k = Math.min(1, dt * 14);
+        for (const n in acoes) {
+          const a = acoes[n], alvo = n === estado || (n === 'parado' && estado === 'aceno') ? 1 : 0;
+          a.weight += (alvo - a.weight) * k; if (a.weight < .004) a.weight = 0;
+          a.enabled = true;
+          if (n === estado) a.time = (fase % 1) * a.getClip().duration;
+          else if (n === 'parado') a.time = ((extra || 0) % 1) * a.getClip().duration;
+        }
+        mixer.update(0);
+        pisca -= dt; if (pisca < -.13) pisca = 1.6 + Math.random() * 3;
+        const f = pisca < 0 ? .12 : 1; for (const o of olhos) o.scale.y = f;
+      },
+      osso: raiz.getObjectByName('H'),
+      calca(t) {
+        for (const p of partesTenis) {
+          const at = p.junta.userData.malha.geometry.attributes.color, c = lin(t[p.canal]);
+          for (let i = p.de; i < p.de + p.qtd; i++) at.setXYZ(i, c.r, c.g, c.b);
+          at.needsUpdate = true;
+        }
+      }
+    };
+    return M;
+  }
+}

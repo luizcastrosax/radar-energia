@@ -1,0 +1,365 @@
+// Regras do jogo, controles, câmera e telas.
+{
+  const C = HK.CFG, $ = id => document.getElementById(id), { min, max, abs, sin, exp, PI, random, floor } = Math;
+  const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches, toque = matchMedia('(pointer:coarse)').matches;
+
+  // ---------- progresso salvo neste aparelho ----------
+  const CHAVE = 'horizonkids.v1', salvo = { recorde: 0, moedas: 0, metros: 0, itens: ['classico'], usa: { tenis: 'classico' }, som: true, palavras: 0, nome: '', id: '', fases: {}, etapas: {}, viagem: null };
+  try { Object.assign(salvo, JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch (e) { }
+  if (salvo.tenis) { salvo.itens = [...new Set([...salvo.itens, ...salvo.tenis])]; salvo.usa.tenis = salvo.calcado; delete salvo.tenis; delete salvo.calcado; } // quem já jogava não perde nada
+  if (!salvo.metros) salvo.metros = salvo.recorde;
+  if (!salvo.id) salvo.id = 'j' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+  const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(salvo)); } catch (e) { } };
+
+  // ---------- 3D ----------
+  const cv = $('cena'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+  R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 400), W = HK.criaMundo(cena);
+  let M, A, AV, vitrine = 'tenis', dpr = min(devicePixelRatio || 1, 2), larg = 1, alt = 1;
+  function ajusta() { larg = innerWidth; alt = innerHeight; R.setPixelRatio(dpr); R.setSize(larg, alt, false); cam.aspect = larg / alt; cam.updateProjectionMatrix(); }
+  addEventListener('resize', ajusta); ajusta();
+
+  // ---------- estado ----------
+  const CASA = C.cenarios.findIndex(c => c.nome === 'Pajuçara'), E = { modo: 'inicio', t: 0, etapa: CASA };
+  let obs = [], itens = [], moedas = [], portais = [];
+  function zera() {
+    for (const l of [obs, itens, portais]) for (const o of l) W.larga(o.o);
+    obs = []; itens = []; moedas = []; portais = [];
+    Object.assign(E, { dist: 0, tempo: 0, faixa: 1, x: 0, y: 0, vy: 0, saltos: 0, desliza: 0, giro: 0, vidas: C.vidas, inv: 0, fator: 1, cai: 0, fase: 0, letras: 0, seq: 0, seqT: 0, ganhas: 0, ima: 0, coco: 0, escudo: false, treme: 0,
+      proxLinha: 26, caminho: 1, linha: 0, proxLetra: 40, proxPoder: 95, bombas: 1, proxCaixa: random() < .65 ? 250 + random() * 600 : 1e9, novos: [], maxima: false, proxEspecial: 3, viu: {}, dicas: [], marcos: [], rivais: [], chegou: 0, bateu: 0, banco: 0, andou: 0, volta: 0,  aulas: salvo.recorde ? [] : ['lado', 'cima', 'baixo'], novoRecorde: false, vel: C.velInicial, completas: 0 });
+    pintaLetras(); hud();
+  }
+
+  // ---------- geração da pista: sempre existe um caminho possível ----------
+  const sorteia = l => l[floor(random() * l.length)];
+  const velEm = d => { const q = C.velEtapa; return min(C.velMax, q.base + (q.topo + q.porEtapa * E.etapa - q.base) * min(1, d / (C.cenarios[E.etapa].comp * q.ate)) + q.porVolta * (E.volta || 0)); };
+  function poe(tipo, s, x, extra) { const o = W.pega(tipo); o.position.set(x, 0, -s); const r = Object.assign({ o, tipo, s, x }, extra); obs.push(r); return r; }
+  function moeda(s, x, y) { if (moedas.length < 155) moedas.push({ s, x, y }); }
+  function linha(s) {
+    const F = C.faixas, n = E.linha++, K = C.cenarios[E.etapa], [A1, B1] = C.tipos[K.cena], alto = k => poe(A1, s, F[k], { cl: 'alto' }), baixo = k => poe(B1, s, F[k], { cl: 'baixo' });
+    let p = max(0, min(2, E.caminho + sorteia([-1, 0, 1, 1, -1]))), acao = 'corre', tipo, extra = 0;
+    const dif = min(1, .15 + E.etapa * .06 + (E.volta || 0) * .3), v = velEm(s), outros = () => [0, 1, 2].filter(k => k !== p);
+    if (E.aulas.length && n < 3) tipo = ['meio', 'muro', 'barra'][n];
+    else if (--E.proxEspecial <= 0) { tipo = sorteia(s > K.comp / 2 && random() < .45 ? C.extras[K.cena] : K.especial); E.proxEspecial = 2 + floor(random() * 3); }
+    else { const r = random(); tipo = r < .30 - .16 * dif ? 'solo' : r < .60 ? 'dupla' : r < .76 ? 'barra' : r < .88 ? 'muro' : 'meio'; }
+    const vem = (t, k, cl) => poe(t, s, F[k], { cl, s0: s, gira: 1 });
+    if (tipo === 'solo') sorteia([alto, baixo])(sorteia(outros()));
+    else if (tipo === 'meio') { p = sorteia([0, 2]); alto(1); }
+    else if (tipo === 'dupla') for (const k of outros()) sorteia([baixo, alto, alto])(k);
+    else if (tipo === 'muro') { for (let k = 0; k < 3; k++) (k === p || random() < .5 || n < 3 ? baixo : alto)(k); acao = 'pula'; }
+    else if (tipo === 'barra') { poe('barra', s, 0, { barra: true }); acao = 'desliza'; }
+    else if (tipo === 'siri') { poe('siri', s, 0, { cl: 'siri', fase: random() * 6 }); acao = 'pula'; }
+    else if (tipo === 'onda') { poe('onda', s, 0, { cl: 'baixo', larga: true, s0: s, gira: 1 }); acao = 'pula'; }
+    else if (tipo === 'rolante') for (const k of random() < .5 + dif * .5 ? outros() : [sorteia(outros())]) vem('rolante', k, 'baixo');
+    else if (tipo === 'bike' || tipo === 'bugue') { const l = outros(); vem(tipo, l[0], 'alto'); if (random() < .3 + dif * .5) sorteia([baixo, k => vem(tipo, k, 'alto')])(l[1]); }
+    else if (tipo === 'buraco') { const todos = random() < .45; for (let k = 0; k < 3; k++) if (todos || k !== p) poe('buraco', s, F[k], { cl: 'buraco', fixo: true }); if (todos) acao = 'pula'; }
+    else if (tipo === 'rocha') for (const k of outros()) poe('rocha', s, F[k], { cl: 'alto', cai: true });
+    else if (tipo === 'fogos') { extra = max(14, v * 1.05); for (let q = 0; q < 2; q++) for (let k = 0; k < 3; k++) poe('fogueira', s + q * extra, F[k], { cl: 'baixo' }); acao = 'pula'; }
+    if (C.dicas[tipo] && !E.viu[tipo]) { E.viu[tipo] = 1; E.dicas.push({ s: s - v * 2.4, t: C.dicas[tipo] }); }
+    E.caminho = p;
+    const x = F[p], arco = s => { const h = v * .33; for (let i = -2; i <= 2; i++) moeda(s + i * h / 2, x, .75 + 1.45 * (1 - (i / 2) ** 2 * .8)); };
+    if (acao === 'pula') { arco(s); if (extra) arco(s + extra); }
+    else if (acao === 'desliza') for (let i = -2; i <= 2; i++) moeda(s + i * 1.5, x, .5);
+    else if (random() < .8) for (let i = -2; i <= 3; i++) moeda(s + i * 1.5, x, .75);
+    s += extra;
+    const vao = max(12, v * (1.28 - .22 * dif) + 3), meio = s + vao / 2;
+    if (meio > E.proxLetra) { item('letra', meio, F[p]); E.proxLetra = meio + C.letraCada[0] + random() * C.letraCada[1]; }
+    else if (meio > E.proxCaixa) { item('caixa_surpresa', meio, F[p]); E.proxCaixa = 1e9; }
+    else if (meio > E.proxPoder) { item(sorteia(['ima', 'coco', 'camisa', 'bomba', 'bomba']), meio, F[p]); E.proxPoder = meio + 150 + random() * 90; }
+    E.proxLinha = s + vao;
+  }
+  function item(tipo, s, x) { const o = W.pega(tipo); if (tipo === 'letra') W.vesteLetra(o, C.palavra[E.letras % C.palavra.length]); else o.scale.setScalar(1.25); itens.push({ o, tipo, s, x }); }
+  function gera() {
+    const K = C.cenarios[E.etapa];
+    while (E.marcos.length && E.marcos[0].s < E.dist + 135) { const q = E.marcos.shift(), o = W.pega(q.tipo); if (q.tipo === 'portal') W.vestePortal(o, K.nome); o.position.set(0, 0, -q.s); portais.push({ o, ...q }); }
+    while (E.proxLinha < E.dist + 125 && E.proxLinha < K.comp - 20) { const b = [1, 2].map(k => K.comp * k / 3).find(b => abs(E.proxLinha - b) < 7); if (b) E.proxLinha = b + 8; linha(E.proxLinha); }
+  }
+
+  // ---------- comandos ----------
+  const cmd = {
+    lado(d) { if (E.modo !== 'jogo' || E.cai > .55) return; const n = max(0, min(2, E.faixa + d)); if (n !== E.faixa) { E.faixa = n; HK.som.lado(); } if (E.aula === 'lado') fimAula(); },
+    cima() {
+      if (E.modo !== 'jogo' || E.cai > .55 || E.saltos > 1) return;
+      E.saltos++; E.desliza = 0; E.vy = E.saltos > 1 ? C.puloDuplo : C.pulo; if (E.saltos > 1) E.giro = 1; HK.som.pulo(E.saltos > 1); W.solta(E.x, .1 + E.y, 0, '#fff2d0', 5, 2); if (E.aula === 'cima') fimAula();
+    },
+    baixo() { if (E.modo !== 'jogo' || E.cai > .55) return; if (E.y > 0) E.vy = -18; E.desliza = C.tempoDeslize; HK.som.desliza(); if (E.aula === 'baixo') fimAula(); }
+  };
+  function soltaBomba() {
+    if (E.modo !== 'jogo' || !E.bombas) return; E.bombas--; E.treme = .3; HK.som.bate();
+    for (const o of obs) if (!o.voa && !o.passou && !o.fixo && o.s - E.dist < 34) { arremessa(o); o.voa.vz *= .4; E.ganhas += 2; }
+    for (const c of ['#ffce34', '#ff5a3c', '#ffffff', '#43b649']) W.solta(E.x, 1, -5, c, 14, 10);
+  }
+  $('j-bomba').onpointerdown = e => { e.preventDefault(); soltaBomba(); };
+  const TECLA = { KeyB: soltaBomba, KeyK: soltaBomba, ArrowLeft: () => cmd.lado(-1), KeyA: () => cmd.lado(-1), ArrowRight: () => cmd.lado(1), KeyD: () => cmd.lado(1), ArrowUp: cmd.cima, KeyW: cmd.cima, Space: cmd.cima, ArrowDown: cmd.baixo, KeyS: cmd.baixo, ShiftLeft: cmd.baixo };
+  addEventListener('keydown', e => {
+    if (E.modo === 'fase') { if (e.code === 'KeyP' || e.code === 'Escape') pausa(); else AV.tecla(e, true); return; }
+    if (e.repeat) return;
+    if (E.modo === 'jogo') { if (TECLA[e.code]) { e.preventDefault(); TECLA[e.code](); } else if (e.code === 'KeyP' || e.code === 'Escape') pausa(); }
+    else if (E.modo === 'pausa' && (e.code === 'KeyP' || e.code === 'Escape')) volta();
+    else if (E.modo === 'inicio' && e.code === 'Space' && !/BUTTON|INPUT/.test(document.activeElement.tagName)) { e.preventDefault(); etapas(); }
+  });
+  addEventListener('keyup', e => { if (AV) AV.tecla(e, false); });
+  let ini = null;
+  cv.addEventListener('pointerdown', e => { ini = { x: e.clientX, y: e.clientY, t: performance.now() }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!ini || ini.feito) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (max(abs(dx), abs(dy)) < 24) return;
+    ini.feito = true; abs(dx) > abs(dy) ? cmd.lado(dx > 0 ? 1 : -1) : dy < 0 ? cmd.cima() : cmd.baixo();
+  });
+  cv.addEventListener('pointerup', () => { if (ini && !ini.feito && performance.now() - ini.t < 260) cmd.cima(); ini = null; });
+  cv.addEventListener('pointercancel', () => ini = null);
+
+  // ---------- aula rápida da primeira corrida ----------
+  const AULA = { lado: ['Arraste o dedo para o lado', 'Setas ← → para desviar'], cima: ['Arraste para cima para pular', 'Seta ↑ ou espaço para pular'], baixo: ['Arraste para baixo para deslizar', 'Seta ↓ para deslizar'] };
+  function fimAula() { E.aula = null; $('dica').hidden = true; }
+  function aulas() { const o = obs.find(o => !o.passou && o.s > E.dist && o.s - E.dist < 15); if (E.aulas.length && !E.aula && o && !o.aula) { for (const q of obs) if (q.s === o.s) q.aula = 1; E.aula = E.aulas.shift(); $('dica').textContent = AULA[E.aula][toque ? 0 : 1]; $('dica').hidden = false; E.aulaFim = o.s + 2; } if (E.aula && E.dist > E.aulaFim) fimAula(); }
+
+  // ---------- textos na tela ----------
+  let avisoT;
+  function aviso(txt, sub = '') { const a = $('aviso'); a.innerHTML = ''; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = txt; s.textContent = sub; a.append(b, s); a.classList.remove('vai'); void a.offsetWidth; a.classList.add('vai'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('vai'), 1900); }
+  function pintaLetras() { $('palavra').innerHTML = [...C.palavra].map((l, i) => `<i class="${i < E.letras ? 'on' : ''}">${l}</i>`).join(''); }
+  let hudAntes = '';
+  function hud() {
+    const v = [E.vidas, E.ganhas, floor(E.dist), E.bombas].join(); if (v !== hudAntes) { hudAntes = v; $('vidas').innerHTML = Array.from({ length: max(C.vidas, E.vidas) }, (_, i) => `<svg viewBox="0 0 24 22" class="${i < E.vidas ? 'on' : ''}"><path d="M12 21 2.6 11.6A6 6 0 0 1 11 3l1 1 1-1a6 6 0 0 1 8.4 8.6z"/></svg>`).join(''); $('vidas').setAttribute('aria-label', E.vidas + ' vidas'); $('nmoedas').textContent = E.ganhas; $('metros').textContent = floor(E.dist) + ' m'; $('j-bn').textContent = E.bombas; $('j-bomba').hidden = !E.bombas; $('nivel').textContent = E.treino ? 'Treino' : `Praia ${E.etapa + 1}/${C.cenarios.length}`; $('trilha-i').style.left = min(100, E.dist / C.cenarios[E.etapa].comp * 100) + '%'; }
+    const p = E.coco > 0 ? ['Turbo de coco', E.coco / C.poderes.coco] : E.ima > 0 ? ['Ímã de moedas', E.ima / C.poderes.ima] : E.escudo ? ['Camisa protetora', 1] : null;
+    $('poder').hidden = !p; if (p) { $('poder').firstElementChild.textContent = p[0]; $('barra').style.transform = `scaleX(${max(0, p[1])})`; }
+  }
+
+  // ---------- acontecimentos ----------
+  const zMundo = s => E.dist - s;
+  function pegaMoeda(m) { m.fim = true; E.ganhas++; E.seq = E.seqT > 0 ? E.seq + 1 : 0; E.seqT = .7; HK.som.moeda(E.seq); W.solta(m.x, m.y, zMundo(m.s), '#ffce34', 4, 3); }
+  function pegaItem(i) {
+    i.fim = true; W.solta(i.x, 1, 0, '#ffffff', 14, 5);
+    if (i.tipo === 'letra') {
+      E.letras++; pintaLetras(); HK.som.letra();
+      if (E.letras === C.palavra.length) { E.letras = 0; E.completas++; salvo.palavras++; E.ganhas += C.premioPalavra; const v = E.vidas < C.vidasMax; if (v) E.vidas++; HK.som.festa(); for (const c of ['#0046dc', '#ffce34', '#ffffff', '#ff5a3c']) W.solta(E.x, 1.4, -1, c, 16, 7); aviso('HORIZONTAL!', `+${C.premioPalavra} moedas${v ? ' e +1 vida' : ''}`); setTimeout(pintaLetras, 1200); $('palavra').querySelectorAll('i').forEach(x => x.className = 'on'); }
+      for (const q of itens) if (q.tipo === 'letra' && !q.fim) W.vesteLetra(q.o, C.palavra[E.letras]);
+    } else if (i.tipo === 'caixa_surpresa') {
+      HK.som.festa(); for (const c of ['#0046dc', '#ffce34', '#ff5a3c']) W.solta(i.x, 1.2, -.5, c, 12, 6);
+      const faltam = C.itens.filter(x => x.preco && !salvo.itens.includes(x.id));
+      if (faltam.length && random() < C.caixa.chanceItem) { const g = sorteia(faltam); salvo.itens.push(g.id); E.novos.push(g.nome); salva(); aviso(g.nome + '!', 'Item novo no seu armário'); }
+      else { E.ganhas += C.caixa.moedas; aviso('Caixa surpresa!', `+${C.caixa.moedas} moedas`); }
+    } else {
+      HK.som.poder();
+      if (i.tipo === 'ima') { E.ima = C.poderes.ima; aviso('Ímã!', 'As moedas vêm até você'); }
+      if (i.tipo === 'coco') { E.coco = C.poderes.coco; aviso('Água de coco!', 'Turbo: nada te para'); }
+      if (i.tipo === 'bomba') { E.bombas = min(3, E.bombas + 1); aviso('Bomba de coco!', toque ? 'Toque no botão para limpar a pista' : 'Tecla B limpa a pista'); }
+      if (i.tipo === 'camisa') { E.escudo = true; aviso('Camisa Horizontal!', 'Protege de uma batida'); }
+    }
+  }
+  function arremessa(o) { o.voa = { vx: (random() - .5) * 9, vy: 8 + random() * 3, vz: -E.vel * .9 - 5, g: random() * 8 - 4 }; }
+  function bate(o) {
+    for (const q of obs) if (q.s === o.s && !q.fixo && (q === o || o.barra)) arremessa(q);
+    W.solta(E.x, 1, -.6, '#ffffff', 12, 5);
+    if (E.coco > 0) { HK.som.desliza(); E.treme = .2; return; }
+    HK.som.bate(); E.treme = .5; if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) { }
+    if (E.escudo) { E.escudo = false; E.inv = 1.2; aviso('A camisa segurou!'); return; }
+    E.vidas--; E.bateu++; if (!E.treino && salvo.viagem) { salvo.viagem.vidas = max(0, E.vidas); if (!E.vidas) salvo.viagem = null; salva(); } E.inv = C.invencivel; E.cai = 1; E.fator = .25; E.desliza = 0; E.fase = 0;
+    if (E.vidas <= 0) acaba();
+  }
+
+  // ---------- um passo da simulação ----------
+  function passo(dt) {
+    E.tempo += dt; E.fator = min(1, E.fator + dt * .8);
+    E.vel = velEm(E.dist) * E.fator * (E.coco > 0 ? 1.35 : 1);
+    if (E.chegou) { E.chegou += dt; E.vel = max(0, E.vel * (1 - E.chegou / 1.1)); E.y = max(0, E.y - 6 * dt); E.dist += E.vel * dt; E.faixa = 1; E.x -= E.x * min(1, dt * 4); if (random() < .35) W.solta((random() - .5) * 6, 4, -1, sorteia(['#ff5a3c', '#ffce34', '#0046dc', '#ffffff', '#43b649']), 2, 3); if (E.chegou > 2.6) venceEtapa(); return; }
+    E.dist += E.vel * dt;
+    if (!E.maxima && E.dist > C.cenarios[E.etapa].comp * C.velEtapa.ate) { E.maxima = true; aviso('Velocidade máxima!', 'Segure firme até a chegada'); HK.som.poder(); }
+    if (E.dicas.length && E.dist > E.dicas[0].s) aviso(...E.dicas.shift().t);
+    if (E.rivais.length && metrosViagem() > E.rivais[0].recorde) { aviso('Você passou', String(E.rivais.shift().nome).slice(0, 14) + ' no ranking!'); HK.som.festa(); }
+    for (const k of ['inv', 'ima', 'coco', 'desliza', 'seqT']) E[k] = max(0, E[k] - dt);
+    if (E.coco > 0) E.inv = max(E.inv, .6);
+    E.cai = max(0, E.cai - dt * .95); E.giro = max(0, E.giro - dt * 2);
+    E.x += (C.faixas[E.faixa] - E.x) * (1 - exp(-dt * 15));
+    E.vy -= C.gravidade * dt; E.y += E.vy * dt;
+    if (E.y <= 0) { if (E.vy < -6) W.solta(E.x, .08, 0, '#fff2d0', 5, 2); E.y = 0; E.vy = 0; E.saltos = 0; }
+    gera();
+    for (const o of obs) {
+      if (o.tipo === 'siri' && !o.voa) o.x = 2.4 * sin(E.tempo * 1.9 + o.fase);
+      if (o.gira && !o.voa) o.s = o.s0 + (o.s0 - E.dist) * .38; // vem ao encontro e cruza o jogador exatamente em s0
+      if (o.voa || o.passou) continue; const d = o.s - E.dist;
+      if (d < -1) { o.passou = true; continue; }
+      if (d > .75 || (E.inv > 0 && E.coco <= 0)) continue;
+      const dentro = o.barra ? E.desliza <= 0 && E.y < 2 : (o.larga || abs(o.x - E.x) < (o.cl === 'siri' ? .95 : o.cl === 'buraco' ? 1 : 1.2)) && E.y < { baixo: .62, siri: .5, alto: 2.4, buraco: .12 }[o.cl];
+      if (dentro) { bate(o); if (E.modo !== 'jogo') return; }
+    }
+    for (const m of moedas) {
+      const d = m.s - E.dist;
+      if (E.ima > 0 && d < 13 && d > -1) { const k = min(1, dt * 9); m.x += (E.x - m.x) * k; m.y += (E.y + .8 - m.y) * k; m.s += (E.dist - m.s) * k * .8; }
+      if (abs(m.s - E.dist) < .8 && abs(m.x - E.x) < .95 && abs(m.y - E.y - (E.desliza > 0 ? .45 : .8)) < 1.05) pegaMoeda(m);
+    }
+    for (const i of itens) if (abs(i.s - E.dist) < .9 && abs(i.x - E.x) < 1.15 && E.y < 1.9) pegaItem(i);
+    for (const p of portais) if (!p.ok && E.dist > p.s) {
+      p.ok = true; const K = C.cenarios[E.etapa];
+      if (p.tipo === 'chegada') { E.chegou = .001; E.coco = E.ima = E.inv = E.desliza = E.giro = 0; fimAula(); HK.som.musica(false); HK.som.festa(); aviso('Chegou!', K.nome); return; }
+      if (p.tipo === 'ponto') { salvaPonto(E.etapa, floor(p.s), E.volta); guarda(); HK.som.letra(); aviso('Ponto salvo!', `Faltam ${mil(K.comp - E.dist)} m`); }
+      else aviso(K.nome, `Chegada em ${K.comp - floor(E.dist - 14)} m`);
+    }
+    const fora = o => o.fim || o.s < E.dist - 9 || (o.voa && o.o.position.y < -5);
+    const limpa = l => l.filter(o => { if (fora(o)) { W.larga(o.o); return false; } return true; });
+    for (const o of obs) if (!o.voa && o.s < E.dist - 3) o.fim = true;
+    obs = limpa(obs); itens = limpa(itens); portais = limpa(portais); moedas = moedas.filter(m => !m.fim && m.s > E.dist - 6);
+    aulas(); HK.som.ritmo(1 + .02 * E.etapa + (E.coco > 0 ? .12 : 0));
+  }
+
+  // ---------- desenho ----------
+  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), um = new THREE.Vector3(1, 1, 1), eixoY = new THREE.Vector3(0, 1, 0);
+  const alvoPos = new THREE.Vector3(), alvoOlha = new THREE.Vector3(), olha = new THREE.Vector3(0, 1, 0); let corte = true, inclina = 0, deita = 0, vira = 0;
+  function desenha(dt) {
+    const t = E.t, retrato = larg / alt < 1, jogando = E.modo === 'jogo' || E.modo === 'pausa', caido = E.modo === 'fim' || (E.modo === 'ranking' && telaDe === 'fim');
+    for (const o of obs) { const g = o.o; if (o.voa) { o.voa.vy -= 26 * dt; g.position.x += o.voa.vx * dt; g.position.y += o.voa.vy * dt; g.position.z += o.voa.vz * dt; g.rotation.x += o.voa.g * dt; g.rotation.z += o.voa.g * dt; } else if (o.tipo === 'siri') { g.position.x = o.x; g.position.y = .06 * abs(sin(t * 18)); g.rotation.z = .1 * sin(t * 18); } const u = g.userData; if (o.gira && !o.voa) { g.position.z = -o.s; if (u.rola) u.rola.rotation.x = o.s * 1.8; else if (o.larga) g.scale.y = 1 + .12 * sin(t * 6); } if (o.cai && !o.voa) { const h = max(0, min(13, (o.s - E.dist - E.vel * .85) * .75)); u.cai.position.y = h; u.cai.visible = o.s - E.dist < 52; u.alvo.visible = h > .1; u.alvo.scale.setScalar(1 + .12 * sin(t * 12)); if (!h && !o.pousou) { o.pousou = 1; if (o.s > E.dist) { W.solta(o.x, .2, zMundo(o.s), '#ffd9a8', 8, 4); E.treme = max(E.treme, .15); } } } if (u.chama) u.chama.scale.set(1 + .1 * sin(t * 17 + o.x), 1 + .22 * sin(t * 13 + o.x), 1); }
+    for (const i of itens) { i.o.position.set(i.x, 1.05 + .13 * sin(t * 3 + i.s), -i.s); i.o.rotation.y = i.tipo === 'letra' || i.tipo === 'caixa_surpresa' ? .45 * sin(t * 2.2 + i.s) : t * 2.4; }
+    let n = 0; for (const m of moedas) { q4.setFromAxisAngle(eixoY, t * 3.4 + m.s * .25); m4.compose(v3.set(m.x, m.y, -m.s), q4, um); W.moedas.setMatrixAt(n++, m4); } W.moedas.count = n; W.moedas.instanceMatrix.needsUpdate = true;
+    W.clima(E.dist, C.cenarios[E.etapa].ceus, -1, 260); W.atualiza(E.dist, t, dt, E.etapa);
+
+    // mascote
+    const s = 1 - exp(-dt * 12);
+    let clipe = 'parado', fase = (t / 3) % 1;
+    if (E.modo === 'inicio' || E.modo === 'ranking' || E.modo === 'mapa' || E.modo === 'etapas') { const c = t % 6; if (c < 2.2) { clipe = 'aceno'; fase = c / 2.2; } }
+    else if (caido) { clipe = 'parado'; }
+    if (jogando) { if (E.modo === 'jogo') E.fase += E.vel * dt * .125; clipe = 'correr'; fase = E.fase; if (E.y > .02) { clipe = E.saltos > 1 ? 'duplo' : 'pulo'; fase = max(.28, min(.72, .5 - E.vy * .02)); } if (E.desliza > 0) { clipe = 'deslizar'; fase = .5; } if (E.cai > 0) { clipe = 'cair'; fase = .02 + .97 * (1 - E.cai); } if (E.chegou > .9) { clipe = 'aceno'; fase = min(.99, (E.chegou - .9) / 1.7); } }
+    if (E.modo === 'loja') clipe = 'parado';
+    M.anima(clipe, fase, dt, t / 3);
+    const viraAlvo = jogando ? (E.chegou > .8 ? 0 : PI) : E.modo === 'loja' && vitrine === 'pescoco' ? vira : E.modo === 'loja' ? .55 + .5 * sin(t * .8) : .12 * sin(t * .7); vira += (viraAlvo - vira) * s;
+    if (E.modo === 'loja' && vitrine === 'pescoco') vira = (vira + dt * .9 + PI) % (PI * 2) - PI;
+    M.pivo.rotation.y = vira; A.anima(t, jogando ? min(1, E.vel / 22) : .06);
+    inclina += ((jogando ? (C.faixas[E.faixa] - E.x) * .16 : 0) - inclina) * s; deita += ((jogando && E.desliza > 0 ? 1.05 : 0) - deita) * (1 - exp(-dt * 18));
+    M.grupo.position.set(E.x, E.y - deita * .53, 0); M.grupo.rotation.set(0, -inclina * 1.4, -inclina);
+    M.gira.rotation.x = -deita + (E.giro > 0 ? (1 - E.giro) * PI * 2 : 0);
+    M.grupo.visible = !(jogando && E.inv > 0 && E.coco <= 0 && floor(t * 12) % 2);
+    M.mat.emissive.setRGB(E.coco > 0 ? .16 + .1 * sin(t * 20) : 0, E.coco > 0 ? .13 : 0, E.escudo ? .16 : 0);
+    if (E.coco > 0 && jogando && random() < .5) W.solta(E.x, .4, .5, random() < .5 ? '#8ff0a0' : '#ffffff', 1, 2);
+
+    // câmera
+    let fov;
+    if (jogando) { fov = (retrato ? 70 : 56) + (E.coco > 0 ? 7 : 0); alvoPos.set(E.x * .72, 3.7 + E.y * .25, retrato ? 6.6 : 6.3); alvoOlha.set(E.x * .62, 1.25 + E.y * .2, -5); }
+    else if (E.modo === 'loja') { fov = 42; const l = retrato ? 0 : 1.0; const pe = vitrine === 'tenis', d = pe ? (retrato ? 4.4 : 3.5) : (retrato ? 5.4 : 4.4); alvoPos.set(-l, pe ? .95 : 1.35, d); alvoOlha.set(-l, retrato ? (pe ? .2 : .42) : (pe ? .5 : .95), 0); }
+    else { fov = retrato ? 48 : 44; const l = retrato ? 0 : 1.45; alvoPos.set(-l, 1.15, retrato ? 5.3 : 4.2); alvoOlha.set(-l, retrato ? (caido ? .3 : .5) : .95, 0); if (caido) alvoPos.x += E.x, alvoOlha.x += E.x; }
+    const k = corte ? 1 : 1 - exp(-dt * (jogando ? 7 : 4)); corte = false;
+    cam.position.lerp(alvoPos, k); olha.lerp(alvoOlha, k); cam.fov += (fov - cam.fov) * k; cam.updateProjectionMatrix();
+    E.treme = max(0, E.treme - dt); cam.lookAt(olha); if (E.treme && !calmo) cam.rotation.z += sin(t * 70) * E.treme * .05;
+    R.render(cena, cam);
+  }
+
+  // ---------- telas ----------
+  const TELAS = ['inicio', 'jogo', 'pausa', 'fim', 'loja', 'ranking', 'mapa', 'etapas', 'fase', 'fase-fim'];
+  function modo(m) { E.modo = m; for (const t of TELAS) $('t-' + t).hidden = t !== m && !(m === 'pausa' && t === pausado); }
+  let pausado = 'jogo';
+  function pausa() { if (E.modo === 'jogo' || (E.modo === 'fase' && !AV.S.acabou)) { pausado = E.modo; modo('pausa'); $('sair').textContent = pausado === 'fase' ? 'Sair da fase' : 'Parar por agora'; $('p-txt').hidden = pausado === 'fase' || E.treino; $('p-txt').textContent = salvo.viagem && salvo.viagem.ponto ? 'Ponto salvo na bandeira desta praia. Você volta dali com as vidas que tem.' : 'Você volta do começo desta praia com as vidas que tem.'; HK.som.musica(false); $('continuar').focus(); } }
+  function volta() { HK.som.abre(); modo(pausado); HK.som.musica(true); document.activeElement.blur(); }
+  // ---------- viagem: progresso, ponto salvo e chegada ----------
+  const ESTRELA = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>`;
+  const mil = n => floor(n).toLocaleString('pt-BR'), metrosViagem = (d = E.dist) => floor((E.volta || 0) * C.total + C.cenarios[E.etapa].inicio + min(d, C.cenarios[E.etapa].comp)), praiaEm = m => { const r = m % C.total; return C.cenarios.find(c => r < c.inicio + c.comp); };
+  function liberaRaros() { const r = C.itens.filter(i => i.raro && salvo.metros >= i.raro * 1000 && !salvo.itens.includes(i.id)); for (const i of r) salvo.itens.push(i.id); return r; }
+  // Guarda moedas, quilômetros e recorde já conquistados (só a diferença desde a última vez)
+  function guarda() {
+    salvo.moedas += E.ganhas - E.banco; E.banco = E.ganhas; const d = floor(min(E.dist, C.cenarios[E.etapa].comp)); salvo.metros += max(0, d - E.andou); E.andou = max(E.andou, d);
+    if (!E.treino && metrosViagem() > salvo.recorde) { salvo.recorde = metrosViagem(); E.novoRecorde = true; }
+    for (const r of liberaRaros()) E.novos.push(r.nome + ' (raro)'); salva(); if (salvo.nome && salvo.enviado !== salvo.recorde) registra();
+  }
+  function salvaPonto(etapa, ponto, volta) { if (E.treino) return; const zero = !ponto; salvo.viagem = { etapa, ponto, volta, vidas: E.vidas, letras: E.letras, g: zero ? 0 : E.ganhas, b: zero ? 0 : E.bateu }; }
+  function comeca(etapa, treino) {
+    HK.som.abre(); W.prepara(C.cenarios[etapa].cena); E.etapa = etapa; E.treino = !!treino; zera();
+    const v = salvo.viagem; if (!treino && v) { E.volta = v.volta; E.vidas = v.vidas; E.dist = E.andou = v.ponto; E.maxima = v.ponto > C.cenarios[etapa].comp * C.velEtapa.ate; E.ganhas = E.banco = v.g; E.bateu = v.b; E.letras = v.letras || 0; }
+    const K = C.cenarios[etapa], d = E.dist; E.marcos = [{ tipo: 'portal', s: d + 14 }, { tipo: 'ponto', s: K.comp / 3 }, { tipo: 'ponto', s: K.comp * 2 / 3 }, { tipo: 'chegada', s: K.comp }].filter(q => q.tipo !== 'ponto' || (q.s > d + 5 && !treino));
+    E.proxLinha = d + 26; E.proxLetra += d; E.proxPoder += d * .5; if (d) E.proxCaixa = 1e9; if (d || Object.keys(salvo.etapas).length) E.aulas = [];
+    E.rivais = []; if (!treino) HK.ranking.lista(salvo.id).then(l => { E.rivais = l.filter(p => p.id !== salvo.id && p.recorde > metrosViagem()).sort((a, b) => a.recorde - b.recorde); }, () => { });
+    pintaLetras(); hudAntes = ''; hud(); gera(); modo('jogo'); corte = false; HK.som.ritmo(1); HK.som.musica(true); document.activeElement.blur();
+  }
+  function segueViagem() { if (!salvo.viagem) { salvo.viagem = { etapa: 0, ponto: 0, volta: 0, vidas: C.vidas, letras: 0, g: 0, b: 0 }; salva(); } comeca(salvo.viagem.etapa); }
+  let certeza = false;
+  function etapas() {
+    modo('etapas'); certeza = false; const v = salvo.viagem;
+    $('viagem').innerHTML = v ? `<b>▶</b><span>Continuar viagem<small></small></span>` : `<b>▶</b><span>Começar viagem<small>Do Pontal do Peba até Maragogi</small></span>`;
+    if (v) $('viagem').querySelector('small').textContent = `${C.cenarios[v.etapa].nome}${v.ponto ? ', na bandeira' : ''} · ${v.vidas} ${v.vidas === 1 ? 'vida' : 'vidas'}${v.volta ? ` · volta ${v.volta + 1}` : ''}`;
+    $('recomeca').hidden = !v || !(v.etapa || v.ponto || v.volta); $('recomeca').textContent = 'Recomeçar do Pontal do Peba';
+    $('lista-e').innerHTML = C.cenarios.map((c, i) => { const s = salvo.etapas[i]; return `<button data-e="${i}" ${s ? '' : 'disabled'} class="${v && v.etapa === i ? 'aqui' : ''}"><b>${i + 1}</b><span>${c.nome}<small>${s ? 'Treinar esta praia' : v && v.etapa === i ? 'Você está aqui' : 'Chegue aqui na viagem'}</small></span><i>${[1, 2, 3].map(k => ESTRELA(s && s.e >= k)).join('')}</i></button>`; }).join('');
+    const a = $('lista-e').querySelector('.aqui'); if (a) $('lista-e').scrollTop = a.offsetTop - $('lista-e').offsetTop - 70;
+  }
+  $('viagem').onclick = segueViagem; $('recomeca').onclick = () => { if (!certeza) { certeza = true; $('recomeca').textContent = 'Toque de novo para confirmar'; return; } salvo.viagem = null; salva(); segueViagem(); };
+  $('lista-e').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) comeca(+b.dataset.e, true); });
+  const metaMoedas = K => Math.ceil(K.comp * .1);
+  function venceEtapa() {
+    const i = E.etapa, K = C.cenarios[i], e = 1 + (E.bateu === 0 ? 1 : 0) + (E.ganhas >= metaMoedas(K) ? 1 : 0), falta = [E.bateu ? 'não bater' : '', E.ganhas < metaMoedas(K) ? `juntar ${metaMoedas(K)} moedas` : ''].filter(Boolean).join(' e ');
+    salvo.etapas[i] = { e: max(e, (salvo.etapas[i] || { e: 0 }).e) }; const ultima = i === C.cenarios.length - 1; let premio = '';
+    if (!E.treino) { if (E.vidas < C.vidasMax) E.vidas++; if (ultima && !salvo.itens.includes('taca')) { salvo.itens.push('taca'); premio = 'Você cruzou Alagoas e ganhou a Taça! '; } salvaPonto(ultima ? 0 : i + 1, 0, ultima ? E.volta + 1 : E.volta); }
+    guarda();
+    fim(ultima && !E.treino ? 'Você cruzou Alagoas!' : 'Chegou!', e, premio + (E.treino ? '' : '+1 vida. ') + (falta ? `Para mais estrelas: ${falta}.` : 'Praia perfeita!') + (ultima && !E.treino ? ' A próxima volta é mais rápida.' : ''),
+      E.treino ? ['Correr de novo', () => comeca(i, true)] : [ultima ? 'Começar outra volta' : `Seguir: ${C.cenarios[i + 1].nome}`, segueViagem]);
+  }
+  function acaba() {
+    const K = C.cenarios[E.etapa], i = E.etapa; guarda(); if (!E.treino) { salvo.viagem = null; salva(); } HK.som.musica(false); E.novoRecorde ? HK.som.festa() : HK.som.fim();
+    fim(E.treino ? 'Quase lá!' : E.novoRecorde ? 'Novo recorde!' : 'Fim da viagem', 0, `${E.treino ? '' : `Você chegou até ${K.nome}. `}Faltaram ${max(1, floor(K.comp - E.dist))} m para a chegada.`, E.treino ? ['Tentar de novo', () => comeca(i, true)] : ['Nova viagem', segueViagem]);
+  }
+  function fim(titulo, estrelas, texto, [rotulo, acao]) {
+    $('fim-t').textContent = titulo; $('f-m').textContent = mil(E.treino ? E.dist : metrosViagem()) + ' m'; $('f-c').textContent = E.ganhas; $('f-r').textContent = mil(salvo.recorde) + ' m'; $('f-p').textContent = E.novos.length ? 'Novo no armário: ' + E.novos.join(', ') + '. ' + texto : texto;
+    $('f-e').hidden = !estrelas; $('f-e').innerHTML = [1, 2, 3].map(k => ESTRELA(k <= estrelas)).join(''); $('f-e').setAttribute('aria-label', estrelas + ' de 3 estrelas'); $('denovo').textContent = rotulo; $('denovo').onclick = acao;
+    $('f-nick').hidden = !!salvo.nome || E.treino; $('f-nick').querySelector('output').textContent = '';
+    for (const l of [obs, itens]) for (const o of l) if (abs(o.s - E.dist) < 14) o.o.visible = false; moedas = moedas.filter(m => abs(m.s - E.dist) > 9); for (const p of portais) if (abs(p.s - E.dist) < 14) p.o.visible = false;
+    E.y = 0; E.vy = 0; E.giro = 0; E.desliza = 0; E.coco = 0; E.escudo = false; E.inv = 0; fimAula(); modo('fim'); $('aviso').classList.remove('vai');
+  }
+  function inicio() { if (AV) AV.limpa(); E.etapa = CASA; zera(); E.modo = 'inicio'; E.bairro = 0; $('i-rec').textContent = salvo.recorde ? `Recorde: ${mil(salvo.recorde)} m, ${praiaEm(salvo.recorde).nome}` : 'Cruze o litoral de Alagoas, praia por praia'; $('i-moe').textContent = salvo.moedas; HK.som.musica(false); modo('inicio'); }
+  // ---------- armário ----------
+  let fotos, aba = 'tenis', vendo = 'classico', prova = {};
+  const tem = id => salvo.itens.includes(id), kmTotal = () => salvo.metros / 1000, km = v => v.toFixed(v < 10 ? 1 : 0).replace('.', ',');
+  const svgTenis = t => `<svg viewBox="0 0 64 44" aria-hidden="true"><path d="M8 6h22l5 12 17 5q9 3 9 12H6z" fill="${t.a}"/><path d="M44 20l8 3q9 3 9 12H42q-3-9 2-15z" fill="${t.b}"/><path d="M4 33h57v5H4z" fill="${t.b}"/><path d="M4 38h57v4H4z" fill="${t.d}"/><path d="M14 30l9-16 5 2-7 15z" fill="${t.c}"/></svg>`;
+  function abreLoja() { fotos = fotos || HK.fotos(); prova = { ...salvo.usa }; vendo = prova[aba] || C.itens.find(i => i.slot === aba).id; loja(); }
+  function loja() {
+    modo('loja'); $('l-moe').textContent = salvo.moedas; $('l-km').textContent = km(kmTotal()) + ' km corridos'; vitrine = aba;
+    $('abas').innerHTML = C.slots.map(([s, n]) => `<button data-s="${s}" aria-pressed="${s === aba}">${n}</button>`).join('');
+    $('lista').innerHTML = C.itens.filter(i => i.slot === aba).map(i => `<button data-t="${i.id}" aria-pressed="${i.id === vendo}" class="${i.raro || i.premio ? 'raro' : ''}${tem(i.id) ? ' meu' : ''}">${aba === 'tenis' ? svgTenis(i) : `<img alt="" src="${fotos[i.id]}">`}<span>${i.nome}</span><small>${salvo.usa[aba] === i.id ? 'Em uso' : tem(i.id) ? 'É seu' : i.premio ? 'Prêmio' : i.raro ? 'Raro · ' + i.raro + ' km' : i.preco + ' moedas'}</small></button>`).join('');
+    const t = HK.item(vendo), meu = tem(vendo), uso = salvo.usa[aba] === vendo, b = $('comprar'); A.veste({ ...salvo.usa, [aba]: vendo });
+    b.disabled = (uso && aba === 'tenis') || (!meu && (t.raro || t.premio || salvo.moedas < t.preco));
+    b.textContent = uso ? (aba === 'tenis' ? 'Em uso' : 'Tirar') : meu ? 'Usar' : t.premio ? 'Cruze Alagoas inteira' : t.raro ? `Faltam ${km(max(.1, t.raro - kmTotal()))} km` : salvo.moedas < t.preco ? `Faltam ${t.preco - salvo.moedas} moedas` : `Comprar por ${t.preco}`;
+  }
+  $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { aba = b.dataset.s; vendo = salvo.usa[aba] || C.itens.find(i => i.slot === aba).id; loja(); $('lista').scrollLeft = 0; $('abas').querySelector(`[data-s=${aba}]`).focus(); } });
+  $('lista').addEventListener('click', e => { const b = e.target.closest('button'), r = $('lista').scrollLeft; if (b) { vendo = b.dataset.t; loja(); $('lista').scrollLeft = r; $('lista').querySelector(`[data-t=${vendo}]`).focus({ preventScroll: true }); } });
+  $('comprar').onclick = () => {
+    const t = HK.item(vendo); if (salvo.usa[aba] === vendo) { if (aba === 'tenis') return; salvo.usa[aba] = null; salva(); loja(); A.veste(salvo.usa); return; }
+    if (!tem(vendo)) { if (t.raro || t.premio || salvo.moedas < t.preco) return; salvo.moedas -= t.preco; salvo.itens.push(vendo); HK.som.abre(); HK.som.poder(); }
+    salvo.usa[aba] = vendo; salva(); loja();
+  };
+  const saiLoja = () => { A.veste(salvo.usa); inicio(); };
+
+  // ---------- apelido e ranking ----------
+  let telaDe = 'inicio', aoVivo;
+  function registra() { if (!salvo.nome || !salvo.recorde) return Promise.resolve(); return HK.ranking.envia({ id: salvo.id, nome: salvo.nome, recorde: salvo.recorde, km: Math.round(salvo.metros / 100) / 10 }).then(() => { salvo.enviado = salvo.recorde; salva(); return 'ok'; }, e => e.message); }
+  for (const f of document.querySelectorAll('.apelido')) f.onsubmit = async e => {
+    e.preventDefault(); const inp = f.querySelector('input'), r = f.querySelector('output'), c = HK.ranking.confere(inp.value);
+    if (c.erro) { r.textContent = c.erro; inp.focus(); return; }
+    const antes = salvo.nome; salvo.nome = c.nome; inp.blur(); r.textContent = 'Salvando…'; const ok = await registra(); if (ok === 'em_uso' || ok === 'nome') { salvo.nome = antes; salva(); r.textContent = ok === 'nome' ? 'Escolha outro apelido.' : 'Esse apelido já tem dono. Escolha outro.'; return; } salva(); r.textContent = !salvo.recorde ? `Pronto, ${c.nome}! Agora é correr.` : ok === 'ok' ? `Pronto, ${c.nome}! Seu recorde está no ranking.` : `Apelido salvo, ${c.nome}. O ranking não respondeu; tento de novo na próxima corrida.`; if (E.modo === 'ranking') pintaRanking();
+  };
+  async function pintaRanking() {
+    const l = $('tabela'), eu = { id: salvo.id, nome: salvo.nome || 'Você', recorde: salvo.recorde, km: salvo.metros / 1000 }; let todos = [], aviso = '';
+    if (!l.children.length) $('r-aviso').textContent = 'Carregando…';
+    try { todos = await HK.ranking.lista(salvo.id); } catch (e) { aviso = 'O ranking não respondeu agora. Este é o recorde guardado neste aparelho.'; if (eu.recorde) todos = [eu]; }
+    if (!aviso && !todos.length) aviso = 'Ninguém no ranking ainda. Seja o primeiro!';
+    l.textContent = ''; todos.forEach((p, i) => { const li = document.createElement('li'); if (p.id === salvo.id) li.className = 'eu'; for (const [t, v] of [['b', (p.pos || i + 1) + 'º'], ['span', String(p.nome || '?').slice(0, 14)], ['strong', mil(+p.recorde || 0) + ' m']]) { const x = document.createElement(t); x.textContent = v; if (t === 'span') { const y = document.createElement('small'); y.textContent = praiaEm(+p.recorde || 0).nome; x.append(y); } li.append(x); } l.append(li); });
+    $('r-aviso').textContent = aviso; $('r-aviso').hidden = !aviso;
+  }
+  function abreRanking() { telaDe = E.modo; modo('ranking'); $('r-nome').value = salvo.nome || ''; $('t-ranking').querySelector('output').textContent = ''; if (salvo.nome && salvo.enviado !== salvo.recorde) registra().then(pintaRanking); else pintaRanking(); clearInterval(aoVivo); aoVivo = setInterval(() => { if (E.modo !== 'ranking') return clearInterval(aoVivo); if (!document.hidden) pintaRanking(); }, 8000); }
+  $('jogar').onclick = () => { HK.som.abre(); etapas(); }; $('fecha-etapas').onclick = inicio; $('f-etapas').onclick = () => { inicio(); etapas(); }; $('pausar').onclick = pausa; $('continuar').onclick = volta; $('sair').onclick = () => { if (pausado === 'jogo') guarda(); inicio(); }; $('casa').onclick = inicio; $('abre-loja').onclick = $('f-loja').onclick = () => { zera(); abreLoja(); }; $('aventura').onclick = () => { HK.som.abre(); AV.mapa(); }; $('fecha-mapa').onclick = inicio; $('v-mapa').onclick = () => { inicio(); AV.mapa(); }; $('v-casa').onclick = inicio; $('a-pausa').onclick = pausa;
+  $('abre-rank').onclick = $('f-rank').onclick = abreRanking; $('fecha-rank').onclick = () => telaDe === 'fim' ? modo('fim') : inicio(); $('fecha-loja').onclick = saiLoja;
+  function botaoSom() { for (const b of document.querySelectorAll('.som')) { b.textContent = HK.som.ligado ? 'Som ligado' : 'Som desligado'; b.setAttribute('aria-pressed', HK.som.ligado); } }
+  for (const b of document.querySelectorAll('.som')) b.onclick = () => { HK.som.abre(); HK.som.liga(!HK.som.ligado); salvo.som = HK.som.ligado; salva(); botaoSom(); };
+  HK.som.liga(salvo.som); botaoSom();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); }); addEventListener('blur', pausa);
+  if (toque) $('teclas').textContent = 'Corrida: arraste para os lados, para cima e para baixo. Aventura: use o analógico e os botões.';
+
+  // ---------- laço principal ----------
+  let antes = 0, soma = 0, quadros = 0;
+  function quadro(agora) {
+    requestAnimationFrame(quadro);
+    const real = (agora - antes) / 1000; antes = agora; let dt = min(.06, max(0, real));
+    if (E.modo === 'pausa') return;
+    if (E.modo === 'jogo' && real < .3 && !HK.teste) { soma += real; if (++quadros === 90) { const m = soma / 90; if (m > .024 && dpr > 1) { dpr = max(1, dpr - .5); ajusta(); } else if (m > .03 && R.shadowMap.enabled && !HK.teste) { W.sol.castShadow = false; } soma = quadros = 0; } }
+    if (AV.S && /^fase/.test(E.modo)) { let r = dt; while (r > 0 && E.modo === 'fase') { const p = min(r, 1 / 90); AV.passo(p); r -= p; } if (E.modo !== 'fase') AV.S.t += dt; AV.desenha(dt, larg, alt); return; }
+    E.t += dt; if (E.modo === 'jogo') { let r = dt; while (r > 0 && E.modo === 'jogo') { const p = min(r, 1 / 90); passo(p); r -= p; } hud(); }
+    desenha(dt);
+  }
+  const fontes = document.fonts ? Promise.race([document.fonts.load("60px 'Lilita One'"), new Promise(r => setTimeout(r, 2500))]).catch(() => 0) : 0;
+  Promise.all([HK.criaMascote(), fontes]).then(([m]) => {
+    M = m; cena.add(M.grupo); A = HK.criaArmario(M); A.veste(salvo.usa); salva(); HK.ranking.abre(); AV = HK.criaAventura({ cena, cam, W, M, salvo, salva, modo, aviso, calmo, liberaRaros, armario: () => A, render: () => R.render(cena, cam) }); zera(); inicio(); $('carrega').remove();
+    HK.jogo = { E, AV, cmd, comeca, passo, desenha, salvo, ver: () => ({ obs, itens, moedas }) };
+    requestAnimationFrame(t => { antes = t; quadro(t); });
+  }).catch(e => { console.error(e); $('carrega').textContent = 'Não foi possível abrir o jogo neste navegador.'; });
+}

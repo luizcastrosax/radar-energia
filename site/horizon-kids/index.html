@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Horizon Kids: Corrida na Orla</title>
+<meta name="claude:search" content="Jogo 3D com o mascote H da Horizontal: uma viagem de corrida por 14 praias de Alagoas, cada uma com linha de chegada, e uma aventura em fases. O jogador desvia, pula, dá cambalhota e desliza por três faixas, junta moedas e as letras da palavra HORIZONTAL, veste o mascote com tênis, chapéus, óculos e capas, e disputa o ranking com um apelido. Visual de praia, azul, branco e amarelo. Runner para celular e computador.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Corra pelas 14 praias de Alagoas com o mascote da Horizontal. Grátis, no celular e no computador.">
+<meta property="og:title" content="Horizon Kids: cruze as praias de Alagoas">
+<meta property="og:description" content="Corra, pule, junte as letras e entre no ranking. Grátis, sem baixar nada.">
+<meta property="og:image" content="https://horizontalmodapraia.com/horizon-kids/icones/icone-512.png">
+<meta property="og:url" content="https://horizontalmodapraia.com/horizon-kids/">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Horizon Kids">
+<meta name="theme-color" content="#0046dc">
+<style>
+@font-face{font-family:'Lilita One';src:url(lib/lilita-one-latin-400-normal.woff2)}
+@font-face{font-family:Nunito;font-weight:700;src:url(lib/nunito-latin-700-normal.woff2)}
+@font-face{font-family:Nunito;font-weight:900;src:url(lib/nunito-latin-900-normal.woff2)}
+:root{color-scheme:light;--azul:#0046dc;--fundo:#0a2a8a;--sol:#ffce34;--coral:#ff5a3c;--branco:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#1187ec;color:var(--branco);font:700 16px/1.35 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+#cena{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+section{position:fixed;inset:0;pointer-events:none;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+section button{pointer-events:auto}[hidden]{display:none!important}
+h1,h2,.num,#aviso b,.grande{font-family:'Lilita One','Arial Black',system-ui,sans-serif;font-weight:400}
+h1,h2{margin:0;line-height:.88;text-shadow:0 4px 0 var(--fundo),0 8px 18px #0a2a8a66}
+h1{font-size:clamp(58px,17vw,112px)}h1 span{display:block}h1 span+span{color:var(--sol);font-size:1.32em}
+h2{font-size:clamp(40px,11vw,68px)}
+button{font:900 16px Nunito,system-ui,sans-serif;color:#fff;background:var(--azul);border:0;border-radius:16px;min-height:48px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 var(--fundo)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fundo)}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.grande{font-size:30px;color:#0a2a8a;background:var(--sol);box-shadow:0 6px 0 #d98a00;border-radius:22px;min-height:68px;padding:8px 44px}
+.grande:active{box-shadow:0 2px 0 #d98a00}.grande:disabled{background:#dbe4f5;color:#4a5d8c;box-shadow:0 6px 0 #a9b8d8;font-size:22px;cursor:default}
+.fila{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.moeda{display:inline-block;width:1.15em;height:1.15em;border-radius:50%;background:var(--sol);border:.16em solid #f59a00;vertical-align:-.2em;margin-right:.3em}
+#carrega{position:fixed;inset:0;display:grid;place-items:center;background:var(--azul);font-size:20px;z-index:9;padding:24px;text-align:center}
+.coluna{display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;gap:14px}
+.baixo{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:460px}
+.legenda{margin:0;background:#0a2a8ad9;border-radius:14px;padding:8px 14px;font-size:15px}
+#t-jogo header,.barra{display:flex;align-items:center;gap:10px}
+.chip{background:#0a2a8ae0;border-radius:14px;padding:5px 12px;font-size:21px;min-height:40px;display:flex;align-items:center;white-space:nowrap}
+#vidas svg,.vidas svg{width:23px;height:22px;fill:#ffffff40;margin-right:3px}#vidas svg.on,.vidas svg.on{fill:var(--coral)}
+#pausar,.pausar{margin-left:auto;width:48px;padding:0;display:grid;place-items:center}#pausar::before,.pausar::before{content:'';width:16px;height:18px;border:solid #fff;border-width:0 5px}
+#palavra{display:flex;gap:3px;margin-top:10px}#palavra i{font:400 17px/28px 'Lilita One','Arial Black',sans-serif;width:25px;text-align:center;border-radius:7px;background:#0a2a8a99;color:#ffffff80}
+#palavra i.on{background:var(--sol);color:#0a2a8a}
+#nivel{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(max(16px,env(safe-area-inset-top)) + 86px);background:var(--coral);border-radius:9px;padding:0 9px;font-size:15px;line-height:28px;white-space:nowrap}
+#trilha{position:relative;height:10px;margin:14px 104px 8px 12px;max-width:420px;border-radius:5px;background:linear-gradient(90deg,#ffffffd0 0 32.3%,#0046dc 32.3% 34.3%,#ffffffd0 34.3% 65.6%,#0046dc 65.6% 67.6%,#ffffffd0 67.6% 96%,#0a2a8a 96%)}#trilha-i{position:absolute;top:-6px;margin-left:-11px;width:22px;height:22px;border-radius:50%;background:var(--sol);border:4px solid var(--azul)}
+#poder{margin-top:10px;width:190px;background:#0a2a8ae0;border-radius:12px;padding:6px 10px 9px;font-size:14px}#barra{height:7px;border-radius:4px;background:var(--sol);transform-origin:left;margin-top:4px}
+#aviso{position:fixed;pointer-events:none;z-index:3;left:0;right:0;top:25%;text-align:center;opacity:0;text-shadow:0 3px 0 var(--fundo),0 0 12px #0a2a8a99}
+#aviso b{display:block;font-size:clamp(38px,11vw,66px);line-height:1}#aviso span{font-size:19px;font-weight:900}
+#aviso.vai{animation:av 1.9s both}@keyframes av{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}20%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-24px)}}
+#dica{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);width:max-content;max-width:90%;background:var(--sol);color:#0a2a8a;font-size:19px;font-weight:900;padding:12px 20px;border-radius:18px;text-align:center}
+.grande.azul{background:var(--azul);color:#fff;box-shadow:0 6px 0 var(--fundo)}#t-inicio .grande{padding:8px 26px}
+.acao{border-radius:50%;width:84px;height:84px;padding:0;font-size:16px;line-height:1.1;background:var(--sol);color:#0a2a8a;box-shadow:0 5px 0 #d98a00;touch-action:none}.acao span{display:block;font:400 20px 'Lilita One',sans-serif}
+#j-bomba{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));background:#2f9e44;color:#fff;box-shadow:0 5px 0 #17632a}
+#area{position:absolute;inset:0;pointer-events:auto;touch-action:none}.barra{position:relative}
+#pad{position:absolute;left:22px;bottom:34px;width:120px;height:120px;border-radius:50%;background:#0a2a8a55;border:3px solid #ffffffa0;display:grid;place-items:center}#bola{width:54px;height:54px;border-radius:50%;background:#fff}
+#botoes{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:190px;height:190px;pointer-events:none}#b-pula{position:absolute;right:0;bottom:0;width:96px;height:96px}#b-gira{position:absolute;right:106px;bottom:0;background:var(--azul);color:#fff;box-shadow:0 5px 0 var(--fundo)}#b-bomba{position:absolute;right:6px;bottom:108px;width:76px;height:76px;background:#2f9e44;color:#fff;box-shadow:0 5px 0 #17632a}
+#t-mapa,#t-etapas{background:#0a2a8a66}#t-etapas{justify-content:flex-start}.lista-f{display:grid;gap:12px;width:100%;max-width:520px;pointer-events:auto;overflow-y:auto;padding:4px 4px 10px}.lista-f button{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;color:#0a2a8a;padding:12px 16px;font-size:19px}.lista-f button:disabled{background:#c5d1ec;color:#43558a;box-shadow:none;cursor:default}.lista-f b{font:400 36px 'Lilita One',sans-serif;color:var(--azul)}.lista-f button:disabled b{color:inherit}.lista-f span{flex:1}.lista-f small{display:block;font:700 14px Nunito,sans-serif}.lista-f i{display:flex}
+.lista-f svg{width:24px;fill:#c5d1ec}.lista-f svg.on,.estrelas svg.on{fill:#ffb400}.estrelas{display:flex;gap:6px}.estrelas svg{width:64px;fill:#ffffff80;filter:drop-shadow(0 3px 0 #0a2a8a)}
+#t-fase~#t-pausa{z-index:4}
+@media(hover:hover) and (pointer:fine){#pad{display:none}#botoes{display:flex;gap:10px;width:auto;height:auto}#botoes .acao{position:static;width:72px;height:72px;font-size:14px}}
+#t-pausa{background:#0a2a8ab3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px}
+dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overflow:hidden}dl div{padding:10px 18px;text-align:center}dl div+div{border-left:2px solid #dbe4f5}dt{font-size:14px}dd{margin:0;font-size:26px;white-space:nowrap}
+#lista{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:6px;pointer-events:auto}
+#lista button{flex:none;width:96px;padding:8px 4px;font-size:14px;background:#fff;color:#0a2a8a;box-shadow:none;display:grid;justify-items:center;gap:4px}#lista svg{width:62px}
+#lista button[aria-pressed=true]{background:var(--sol)}
+.topo{display:flex;width:100%;justify-content:space-between;align-items:center}
+.lista-f .semfim{background:var(--sol)}.lista-f.fixa{flex:none;overflow:visible}#recomeca{justify-content:center;background:#0a2a8ad9;color:#fff;font-size:15px;box-shadow:none;min-height:44px;padding:8px}.lista-f .aqui{outline:3px solid var(--sol)}
+.trilho{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:4px;pointer-events:auto;scrollbar-width:none}.largo{max-width:min(100%,600px);gap:10px}
+#abas button{flex:none;min-height:44px;padding:8px 14px;font-size:15px;background:#0a2a8ad9;box-shadow:none}#abas button[aria-pressed=true]{background:#fff;color:#0a2a8a}
+#lista img{width:78px;height:58px;object-fit:contain}#lista small{font-size:13px;font-weight:700}#lista .raro{outline:3px solid #a44dff;outline-offset:-3px}#lista .raro small{color:#7a1fd6}#lista .raro:not(.meu) img,#lista .raro:not(.meu) svg{filter:brightness(0) opacity(.38)}
+.apelido{background:#fff;color:#0a2a8a;border-radius:18px;padding:10px 14px;pointer-events:auto;text-align:left;width:100%}.apelido div{display:flex;gap:8px;margin-top:4px}.apelido label{font-size:15px}
+.apelido input{flex:1;min-width:0;font:700 17px Nunito,system-ui,sans-serif;border:2px solid #b7c6ea;border-radius:12px;padding:8px 12px;color:#0a2a8a;background:#fff;-webkit-user-select:text;user-select:text}.apelido input:focus{outline:3px solid var(--sol);border-color:var(--azul)}.apelido output{display:block;font-size:14px}.apelido output:not(:empty){margin-top:6px}
+#t-ranking{background:#0a2a8a99;display:flex;justify-content:center;align-items:center}.quadro{width:100%;max-width:480px;max-height:100%;display:flex;flex-direction:column;gap:12px;pointer-events:auto}
+#tabela{list-style:none;margin:0;padding:0;overflow-y:auto;background:#fff;color:#0a2a8a;border-radius:18px;touch-action:pan-y}#tabela li{display:flex;gap:12px;align-items:center;padding:10px 16px;font-size:18px}#tabela li+li{border-top:2px solid #e6edfa}#tabela b{width:2.2em}#tabela span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tabela small{display:block;font:700 13px Nunito,sans-serif;opacity:.75}#tabela strong{font:400 20px 'Lilita One','Arial Black',sans-serif}#tabela .eu{background:var(--sol)}#tabela:empty{display:none}
+#r-aviso{margin:0;background:#0a2a8ad9;border-radius:14px;padding:10px 14px}
+@media(min-aspect-ratio:1/1){
+ #t-mapa .topo,#t-etapas .topo{max-width:520px}.coluna{align-items:flex-start;text-align:left;justify-content:center;gap:4vh;padding-left:max(6vw,env(safe-area-inset-left))}
+ .baixo{align-items:flex-start}#t-loja .topo{align-items:center}.fila{justify-content:flex-start}#t-loja .topo{position:absolute;top:18px;left:0;padding:0 6vw}
+ h1{font-size:clamp(44px,min(9vw,19vh),128px)}h2{font-size:clamp(36px,min(7vw,15vh),84px)}
+ #lista{flex-wrap:wrap;overflow:visible}#aviso{top:20%}
+}
+@media(max-height:460px){h1{font-size:58px}.baixo{gap:9px}.grande{min-height:52px;font-size:24px}.legenda{font-size:13px;padding:5px 10px}.coluna{gap:12px}}
+@media(max-width:480px){#comprar{font-size:23px;padding:8px 26px}#t-jogo header{gap:7px}.chip{font-size:19px;padding:5px 10px}#vidas svg{width:16px;margin-right:2px}.vidas svg{width:17px;margin-right:2px}}
+@media(max-width:350px){.chip{font-size:17px;padding:5px 9px}#palavra i{width:22px}}
+@media(prefers-reduced-motion:reduce){#aviso.vai{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="cena" aria-label="Pista na orla com o mascote da Horizontal"></canvas>
+
+<section id="t-inicio" class="coluna" hidden>
+  <h1><span>Horizon</span><span>Kids</span></h1>
+  <div class="baixo">
+    <p class="legenda" id="i-rec"></p>
+    <div class="fila"><button class="grande" id="jogar">Corrida</button><button class="grande azul" id="aventura">Aventura</button></div>
+    <div class="fila"><button id="abre-loja">Armário · <i class="moeda"></i><span id="i-moe">0</span></button><button id="abre-rank">Ranking</button><button class="som"></button><button id="instalar" hidden>Instalar o jogo</button></div>
+    <p class="legenda" id="i-dica" hidden></p>
+    <p class="legenda" id="teclas">Corrida: setas desviam, pulam e deslizam. Aventura: setas andam, espaço pula, X gira, B solta bomba. P pausa.</p>
+  </div>
+</section>
+
+<section id="t-jogo" hidden>
+  <header><div class="chip" id="vidas" role="img"></div><div class="chip num"><i class="moeda"></i><span id="nmoedas">0</span></div><div class="chip num" id="metros">0 m</div><button id="pausar" aria-label="Pausar"></button></header>
+  <div id="palavra" aria-label="Letras de HORIZONTAL"></div>
+  <div id="trilha"><div id="trilha-i"></div></div>
+  <div id="nivel" class="num"></div>
+  <div id="poder" hidden><span></span><div id="barra"></div></div>
+  <button id="j-bomba" class="acao" hidden>Bomba <span id="j-bn"></span></button>
+  <div id="dica" hidden></div>
+</section>
+
+<section id="t-fase" hidden>
+  <div id="area"></div><div id="pad"><div id="bola"></div></div>
+  <header class="barra"><div class="chip vidas" id="a-vidas" role="img" aria-label="Vidas"></div><div class="chip num"><i class="moeda"></i><span id="a-moedas">0</span></div><button id="a-pausa" class="pausar" aria-label="Pausar"></button></header>
+  <div id="botoes"><button id="b-bomba" class="acao">Bomba <span id="a-bn"></span></button><button id="b-gira" class="acao">Girar</button><button id="b-pula" class="acao">Pular</button></div>
+</section>
+
+<section id="t-etapas" class="coluna" hidden>
+  <div class="topo"><h2>Corrida</h2><button id="fecha-etapas">Voltar</button></div>
+  <div class="lista-f fixa"><button id="viagem" class="semfim"></button><button id="recomeca"></button></div>
+  <div id="lista-e" class="lista-f"></div>
+</section>
+
+<section id="t-mapa" class="coluna" hidden>
+  <div class="topo"><h2>Aventura</h2><button id="fecha-mapa">Voltar</button></div>
+  <div id="fases" class="lista-f"></div>
+</section>
+
+<section id="t-fase-fim" class="coluna" hidden>
+  <h2 id="v-t"></h2>
+  <div class="baixo"><div id="v-e" class="estrelas" role="img"></div>
+    <dl><div><dt>Moedas</dt><dd class="num" id="v-m"></dd></div><div><dt>Caixas</dt><dd class="num" id="v-c"></dd></div><div><dt>Tempo</dt><dd class="num" id="v-s"></dd></div></dl>
+    <p class="legenda" id="v-p"></p><button class="grande" id="v-prox"></button>
+    <div class="fila"><button id="v-mapa">Fases</button><button id="v-casa">Início</button></div></div>
+</section>
+
+<div id="aviso" aria-live="polite"></div>
+<section id="t-pausa" hidden><h2>Pausa</h2><p class="legenda" id="p-txt" style="max-width:320px;text-align:center" hidden></p><button class="grande" id="continuar">Continuar</button><div class="fila"><button class="som"></button><button id="sair">Sair da corrida</button></div></section>
+
+<section id="t-fim" class="coluna" hidden>
+  <h2 id="fim-t"></h2>
+  <div class="baixo"><div id="f-e" class="estrelas" role="img" hidden></div>
+    <dl><div><dt>Distância</dt><dd class="num" id="f-m"></dd></div><div><dt>Moedas</dt><dd class="num" id="f-c"></dd></div><div><dt>Recorde</dt><dd class="num" id="f-r"></dd></div></dl>
+    <p class="legenda" id="f-p"></p>
+    <form class="apelido" id="f-nick" hidden><label for="f-nome">Seu apelido para entrar no ranking</label><div><input id="f-nome" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ex.: Raio Azul"><button>Salvar</button></div><output></output></form>
+    <button class="grande" id="denovo">Correr de novo</button>
+    <div class="fila"><button id="f-etapas">Praias</button><button id="f-loja">Armário</button><button id="f-rank">Ranking</button><button id="casa">Início</button></div>
+  </div>
+</section>
+
+<section id="t-loja" class="coluna" hidden>
+  <div class="topo"><button id="fecha-loja">Voltar</button><div class="chip num"><i class="moeda"></i><span id="l-moe">0</span></div></div>
+  <div class="baixo largo"><p class="legenda" id="l-km"></p><div id="abas" class="trilho"></div><div id="lista" class="trilho"></div><button class="grande" id="comprar"></button></div>
+</section>
+
+<section id="t-ranking" hidden>
+  <div class="quadro"><div class="topo"><h2>Ranking</h2><button id="fecha-rank">Voltar</button></div>
+  <form class="apelido"><label for="r-nome">Seu apelido</label><div><input id="r-nome" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ex.: Raio Azul"><button>Salvar</button></div><output></output></form>
+  <p id="r-aviso"></p><ol id="tabela"></ol></div>
+</section>
+
+<div id="carrega">Preparando a orla…</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="config.js"></script>
+<script src="mascote-glb.js"></script>
+<script src="mascote.js"></script>
+<script src="mundo.js"></script>
+<script src="cenarios.js"></script>
+<script src="itens.js"></script>
+<script src="som.js"></script>
+<script src="ranking.js"></script>
+<script src="fases.js"></script>
+<script src="aventura.js"></script>
+<script src="jogo.js"></script>
+<script src="instalar.js"></script>
+</body>
+</html>

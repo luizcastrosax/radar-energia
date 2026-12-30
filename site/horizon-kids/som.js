@@ -1,0 +1,56 @@
+// Som: música e efeitos gerados na hora (nenhum arquivo de áudio, nenhum direito autoral de terceiros).
+{
+  let ac, geral, musica, ligado = true, tocando = false, passo = 0, prox = 0, relogio, ritmo = 1;
+  const nota = n => 440 * Math.pow(2, (n - 69) / 12);
+  function abre() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    ac = new A(); geral = ac.createGain(); geral.gain.value = ligado ? .55 : 0; geral.connect(ac.destination);
+    musica = ac.createGain(); musica.gain.value = .5; musica.connect(geral);
+  }
+  function tom(f, t, d, v, tipo, dest, fim) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t);
+    if (fim) o.frequency.exponentialRampToValueAtTime(fim, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .02);
+  }
+  let ruidoBuf;
+  function ruido(t, d, v, freq, dest) {
+    if (!ruidoBuf) { ruidoBuf = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const x = ruidoBuf.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; }
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = ruidoBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + d);
+  }
+  // Baião: zabumba no "1" e no "e do 2", triângulo marcando, sanfona na melodia (ré mixolídio).
+  const MEL = [74,0,78,0,81,0,79,78, 76,0,74,0,72,0,74,0, 78,0,81,0,83,0,81,79, 78,0,76,0,74,0,0,0,
+               81,0,81,83,81,0,78,0, 79,0,79,81,79,0,76,0, 72,0,76,0,79,0,78,76, 74,0,69,0,74,0,0,0];
+  const BAIXO = [38, 36, 43, 38, 38, 43, 36, 38];
+  function agenda() {
+    if (!ac || !tocando) return;
+    while (prox < ac.currentTime + .18) {
+      const d = 60 / (116 * ritmo) / 2, i = passo % 64, b = BAIXO[i >> 3], q = i % 8, t = prox;
+      if (q === 0 || q === 3 || q === 4 || q === 7) tom(q % 4 ? 85 : 110, t, .2, .5, 'sine', musica, 42);
+      if (q === 2 || q === 6) ruido(t, .09, .22, 1900, musica);
+      ruido(t, q % 2 ? .13 : .045, q % 2 ? .1 : .06, 7600, musica);
+      if (q === 0 || q === 3 || q === 6) tom(nota(b), t, d * 1.6, .28, 'triangle', musica);
+      if (q === 1 || q === 5) for (const k of [24, 28, 31]) tom(nota(b + k), t, .11, .035, 'sawtooth', musica);
+      if (MEL[i]) { tom(nota(MEL[i]), t, d * 1.7, .075, 'square', musica); tom(nota(MEL[i]) * 1.006, t, d * 1.7, .05, 'sawtooth', musica); }
+      passo++; prox += d;
+    }
+  }
+  const ef = f => (...a) => { if (ac && ligado) f(ac.currentTime, ...a); };
+  HK.som = {
+    abre, get ligado() { return ligado; },
+    liga(v) { ligado = v; if (geral) geral.gain.value = v ? .55 : 0; },
+    musica(v) { if (!ac) return; tocando = v; clearInterval(relogio); if (v) { prox = ac.currentTime + .06; relogio = setInterval(agenda, 45); } },
+    ritmo(v) { ritmo = v; },
+    moeda: ef((t, n = 0) => { const f = nota(83 + Math.min(n, 10)); tom(f, t, .07, .16, 'square', geral); tom(f * 1.335, t + .055, .16, .14, 'square', geral); }),
+    pulo: ef((t, d) => tom(d ? 420 : 300, t, .2, .22, 'triangle', geral, d ? 980 : 680)),
+    desliza: ef(t => ruido(t, .35, .3, 900, geral)),
+    lado: ef(t => tom(520, t, .07, .07, 'sine', geral, 700)),
+    bate: ef(t => { ruido(t, .25, .6, 400, geral); tom(190, t, .35, .4, 'sawtooth', geral, 55); }),
+    letra: ef(t => [74, 78, 81].forEach((n, i) => tom(nota(n), t + i * .06, .2, .16, 'triangle', geral))),
+    poder: ef(t => [69, 74, 78, 81, 86].forEach((n, i) => tom(nota(n), t + i * .05, .18, .15, 'square', geral))),
+    festa: ef(t => [74, 74, 74, 78, 81, 86].forEach((n, i) => tom(nota(n), t + i * .11, .3, .2, 'square', geral))),
+    fim: ef(t => [74, 72, 69, 66, 62].forEach((n, i) => tom(nota(n), t + i * .15, .32, .2, 'triangle', geral)))
+  };
+}

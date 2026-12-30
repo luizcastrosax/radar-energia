@@ -1,0 +1,81 @@
+// Todos os ajustes do jogo ficam aqui: velocidade, vidas, preços, bairros e cores.
+window.HK = window.HK || {};
+HK.CFG = {
+  faixas: [-2.2, 0, 2.2],
+  vidas: 5, vidasMax: 6,
+  velMax: 27,   // m/s; a velocidade de cada praia está em velEtapa
+  gravidade: 34, pulo: 11.2, puloDuplo: 9.6,
+  tempoDeslize: 0.72, invencivel: 2.2,
+  palavra: 'HORIZONTAL', premioPalavra: 100,
+  poderes: { ima: 9, coco: 5.5 },
+  // Armário. preco = compra com moedas do jogo (ou sai na caixa surpresa); raro = libera sozinho ao somar tantos km corridos.
+  slots: [['tenis', 'Tênis'], ['cabeca', 'Chapéu'], ['oculos', 'Óculos'], ['pescoco', 'Pescoço e capa']],
+  itens: [
+    { id: 'classico', slot: 'tenis', nome: 'Clássico', preco: 0,    a: '#0046dc', b: '#f7f5f1', c: '#ffc000', d: '#0a2a8a' },
+    { id: 'coral',    slot: 'tenis', nome: 'Coral',    preco: 150,  a: '#ff5a3c', b: '#fff6ea', c: '#ffd23c', d: '#a8261a' },
+    { id: 'mar',      slot: 'tenis', nome: 'Verde-mar',preco: 250,  a: '#00b8a9', b: '#ffffff', c: '#ffe45c', d: '#00655f' },
+    { id: 'rosa',     slot: 'tenis', nome: 'Rosa',     preco: 350,  a: '#ff5fa8', b: '#ffffff', c: '#ffe45c', d: '#b32a6d' },
+    { id: 'noite',    slot: 'tenis', nome: 'Noite',    preco: 500,  a: '#20243f', b: '#3d6bff', c: '#ffce34', d: '#0b0d1c' },
+    { id: 'campeao',  slot: 'tenis', nome: 'Campeão',  preco: 900,  a: '#ffc21a', b: '#ffffff', c: '#0046dc', d: '#b06f00' },
+    { id: 'raio',     slot: 'tenis', nome: 'Relâmpago',raro: 5,     a: '#7a2cff', b: '#36f0c8', c: '#fff03a', d: '#ff3d8b' },
+    { id: 'bone',     slot: 'cabeca', nome: 'Boné',             preco: 200 },
+    { id: 'palha',    slot: 'cabeca', nome: 'Chapéu de palha',  preco: 350 },
+    { id: 'coroa',    slot: 'cabeca', nome: 'Coroa',            raro: 21 },
+    { id: 'taca',     slot: 'cabeca', nome: 'Taça',              premio: 1 },
+    { id: 'guerreiro',slot: 'cabeca', nome: 'Guerreiro',        raro: 60 },
+    { id: 'sol',      slot: 'oculos', nome: 'Óculos de sol',    preco: 250 },
+    { id: 'mergulho', slot: 'oculos', nome: 'Mergulho',         preco: 400 },
+    { id: 'estrela',  slot: 'oculos', nome: 'Estrela',          raro: 10 },
+    { id: 'cachecol', slot: 'pescoco', nome: 'Cachecol',        preco: 180 },
+    { id: 'colar',    slot: 'pescoco', nome: 'Colar de flores', preco: 300 },
+    { id: 'medalha',  slot: 'pescoco', nome: 'Medalha',         raro: 15 },
+    { id: 'capa',     slot: 'pescoco', nome: 'Capa de herói',   preco: 600 },
+    { id: 'capaouro', slot: 'pescoco', nome: 'Capa dourada',    raro: 42 }
+  ],
+  caixa: { primeira: 450, intervalo: 900, chanceItem: .4, moedas: 60 },
+  // Corrida: viagem pelo litoral de Alagoas, do sul para o norte, na ordem real. comp = metros até a chegada; duas bandeiras (1/3 e 2/3) salvam o ponto. O céu muda de ceu para ceu2 no caminho.
+  cenarios: [
+    { nome: 'Pontal do Peba',      cena: 'dunas',     comp: 1100, ceu: 'amanhece', ceu2: 'manha', especial: ['siri'] },
+    { nome: 'Pontal do Coruripe',  cena: 'vila',      comp: 1100, ceu: 'tarde', ceu2: 'por',    especial: ['bike'] },
+    { nome: 'Dunas de Marapé',     cena: 'mangue',    comp: 1200, ceu: 'dia', ceu2: 'tarde',      especial: ['buraco'] },
+    { nome: 'Praia do Gunga',      cena: 'falesia',   comp: 1200, ceu: 'dia', ceu2: 'tarde',      especial: ['bugue'] },
+    { nome: 'Barra de São Miguel', cena: 'coqueiral', comp: 1300, ceu: 'manha', ceu2: 'dia',    especial: ['rolante'] },
+    { nome: 'Praia do Francês',    cena: 'piscina',   comp: 1300, ceu: 'dia', ceu2: 'tarde',      especial: ['onda'] },
+    { nome: 'Pontal da Barra',     cena: 'mangue',    comp: 1300, ceu: 'por', ceu2: 'noite',      especial: ['buraco', 'siri'] },
+    { nome: 'Pajuçara',            cena: 'orla',      comp: 1400, ceu: 'manha', ceu2: 'dia',    especial: ['bike'] },
+    { nome: 'Ponta Verde',         cena: 'orla',      comp: 1400, ceu: 'tarde', ceu2: 'por',    especial: ['rolante', 'bike'] },
+    { nome: 'Jatiúca',             cena: 'orla',      comp: 1400, ceu: 'noite', ceu2: 'amanhece',    especial: ['onda', 'siri'] },
+    { nome: 'Paripueira',          cena: 'piscina',   comp: 1500, ceu: 'manha', ceu2: 'dia',    especial: ['buraco', 'onda'] },
+    { nome: 'Carro Quebrado',      cena: 'falesia',   comp: 1500, ceu: 'por', ceu2: 'noite',      especial: ['rocha'] },
+    { nome: 'São Miguel dos Milagres', cena: 'coqueiral', comp: 1500, ceu: 'amanhece', ceu2: 'manha', especial: ['rolante', 'bugue'] },
+    { nome: 'Maragogi',            cena: 'vila',      comp: 1700, ceu: 'festa', ceu2: 'amanhece',    especial: ['fogos', 'rocha', 'bike', 'rolante'] }
+  ],
+  ceus: {
+    amanhece: { topo: '#3b86e0', hor: '#ffdcb8', mar: '#3fc0c8', sol: '#ffd9a0', solF: .70, amb: .56, noite: .05, dir: [.6, .4, -.72] },
+    manha:    { topo: '#1187ec', hor: '#c9f1ff', mar: '#12c3c4', sol: '#fff3d6', solF: .70, amb: .59, noite: 0,   dir: [.55, .75, -.35] },
+    dia:      { topo: '#0a9fd8', hor: '#e8fbf0', mar: '#00b8b0', sol: '#fffbe8', solF: .72, amb: .60, noite: 0,   dir: [-.2, .95, -.3] },
+    tarde:    { topo: '#2f86d8', hor: '#ffe9bf', mar: '#1fb0ae', sol: '#ffe2a8', solF: .74, amb: .56, noite: 0,   dir: [-.6, .6, -.45] },
+    por:      { topo: '#5a4fc0', hor: '#ffb37a', mar: '#3c8fb8', sol: '#ffb070', solF: .72, amb: .50, noite: .35, dir: [-.62, .38, -.68] },
+    noite:    { topo: '#07124a', hor: '#2f55a8', mar: '#14509a', sol: '#a9c4ff', solF: .48, amb: .56, noite: 1,   dir: [.35, .7, -.6] },
+    festa:    { topo: '#0a1450', hor: '#6a4f9c', mar: '#14509a', sol: '#ffd9ec', solF: .54, amb: .62, noite: 1,   dir: [.35, .7, -.6] }
+  },
+  // Obstáculos comuns de cada cenário: alto = desviar, baixo = pular
+  tipos: { orla: ['carrinho', 'caixa'], dunas: ['palhoca', 'covo'], vila: ['barraca', 'fogueira'], mangue: ['raiz', 'covo'], falesia: ['palhoca', 'rochinha'], coqueiral: ['palhoca', 'caixa'], piscina: ['veleiro', 'coral'] },
+  dicas: { siri: ['Siri na pista!', 'Pule por cima'], bike: ['Bicicletas!', 'Saia da frente'], buraco: ['Cuidado com o buraco!', 'Pule ou desvie'], bugue: ['Olha o bugue!', 'Saia da frente'], rolante: ['Cocos rolando!', 'Desvie ou pule'], onda: ['Olha a onda!', 'Pule na hora certa'], rocha: ['Pedras caindo!', 'Fuja do círculo vermelho'], fogos: ['Fogueiras em fila!', 'Pule uma atrás da outra'] },
+  // Desafios que se misturam na segunda metade de cada praia
+  extras: { orla: ['siri', 'rolante', 'bike', 'onda'], dunas: ['siri', 'bugue', 'rolante'], vila: ['bike', 'fogos', 'siri'], mangue: ['buraco', 'siri'], falesia: ['bugue', 'rolante', 'siri', 'onda'], coqueiral: ['rolante', 'siri', 'bugue'], piscina: ['onda', 'siri', 'buraco'] },
+  // m/s: toda praia começa em base e chega à velocidade máxima dela (topo) com ate% do caminho
+  velEtapa: { base: 10, topo: 19.5, porEtapa: .3, ate: .65, porVolta: 2 },
+  letraCada: [24, 14],
+  ranking: { url: 'https://ekhfnkwmphktbjqxlfub.supabase.co/rest/v1/rpc/', chave: 'sb_publishable_UuG41Vu63-gS5EwveYtAGQ_S7TZZpeA' }, // chave pública, só alcança as funções do ranking
+  // Climas usados nas fases da Aventura (ordem real da orla, do sul para o norte).
+  bairros: [
+    { nome: 'Pajuçara',        ate: 350,  topo: '#1187ec', hor: '#c9f1ff', mar: '#12c3c4', sol: '#fff3d6', solF: 0.70, amb: 0.59, noite: 0,   dir: [.55, .75, -.35] },
+    { nome: 'Ponta Verde',     ate: 800,  topo: '#0a9fd8', hor: '#e4fbef', mar: '#00b3a4', sol: '#fffbe8', solF: 0.74, amb: 0.62, noite: 0,   dir: [-.2, .95, -.3] },
+    { nome: 'Jatiúca',         ate: 1350, topo: '#5a4fc0', hor: '#ffb37a', mar: '#3c8fb8', sol: '#ffb070', solF: 0.70, amb: 0.50, noite: .35, dir: [-.62, .38, -.68] },
+    { nome: 'Cruz das Almas',  ate: 1950, topo: '#07124a', hor: '#2f55a8', mar: '#14509a', sol: '#a9c4ff', solF: 0.46, amb: 0.52, noite: 1,   dir: [.35, .7, -.6] },
+    { nome: 'Guaxuma',         ate: 2600, topo: '#3b86e0', hor: '#ffd9b8', mar: '#3fc0c8', sol: '#ffd9a0', solF: 0.70, amb: 0.56, noite: .1,  dir: [.6, .34, -.72] }
+  ]
+};
+HK.CFG.cenarios.forEach((c, i, l) => { Object.assign(c, { ceus: [{ ...HK.CFG.ceus[c.ceu], ate: c.comp * .6 }, { ...HK.CFG.ceus[c.ceu2], ate: 1e9 }], inicio: i ? l[i - 1].inicio + l[i - 1].comp : 0 }); });
+HK.CFG.total = HK.CFG.cenarios.reduce((t, c) => t + c.comp, 0);
