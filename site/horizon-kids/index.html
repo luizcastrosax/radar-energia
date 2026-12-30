@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Horizon Kids: Corrida na Orla</title>
+<title>Horizon Kids</title>
 <meta name="claude:search" content="Jogo 3D com o mascote H da Horizontal: uma viagem de corrida por 14 praias de Alagoas, cada uma com linha de chegada, e uma aventura em fases. O jogador desvia, pula, dá cambalhota e desliza por três faixas, junta moedas e as letras da palavra HORIZONTAL, veste o mascote com tênis, chapéus, óculos e capas, e disputa o ranking com um apelido. Visual de praia, azul, branco e amarelo. Runner para celular e computador.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Corra pelas 14 praias de Alagoas com o mascote da Horizontal. Grátis, no celular e no computador.">
@@ -164,6 +164,10 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 
 <div id="carrega">Preparando a orla…</div>
 
+<script>
+// Se algo impedir o jogo de abrir (aparelho sem 3D, por exemplo), avisa em vez de ficar carregando para sempre.
+addEventListener('error', () => { const c = document.getElementById('carrega'); if (c) c.textContent = 'Este navegador não conseguiu abrir o jogo em 3D. Tente pelo Chrome ou Safari atualizado.'; });
+</script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="config.js"></script>
