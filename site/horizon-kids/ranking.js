@@ -6,8 +6,9 @@
   let banco; const abre = () => banco = banco || (window.claude && claude.use ? claude.use('db').catch(() => null) : Promise.resolve(null));
   // No site, o ranking é público e fica no Supabase; dentro do Claude, no banco do próprio artefato.
   const site = !window.claude, R = HK.CFG.ranking;
-  const chama = async (f, corpo) => { const r = await prazo(fetch(R.url + f, { method: 'POST', headers: { apikey: R.chave, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }), 10000); if (!r.ok) throw new Error('sem ranking'); return r.json(); };
+  const chama = async (f, corpo) => { const r = await prazo(fetch(R.url + f, { method: 'POST', headers: { apikey: R.chave, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }), 10000); if (!r.ok) throw new Error('sem ranking'); const t = await r.text(); return t ? JSON.parse(t) : null; };
   HK.ranking = {
+    chama,
     abre,
     confere(txt) {
       const n = txt.replace(/\s+/g, ' ').trim();

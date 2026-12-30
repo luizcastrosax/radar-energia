@@ -4,12 +4,14 @@
   const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches, toque = matchMedia('(pointer:coarse)').matches;
 
   // ---------- progresso salvo neste aparelho ----------
-  const CHAVE = 'horizonkids.v1', salvo = { recorde: 0, moedas: 0, metros: 0, itens: ['classico'], usa: { tenis: 'classico' }, som: true, palavras: 0, nome: '', id: '', fases: {}, etapas: {}, viagem: null };
+  const CHAVE = 'horizonkids.v1', salvo = { recorde: 0, moedas: 0, metros: 0, itens: ['classico'], usa: { tenis: 'classico' }, som: true, palavras: 0, nome: '', id: '', fases: {}, etapas: {}, viagem: null, conta: null }, NOVO = JSON.stringify(salvo);
   try { Object.assign(salvo, JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch (e) { }
   if (salvo.tenis) { salvo.itens = [...new Set([...salvo.itens, ...salvo.tenis])]; salvo.usa.tenis = salvo.calcado; delete salvo.tenis; delete salvo.calcado; } // quem já jogava não perde nada
   if (!salvo.metros) salvo.metros = salvo.recorde;
   if (!salvo.id) salvo.id = 'j' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
-  const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(salvo)); } catch (e) { } };
+  const grava = () => { try { localStorage.setItem(CHAVE, JSON.stringify(salvo)); } catch (e) { } };
+  const salva = () => { if (CT) CT.suja(); grava(); };
+  let CT;
 
   // ---------- 3D ----------
   const cv = $('cena'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
@@ -241,7 +243,7 @@
   }
 
   // ---------- telas ----------
-  const TELAS = ['inicio', 'jogo', 'pausa', 'fim', 'loja', 'ranking', 'mapa', 'etapas', 'fase', 'fase-fim'];
+  const TELAS = ['inicio', 'jogo', 'pausa', 'fim', 'loja', 'ranking', 'mapa', 'etapas', 'conta', 'fase', 'fase-fim'];
   function modo(m) { E.modo = m; for (const t of TELAS) $('t-' + t).hidden = t !== m && !(m === 'pausa' && t === pausado); }
   let pausado = 'jogo';
   function pausa() { if (E.modo === 'jogo' || (E.modo === 'fase' && !AV.S.acabou)) { pausado = E.modo; modo('pausa'); $('sair').textContent = pausado === 'fase' ? 'Sair da fase' : 'Parar por agora'; $('p-txt').hidden = pausado === 'fase' || E.treino; $('p-txt').textContent = salvo.viagem && salvo.viagem.ponto ? 'Ponto salvo na bandeira desta praia. Você volta dali com as vidas que tem.' : 'Você volta do começo desta praia com as vidas que tem.'; HK.som.musica(false); $('continuar').focus(); } }
@@ -293,11 +295,11 @@
   function fim(titulo, estrelas, texto, [rotulo, acao]) {
     $('fim-t').textContent = titulo; $('f-m').textContent = mil(E.treino ? E.dist : metrosViagem()) + ' m'; $('f-c').textContent = E.ganhas; $('f-r').textContent = mil(salvo.recorde) + ' m'; $('f-p').textContent = E.novos.length ? 'Novo no armário: ' + E.novos.join(', ') + '. ' + texto : texto;
     $('f-e').hidden = !estrelas; $('f-e').innerHTML = [1, 2, 3].map(k => ESTRELA(k <= estrelas)).join(''); $('f-e').setAttribute('aria-label', estrelas + ' de 3 estrelas'); $('denovo').textContent = rotulo; $('denovo').onclick = acao;
-    $('f-nick').hidden = !!salvo.nome || E.treino; $('f-nick').querySelector('output').textContent = '';
+    $('f-nick').hidden = CT.pode || !!salvo.nome || E.treino; $('f-conta').hidden = !CT.pode || !!CT.nome; $('f-nick').querySelector('output').textContent = '';
     for (const l of [obs, itens]) for (const o of l) if (abs(o.s - E.dist) < 14) o.o.visible = false; moedas = moedas.filter(m => abs(m.s - E.dist) > 9); for (const p of portais) if (abs(p.s - E.dist) < 14) p.o.visible = false;
     E.y = 0; E.vy = 0; E.giro = 0; E.desliza = 0; E.coco = 0; E.escudo = false; E.inv = 0; fimAula(); modo('fim'); $('aviso').classList.remove('vai');
   }
-  function inicio() { if (AV) AV.limpa(); E.etapa = CASA; zera(); E.modo = 'inicio'; E.bairro = 0; $('i-rec').textContent = salvo.recorde ? `Recorde: ${mil(salvo.recorde)} m, ${praiaEm(salvo.recorde).nome}` : 'Cruze o litoral de Alagoas, praia por praia'; $('i-moe').textContent = salvo.moedas; HK.som.musica(false); modo('inicio'); }
+  function inicio() { if (AV) AV.limpa(); E.etapa = CASA; zera(); E.modo = 'inicio'; $('abre-conta').hidden = !CT.pode; $('abre-conta').textContent = CT.nome || 'Entrar'; $('oficial').hidden = CT.pode; $('i-rec').textContent = salvo.recorde ? `Recorde: ${mil(salvo.recorde)} m, ${praiaEm(salvo.recorde).nome}` : 'Cruze o litoral de Alagoas, praia por praia'; $('i-moe').textContent = salvo.moedas; HK.som.musica(false); modo('inicio'); }
   // ---------- armário ----------
   let fotos, aba = 'tenis', vendo = 'classico', prova = {};
   const tem = id => salvo.itens.includes(id), kmTotal = () => salvo.metros / 1000, km = v => v.toFixed(v < 10 ? 1 : 0).replace('.', ',');
@@ -320,9 +322,38 @@
   };
   const saiLoja = () => { A.veste(salvo.usa); inicio(); };
 
+  // ---------- cadastro ----------
+  let contaDe = 'inicio', criando = true;
+  CT = HK.criaConta({ salvo, grava, ocupado: () => E.modo === 'jogo' || E.modo === 'fase' || E.modo === 'pausa' || E.modo === 'fim', mudou: () => { hudAntes = ''; if (A) A.veste(salvo.usa); if (E.modo === 'inicio') inicio(); if (E.modo === 'etapas') etapas(); } });
+  const ERRO = { em_uso: 'Esse apelido já tem dono. Se é seu, toque em "Já tenho cadastro".', nome: 'Escolha outro apelido.', senha: 'A senha precisa de pelo menos 4 letras ou números.', dados: 'Apelido ou senha não conferem.', espere: 'Muitas tentativas. Espere 10 minutos e tente de novo.', ja_entrou: 'Este aparelho já tem um cadastro.' };
+  function pintaConta() {
+    const n = CT.nome; $('c-form').hidden = !!n; $('c-dentro').hidden = !n; $('c-erro').textContent = ''; $('c-t').textContent = n ? 'Seu cadastro' : criando ? 'Criar cadastro' : 'Entrar';
+    if (n) { $('c-ola').textContent = n; $('c-sair').textContent = 'Sair deste aparelho'; saindo = false; return; }
+    $('c-vai').textContent = criando ? 'Criar e salvar' : 'Entrar'; $('c-troca').textContent = criando ? 'Já tenho cadastro' : 'Quero criar um cadastro'; $('c-info').textContent = criando ? 'Seu jogo fica guardado. Em qualquer aparelho, entre e continue de onde parou.' : 'Digite o apelido e a senha que você criou.';
+    $('c-senha').autocomplete = criando ? 'new-password' : 'current-password'; $('c-aviso').hidden = !criando;
+  }
+  function abreConta(entrar) { contaDe = E.modo; criando = entrar === undefined ? true : !entrar; modo('conta'); if (!CT.nome) { $('c-nome').value = salvo.nome || ''; $('c-senha').value = ''; } pintaConta(); }
+  const saiConta = () => contaDe === 'fim' ? (modo('fim'), $('f-conta').hidden = !!CT.nome) : contaDe === 'ranking' ? abreRanking() : inicio();
+  $('c-troca').onclick = () => { criando = !criando; pintaConta(); };
+  $('c-ver').onclick = () => { const v = $('c-senha').type === 'password'; $('c-senha').type = v ? 'text' : 'password'; $('c-ver').textContent = v ? 'Esconder' : 'Ver'; };
+  $('c-form').onsubmit = async e => {
+    e.preventDefault(); const c = HK.ranking.confere($('c-nome').value), s = $('c-senha').value, erro = t => { $('c-erro').textContent = t; };
+    if (c.erro) return erro(c.erro); if (s.length < 4) return erro(ERRO.senha);
+    $('c-vai').disabled = true; erro('Um instante…'); let r; try { r = await (criando ? CT.cria(c.nome, s) : CT.entra(c.nome, s)); } catch (x) { r = 'falha'; } $('c-vai').disabled = false;
+    if (r !== 'ok') return erro(ERRO[r] || 'Não consegui conectar. Confira a internet e tente de novo.');
+    $('c-senha').value = ''; document.activeElement.blur(); await registra(); if (E.modo === 'conta') pintaConta();
+  };
+  let saindo = false;
+  const pendente = () => { if (salvo.nome && salvo.recorde && salvo.enviado !== salvo.recorde) registra(); }; // recorde batido sem internet
+  $('c-sair').onclick = async () => {
+    if (!saindo) { saindo = true; $('c-sair').textContent = 'Toque de novo para sair'; return; }
+    const ok = await CT.sai(); if (!ok) { $('c-sair').textContent = 'Sem internet: seu jogo ainda não foi salvo'; saindo = false; return; }
+    for (const k in salvo) delete salvo[k]; Object.assign(salvo, JSON.parse(NOVO), { id: CT.novaChave(), som: HK.som.ligado }); grava(); A.veste(salvo.usa); contaDe = 'inicio'; inicio();
+  };
+
   // ---------- apelido e ranking ----------
   let telaDe = 'inicio', aoVivo;
-  function registra() { if (!salvo.nome || !salvo.recorde) return Promise.resolve(); return HK.ranking.envia({ id: salvo.id, nome: salvo.nome, recorde: salvo.recorde, km: Math.round(salvo.metros / 100) / 10 }).then(() => { salvo.enviado = salvo.recorde; salva(); return 'ok'; }, e => e.message); }
+  function registra() { if (!salvo.nome || !salvo.recorde) return Promise.resolve(); return HK.ranking.envia({ id: salvo.id, nome: salvo.nome, recorde: salvo.recorde, km: Math.round(salvo.metros / 100) / 10 }).then(() => { salvo.enviado = salvo.recorde; grava(); return 'ok'; }, e => e.message); }
   for (const f of document.querySelectorAll('.apelido')) f.onsubmit = async e => {
     e.preventDefault(); const inp = f.querySelector('input'), r = f.querySelector('output'), c = HK.ranking.confere(inp.value);
     if (c.erro) { r.textContent = c.erro; inp.focus(); return; }
@@ -336,13 +367,14 @@
     l.textContent = ''; todos.forEach((p, i) => { const li = document.createElement('li'); if (p.id === salvo.id) li.className = 'eu'; for (const [t, v] of [['b', (p.pos || i + 1) + 'º'], ['span', String(p.nome || '?').slice(0, 14)], ['strong', mil(+p.recorde || 0) + ' m']]) { const x = document.createElement(t); x.textContent = v; if (t === 'span') { const y = document.createElement('small'); y.textContent = praiaEm(+p.recorde || 0).nome; x.append(y); } li.append(x); } l.append(li); });
     $('r-aviso').textContent = aviso; $('r-aviso').hidden = !aviso;
   }
-  function abreRanking() { telaDe = E.modo; modo('ranking'); $('r-nome').value = salvo.nome || ''; $('t-ranking').querySelector('output').textContent = ''; if (salvo.nome && salvo.enviado !== salvo.recorde) registra().then(pintaRanking); else pintaRanking(); clearInterval(aoVivo); aoVivo = setInterval(() => { if (E.modo !== 'ranking') return clearInterval(aoVivo); if (!document.hidden) pintaRanking(); }, 8000); }
+  function abreRanking() { telaDe = E.modo; modo('ranking'); $('r-nome').value = salvo.nome || ''; $('t-ranking').querySelector('output').textContent = ''; $('r-form').hidden = CT.pode; $('r-conta').hidden = !CT.pode || !!CT.nome; if (salvo.nome && salvo.enviado !== salvo.recorde) registra().then(pintaRanking); else pintaRanking(); clearInterval(aoVivo); aoVivo = setInterval(() => { if (E.modo !== 'ranking') return clearInterval(aoVivo); if (!document.hidden) pintaRanking(); }, 8000); }
   $('jogar').onclick = () => { HK.som.abre(); etapas(); }; $('fecha-etapas').onclick = inicio; $('f-etapas').onclick = () => { inicio(); etapas(); }; $('pausar').onclick = pausa; $('continuar').onclick = volta; $('sair').onclick = () => { if (pausado === 'jogo') guarda(); inicio(); }; $('casa').onclick = inicio; $('abre-loja').onclick = $('f-loja').onclick = () => { zera(); abreLoja(); }; $('aventura').onclick = () => { HK.som.abre(); AV.mapa(); }; $('fecha-mapa').onclick = inicio; $('v-mapa').onclick = () => { inicio(); AV.mapa(); }; $('v-casa').onclick = inicio; $('a-pausa').onclick = pausa;
+  $('abre-conta').onclick = $('f-conta').onclick = $('r-conta').onclick = () => abreConta(); $('fecha-conta').onclick = saiConta;
   $('abre-rank').onclick = $('f-rank').onclick = abreRanking; $('fecha-rank').onclick = () => telaDe === 'fim' ? modo('fim') : inicio(); $('fecha-loja').onclick = saiLoja;
   function botaoSom() { for (const b of document.querySelectorAll('.som')) { b.textContent = HK.som.ligado ? 'Som ligado' : 'Som desligado'; b.setAttribute('aria-pressed', HK.som.ligado); } }
   for (const b of document.querySelectorAll('.som')) b.onclick = () => { HK.som.abre(); HK.som.liga(!HK.som.ligado); salvo.som = HK.som.ligado; salva(); botaoSom(); };
   HK.som.liga(salvo.som); botaoSom();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); }); addEventListener('blur', pausa);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(); CT.envia(); } else CT.abre(); }); addEventListener('blur', pausa);
   if (toque) $('teclas').textContent = 'Corrida: arraste para os lados, para cima e para baixo. Aventura: use o analógico e os botões.';
 
   // ---------- laço principal ----------
@@ -358,7 +390,7 @@
   }
   const fontes = document.fonts ? Promise.race([document.fonts.load("60px 'Lilita One'"), new Promise(r => setTimeout(r, 2500))]).catch(() => 0) : 0;
   Promise.all([HK.criaMascote(), fontes]).then(([m]) => {
-    M = m; cena.add(M.grupo); A = HK.criaArmario(M); A.veste(salvo.usa); salva(); HK.ranking.abre(); AV = HK.criaAventura({ cena, cam, W, M, salvo, salva, modo, aviso, calmo, liberaRaros, armario: () => A, render: () => R.render(cena, cam) }); zera(); inicio(); $('carrega').remove();
+    M = m; cena.add(M.grupo); A = HK.criaArmario(M); A.veste(salvo.usa); grava(); HK.ranking.abre(); AV = HK.criaAventura({ cena, cam, W, M, salvo, salva, modo, aviso, calmo, liberaRaros, armario: () => A, render: () => R.render(cena, cam) }); zera(); inicio(); $('carrega').remove(); CT.abre().then(pendente); addEventListener('online', pendente);
     HK.jogo = { E, AV, cmd, comeca, passo, desenha, salvo, ver: () => ({ obs, itens, moedas }) };
     requestAnimationFrame(t => { antes = t; quadro(t); });
   }).catch(e => { console.error(e); $('carrega').textContent = 'Não foi possível abrir o jogo neste navegador.'; });

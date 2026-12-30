@@ -73,6 +73,8 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 #lista img{width:78px;height:58px;object-fit:contain}#lista small{font-size:13px;font-weight:700}#lista .raro{outline:3px solid #a44dff;outline-offset:-3px}#lista .raro small{color:#7a1fd6}#lista .raro:not(.meu) img,#lista .raro:not(.meu) svg{filter:brightness(0) opacity(.38)}
 .apelido{background:#fff;color:#0a2a8a;border-radius:18px;padding:10px 14px;pointer-events:auto;text-align:left;width:100%}.apelido div{display:flex;gap:8px;margin-top:4px}.apelido label{font-size:15px}
 .apelido input{flex:1;min-width:0;font:700 17px Nunito,system-ui,sans-serif;border:2px solid #b7c6ea;border-radius:12px;padding:8px 12px;color:#0a2a8a;background:#fff;-webkit-user-select:text;user-select:text}.apelido input:focus{outline:3px solid var(--sol);border-color:var(--azul)}.apelido output{display:block;font-size:14px}.apelido output:not(:empty){margin-top:6px}
+.cartao{background:#fff;color:#0a2a8a;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}.cartao p{margin:0}.cartao label{margin-top:4px}.cartao input{width:100%;min-width:0;min-height:48px;font:700 17px Nunito,system-ui,sans-serif;border:2px solid #b7c6ea;border-radius:12px;padding:8px 12px;color:#0a2a8a;background:#fff;-webkit-user-select:text;user-select:text}.cartao input:focus{outline:3px solid var(--sol);border-color:var(--azul)}.linha{display:flex;gap:8px}#c-erro{min-height:1.35em;color:#b3260e}#c-aviso{font-size:14px;font-weight:700}#c-troca,#c-sair{background:#e6edfa;color:#0a2a8a;box-shadow:none}#c-ola{font:400 38px/1.1 'Lilita One',sans-serif}#oficial a{color:var(--sol)}#oficial{pointer-events:auto}
+#t-conta{background:#0a2a8a99;display:flex;justify-content:center;align-items:center}
 #t-ranking{background:#0a2a8a99;display:flex;justify-content:center;align-items:center}.quadro{width:100%;max-width:480px;max-height:100%;display:flex;flex-direction:column;gap:12px;pointer-events:auto}
 #tabela{list-style:none;margin:0;padding:0;overflow-y:auto;background:#fff;color:#0a2a8a;border-radius:18px;touch-action:pan-y}#tabela li{display:flex;gap:12px;align-items:center;padding:10px 16px;font-size:18px}#tabela li+li{border-top:2px solid #e6edfa}#tabela b{width:2.2em}#tabela span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tabela small{display:block;font:700 13px Nunito,sans-serif;opacity:.75}#tabela strong{font:400 20px 'Lilita One','Arial Black',sans-serif}#tabela .eu{background:var(--sol)}#tabela:empty{display:none}
 #r-aviso{margin:0;background:#0a2a8ad9;border-radius:14px;padding:10px 14px}
@@ -96,8 +98,9 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
   <div class="baixo">
     <p class="legenda" id="i-rec"></p>
     <div class="fila"><button class="grande" id="jogar">Corrida</button><button class="grande azul" id="aventura">Aventura</button></div>
-    <div class="fila"><button id="abre-loja">Armário · <i class="moeda"></i><span id="i-moe">0</span></button><button id="abre-rank">Ranking</button><button class="som"></button><button id="instalar" hidden>Instalar o jogo</button></div>
+    <div class="fila"><button id="abre-loja">Armário · <i class="moeda"></i><span id="i-moe">0</span></button><button id="abre-rank">Ranking</button><button id="abre-conta" hidden>Entrar</button><button class="som"></button><button id="instalar" hidden>Instalar o jogo</button></div>
     <p class="legenda" id="i-dica" hidden></p>
+    <p class="legenda" id="oficial" hidden>Versão com cadastro e ranking de todos: <a href="https://horizontalmodapraia.com/horizon-kids/" target="_blank" rel="noopener">horizontalmodapraia.com/horizon-kids</a></p>
     <p class="legenda" id="teclas">Corrida: setas desviam, pulam e deslizam. Aventura: setas andam, espaço pula, X gira, B solta bomba. P pausa.</p>
   </div>
 </section>
@@ -145,6 +148,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
   <div class="baixo"><div id="f-e" class="estrelas" role="img" hidden></div>
     <dl><div><dt>Distância</dt><dd class="num" id="f-m"></dd></div><div><dt>Moedas</dt><dd class="num" id="f-c"></dd></div><div><dt>Recorde</dt><dd class="num" id="f-r"></dd></div></dl>
     <p class="legenda" id="f-p"></p>
+    <button id="f-conta" hidden>Criar cadastro: salva seu jogo e entra no ranking</button>
     <form class="apelido" id="f-nick" hidden><label for="f-nome">Seu apelido para entrar no ranking</label><div><input id="f-nome" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ex.: Raio Azul"><button>Salvar</button></div><output></output></form>
     <button class="grande" id="denovo">Correr de novo</button>
     <div class="fila"><button id="f-etapas">Praias</button><button id="f-loja">Armário</button><button id="f-rank">Ranking</button><button id="casa">Início</button></div>
@@ -156,9 +160,20 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
   <div class="baixo largo"><p class="legenda" id="l-km"></p><div id="abas" class="trilho"></div><div id="lista" class="trilho"></div><button class="grande" id="comprar"></button></div>
 </section>
 
+<section id="t-conta" hidden>
+  <div class="quadro"><div class="topo"><h2 id="c-t"></h2><button id="fecha-conta">Voltar</button></div>
+  <form id="c-form" class="cartao"><p id="c-info"></p>
+    <label for="c-nome">Apelido</label><input id="c-nome" name="username" maxlength="14" autocomplete="username" autocapitalize="words" spellcheck="false" placeholder="Ex.: Raio Azul">
+    <label for="c-senha">Senha</label><div class="linha"><input id="c-senha" name="password" type="password" maxlength="40" autocomplete="new-password" placeholder="4 ou mais letras ou números"><button type="button" id="c-ver">Ver</button></div>
+    <output id="c-erro"></output><button class="grande" id="c-vai"></button><button type="button" id="c-troca"></button>
+    <p id="c-aviso">O apelido aparece no ranking para todos. Não use nome completo nem a senha de outro lugar. Anote a senha.</p></form>
+  <div id="c-dentro" class="cartao" hidden><p>Você está jogando como</p><strong id="c-ola"></strong><p>Seu jogo é salvo sozinho: viagem, vidas, moedas, itens e recordes. Em outro aparelho, toque em Entrar e use este apelido e sua senha.</p><button id="c-sair"></button></div></div>
+</section>
+
 <section id="t-ranking" hidden>
   <div class="quadro"><div class="topo"><h2>Ranking</h2><button id="fecha-rank">Voltar</button></div>
-  <form class="apelido"><label for="r-nome">Seu apelido</label><div><input id="r-nome" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ex.: Raio Azul"><button>Salvar</button></div><output></output></form>
+  <button id="r-conta" hidden>Entrar ou criar cadastro para aparecer aqui</button>
+  <form class="apelido" id="r-form"><label for="r-nome">Seu apelido</label><div><input id="r-nome" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ex.: Raio Azul"><button>Salvar</button></div><output></output></form>
   <p id="r-aviso"></p><ol id="tabela"></ol></div>
 </section>
 
@@ -178,6 +193,7 @@ addEventListener('error', () => { const c = document.getElementById('carrega'); 
 <script src="itens.js"></script>
 <script src="som.js"></script>
 <script src="ranking.js"></script>
+<script src="conta.js"></script>
 <script src="fases.js"></script>
 <script src="aventura.js"></script>
 <script src="jogo.js"></script>
