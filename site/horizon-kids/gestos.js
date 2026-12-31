@@ -26,7 +26,12 @@
     gira: { dur: 1.5, f: t => { const k = min(1, t / 1.1), e = k * k * (3 - 2 * k); return { D: [1.2, 0, .2, 0, .1], E: [1.2, 0, .2, 0, .1], mD: 'aberta', mE: 'aberta', giro: e * PI * 2, y: sin(k * PI) * .45, rosto: 'alegre' }; } },
     aponta: { dur: 2.4, f: t => ({ D: [.1, -.75, -.35, -.35 + onda(t, 8, .16), 0], E: [.35, 0, -1.5, 0, 0], mD: 'aponta', mE: 'fechada', incl: -.05, y: abs(sin(t * 4)) * .05, rosto: 'alegre' }) } // para o botão Correr
   };
-  const ROTEIRO = { casa: ['tchau', 'respira', 'joia', 'danca', 'respira', 'aponta', 'gira', 'tchau', 'paz', 'respira', 'comemora'], festa: ['comemora', 'gira', 'danca', 'paz', 'tchau'], calmo: ['tchau', 'respira', 'joia', 'respira'] };
+  // Poderes: voo de herói (punho à frente) e espada (o golpe gira o corpo; e = força do golpe, de 1 a 0)
+  Object.assign(GESTOS, {
+    voa: { dur: 1e9, f: t => ({ D: [2.3, 0, .1, 0, .5], E: [.15 + onda(t, 5, .08), 0, .1, 0, 0], mD: 'fechada', mE: 'fechada', incl: onda(t, 2.2, .1), y: onda(t, 3, .08), rosto: 'alegre' }) },
+    espada: { dur: 1e9, f: (t, e) => ({ D: [1.05 + .45 * e, -.5 * e, .95 - .75 * e, 0, .35 + .6 * e], E: [.45 + onda(t, 13, .3), 0, .3, 0, 0], mD: 'fechada', mE: 'fechada', giro: e > 0 ? -(1 - e) * PI * 2 : 0, rosto: 'foco' }) }
+  });
+  const ROTEIRO = { voa: ['voa'], espada: ['espada'], casa: ['tchau', 'respira', 'joia', 'danca', 'respira', 'aponta', 'gira', 'tchau', 'paz', 'respira', 'comemora'], festa: ['comemora', 'gira', 'danca', 'paz', 'tchau'], calmo: ['tchau', 'respira', 'joia', 'respira'] };
 
   HK.criaGestos = (raiz, mat) => {
     const J = {}, maos = { D: {}, E: {} }; for (const l of ['D', 'E']) for (const n of ['Ombro', 'Cotovelo', 'Pulso']) { const o = raiz.getObjectByName(`${n} ${l}`) || raiz.getObjectByName(`${n}_${l}`); J[n + l] = { o, base: o.quaternion.clone() }; }
@@ -34,6 +39,7 @@
     const e = new T.Euler(), q = new T.Quaternion(), atual = { D: BAIXO.slice(), E: BAIXO.slice(), y: 0, x: 0, incl: 0, vira: 0, avanca: 0 }; const torce = { D: 0, E: 0 }; let peso = 0, lista = '', i = 0, t = 0, giro = 0, nome = '', ativo = false;
     const veste = (l, tipo) => { for (const k in maos[l]) maos[l][k].visible = k === tipo; };
     return {
+      golpe: 0, junta: n => J[n].o,
       get nome() { return ativo ? nome : ''; },
       // Chamar antes de o mixer atualizar: devolve as juntas à pose da animação
       solta() { for (const k in J) J[k].o.quaternion.copy(J[k].base); },
@@ -41,7 +47,7 @@
       passo(dt, roteiro) {
         for (const k in J) J[k].base.copy(J[k].o.quaternion);
         ativo = !!roteiro; const s = 1 - Math.exp(-dt * 9); if (roteiro && roteiro !== lista) { lista = roteiro; i = 0; t = 0; } if (!roteiro) { lista = ''; giro = 0; }
-        let g = {}; if (roteiro) { t += dt; const R = ROTEIRO[roteiro]; if (t > GESTOS[R[i % R.length]].dur) { t = 0; i++; giro = 0; } nome = R[i % R.length]; g = GESTOS[nome].f(t); giro = g.giro || 0; }
+        let g = {}; if (roteiro) { t += dt; const R = ROTEIRO[roteiro]; if (t > GESTOS[R[i % R.length]].dur) { t = 0; i++; giro = 0; } nome = R[i % R.length]; g = GESTOS[nome].f(t, this.golpe); giro = g.giro || 0; }
         peso += ((roteiro ? 1 : 0) - peso) * s; for (const l of ['D', 'E']) { const alvo = g[l] || BAIXO; for (let k = 0; k < 5; k++) atual[l][k] += (alvo[k] - atual[l][k]) * (1 - Math.exp(-dt * 13)); veste(l, roteiro ? g['m' + l] : 'fechada');
           // com o braço no alto, a palma vira para a frente e o polegar fica do lado da cabeça; com o braço baixo, fica junto do corpo
           const alto = atual[l][0] + atual[l][2] + atual[l][4], k = max(0, min(1, (alto - .5) / .7)); torce[l] = PI * k * k * (3 - 2 * k); maos[l].aberta.rotation.y = torce[l]; }
