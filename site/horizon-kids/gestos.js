@@ -17,7 +17,7 @@
   // Cada gesto: dur em segundos e f(t) → braços [ombro z, ombro x, cotovelo z, cotovelo x, pulso z]; positivo = para cima e para fora nos dois lados
   const BAIXO = [0, 0, 0, 0, 0], onda = (t, v, a) => sin(t * v) * a;
   const GESTOS = {
-    tchau: { dur: 3, f: t => ({ D: [1.05, 0, 1.15 + onda(t, 10, .3), 0, .6 + onda(t, 10, .3)], E: [.12, 0, .1, 0, 0], mD: 'aberta', mE: 'aberta', incl: .05 + onda(t, 5.5, .03), rosto: 'alegre' }) },
+    tchau: { dur: 3, f: t => ({ D: [.8, 0, 1.0 + onda(t, 10, .28), 0, .75 + onda(t, 10, .3)], E: [.12, 0, .1, 0, 0], mD: 'aberta', mE: 'aberta', incl: .05 + onda(t, 5.5, .03), rosto: 'alegre' }) },
     respira: { dur: 1.1, f: () => ({ D: BAIXO, E: BAIXO, mD: 'aberta', mE: 'aberta' }) },
     comemora: { dur: 2.5, f: t => ({ D: [1.35, 0, .85 + onda(t, 14, .18), 0, .4], E: [1.35, 0, .85 - onda(t, 14, .18), 0, .4], mD: 'aberta', mE: 'aberta', y: abs(sin(t * 5)) * .32, rosto: 'alegre' }) },
     joia: { dur: 2.4, f: t => ({ D: [.8, 0, 1.35 + onda(t, 7, .07), 0, .75], E: [.35, 0, -1.5, 0, 0], mD: 'joia', mE: 'fechada', incl: -.07 + onda(t, 6, .02), avanca: .1, rosto: 'alegre' }) },
@@ -30,8 +30,8 @@
 
   HK.criaGestos = (raiz, mat) => {
     const J = {}, maos = { D: {}, E: {} }; for (const l of ['D', 'E']) for (const n of ['Ombro', 'Cotovelo', 'Pulso']) { const o = raiz.getObjectByName(`${n} ${l}`) || raiz.getObjectByName(`${n}_${l}`); J[n + l] = { o, base: o.quaternion.clone() }; }
-    for (const [l, s] of [['D', 1], ['E', -1]]) { const p = J['Pulso' + l].o; maos[l].fechada = p.userData.malha; for (const t of ['aberta', 'joia', 'paz', 'aponta']) { const m = new T.Mesh(mao(t, s), mat); m.castShadow = true; m.frustumCulled = false; m.visible = false; p.add(m); maos[l][t] = m; } }
-    const e = new T.Euler(), q = new T.Quaternion(), atual = { D: BAIXO.slice(), E: BAIXO.slice(), y: 0, x: 0, incl: 0, vira: 0, avanca: 0 }; let peso = 0, lista = '', i = 0, t = 0, giro = 0, nome = '', ativo = false;
+    for (const [l, s] of [['D', 1], ['E', -1]]) { const p = J['Pulso' + l].o; maos[l].fechada = p.userData.malha; for (const t of ['aberta', 'joia', 'paz', 'aponta']) { const m = new T.Mesh(mao(t, t === 'paz' ? -s : s), mat); m.castShadow = true; m.frustumCulled = false; m.visible = false; p.add(m); maos[l][t] = m; } }
+    const e = new T.Euler(), q = new T.Quaternion(), atual = { D: BAIXO.slice(), E: BAIXO.slice(), y: 0, x: 0, incl: 0, vira: 0, avanca: 0 }; const torce = { D: 0, E: 0 }; let peso = 0, lista = '', i = 0, t = 0, giro = 0, nome = '', ativo = false;
     const veste = (l, tipo) => { for (const k in maos[l]) maos[l][k].visible = k === tipo; };
     return {
       get nome() { return ativo ? nome : ''; },
@@ -42,12 +42,14 @@
         for (const k in J) J[k].base.copy(J[k].o.quaternion);
         ativo = !!roteiro; const s = 1 - Math.exp(-dt * 9); if (roteiro && roteiro !== lista) { lista = roteiro; i = 0; t = 0; } if (!roteiro) { lista = ''; giro = 0; }
         let g = {}; if (roteiro) { t += dt; const R = ROTEIRO[roteiro]; if (t > GESTOS[R[i % R.length]].dur) { t = 0; i++; giro = 0; } nome = R[i % R.length]; g = GESTOS[nome].f(t); giro = g.giro || 0; }
-        peso += ((roteiro ? 1 : 0) - peso) * s; for (const l of ['D', 'E']) { const alvo = g[l] || BAIXO; for (let k = 0; k < 5; k++) atual[l][k] += (alvo[k] - atual[l][k]) * (1 - Math.exp(-dt * 13)); veste(l, roteiro ? g['m' + l] : 'fechada'); }
+        peso += ((roteiro ? 1 : 0) - peso) * s; for (const l of ['D', 'E']) { const alvo = g[l] || BAIXO; for (let k = 0; k < 5; k++) atual[l][k] += (alvo[k] - atual[l][k]) * (1 - Math.exp(-dt * 13)); veste(l, roteiro ? g['m' + l] : 'fechada');
+          // com o braço no alto, a palma vira para a frente e o polegar fica do lado da cabeça; com o braço baixo, fica junto do corpo
+          const alto = atual[l][0] + atual[l][2] + atual[l][4], k = max(0, min(1, (alto - .5) / .7)); torce[l] = PI * k * k * (3 - 2 * k); maos[l].aberta.rotation.y = torce[l]; }
         for (const k of ['y', 'x', 'incl', 'vira', 'avanca']) atual[k] += ((g[k] || 0) - atual[k]) * (1 - Math.exp(-dt * 14));
         if (peso > .004) for (const [l, d] of [['D', -1], ['E', 1]]) { const a = atual[l]; for (const [n, z, x] of [['Ombro', a[0], a[1]], ['Cotovelo', a[2], a[3]], ['Pulso', a[4], 0]]) J[n + l].o.quaternion.slerp(q.setFromEuler(e.set(x, 0, z * d)), peso); }
         return { y: atual.y * peso, x: atual.x * peso, incl: atual.incl * peso, vira: atual.vira * peso + giro, rosto: g.rosto || 'normal' };
       },
-      maos(tipo) { veste('D', tipo); veste('E', tipo); },
+      maos(tipo) { veste('D', tipo); veste('E', tipo); maos.D.aberta.rotation.y = PI; maos.E.aberta.rotation.y = 0; }, // aceno do modelo: braço direito no alto
       proximo() { t = 0; i++; giro = 0; }
     };
   };
