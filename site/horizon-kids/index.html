@@ -47,11 +47,11 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fundo)}button:f
 #nivel{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(max(16px,env(safe-area-inset-top)) + 86px);background:var(--coral);border-radius:9px;padding:0 9px;font-size:15px;line-height:28px;white-space:nowrap}
 #trilha{position:relative;height:10px;margin:14px 104px 8px 12px;max-width:420px;border-radius:5px;background:linear-gradient(90deg,#ffffffd0 0 32.3%,#0046dc 32.3% 34.3%,#ffffffd0 34.3% 65.6%,#0046dc 65.6% 67.6%,#ffffffd0 67.6% 96%,#0a2a8a 96%)}#trilha-i{position:absolute;top:-6px;margin-left:-11px;width:22px;height:22px;border-radius:50%;background:var(--sol);border:4px solid var(--azul)}
 #chefe{margin-top:8px;display:flex;align-items:center;gap:10px;background:#7a1f12e6;border-radius:12px;padding:6px 12px;width:max-content;max-width:100%;font:400 17px 'Lilita One','Arial Black',sans-serif}#chefe-v{display:flex;gap:4px}#chefe-v i{width:20px;height:12px;border-radius:4px;background:#ffffff40}#chefe-v i.on{background:var(--sol)}
-#poder{margin-top:10px;width:190px;background:#0a2a8ae0;border-radius:12px;padding:6px 10px 9px;font-size:14px}#barra{height:7px;border-radius:4px;background:var(--sol);transform-origin:left;margin-top:4px}
+#poder,.poder{margin-top:10px;width:190px;background:#0a2a8ae0;border-radius:12px;padding:6px 10px 9px;font-size:14px}#barra,#m-barra{height:7px;border-radius:4px;background:var(--sol);transform-origin:left;margin-top:4px}
 #aviso{position:fixed;pointer-events:none;z-index:3;left:0;right:0;top:25%;text-align:center;opacity:0;text-shadow:0 3px 0 var(--fundo),0 0 12px #0a2a8a99}
 #aviso b{display:block;font-size:clamp(38px,11vw,66px);line-height:1}#aviso span{font-size:19px;font-weight:900}
 #aviso.vai{animation:av 1.9s both}@keyframes av{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}20%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-24px)}}
-#dica{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);width:max-content;max-width:90%;background:var(--sol);color:#0a2a8a;font-size:19px;font-weight:900;padding:12px 20px;border-radius:18px;text-align:center}
+#dica,.dica{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);width:max-content;max-width:90%;background:var(--sol);color:#0a2a8a;font-size:19px;font-weight:900;padding:12px 20px;border-radius:18px;text-align:center}
 .grande.azul{background:var(--azul);color:#fff;box-shadow:0 6px 0 var(--fundo)}#t-inicio .grande{padding:8px 26px}
 .acao{border-radius:50%;width:84px;height:84px;padding:0;font-size:16px;line-height:1.1;background:var(--sol);color:#0a2a8a;box-shadow:0 5px 0 #d98a00;touch-action:none}.acao span{display:block;font:400 20px 'Lilita One',sans-serif}
 #j-bomba{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));background:#2f9e44;color:#fff;box-shadow:0 5px 0 #17632a}
@@ -60,7 +60,14 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fundo)}button:f
 #botoes{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:190px;height:190px;pointer-events:none}#b-pula{position:absolute;right:0;bottom:0;width:96px;height:96px}#b-gira{position:absolute;right:106px;bottom:0;background:var(--azul);color:#fff;box-shadow:0 5px 0 var(--fundo)}#b-bomba{position:absolute;right:6px;bottom:108px;width:76px;height:76px;background:#2f9e44;color:#fff;box-shadow:0 5px 0 #17632a}
 #t-mapa,#t-etapas{background:#0a2a8a66}#t-etapas{justify-content:flex-start}.lista-f{display:grid;gap:12px;width:100%;max-width:520px;pointer-events:auto;overflow-y:auto;padding:4px 4px 10px}.lista-f button{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;color:#0a2a8a;padding:12px 16px;font-size:19px}.lista-f button:disabled{background:#c5d1ec;color:#43558a;box-shadow:none;cursor:default}.lista-f b{font:400 36px 'Lilita One',sans-serif;color:var(--azul)}.lista-f button:disabled b{color:inherit}.lista-f span{flex:1}.lista-f small{display:block;font:700 14px Nunito,sans-serif}.lista-f i{display:flex}
 .lista-f svg{width:24px;fill:#c5d1ec}.lista-f svg.on,.estrelas svg.on{fill:#ffb400}.estrelas{display:flex;gap:6px}.estrelas svg{width:64px;fill:#ffffff80;filter:drop-shadow(0 3px 0 #0a2a8a)}
-#t-fase~#t-pausa{z-index:4}
+#t-pausa{z-index:4}
+.grande small{display:block;font:900 14px/1.1 Nunito,sans-serif}#t-inicio .dupla{flex-wrap:nowrap}#t-inicio .dupla .grande{font-size:24px;min-height:60px;padding:6px 22px}#t-inicio #correr{padding:8px 52px;font-size:34px}
+.concha{display:inline-block;width:1.15em;height:1em;margin-right:.35em;border-radius:50% 50% 45% 45%/75% 75% 25% 25%;background:repeating-linear-gradient(90deg,#ffe3d6 0 3px,#ff9d85 3px 5px)}
+#i-mare,#i-rec{display:block}@media(max-width:480px){#teclas{display:none}}
+#m-mare{margin:12px auto 0;width:max-content;max-width:100%;background:#007f9ae8;border:3px solid #fff;border-radius:16px;padding:8px 16px;text-align:center}#m-mare b{display:block;font:400 24px/1.1 'Lilita One','Arial Black',sans-serif}#m-mare span{font-size:15px}
+#m-conta{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:130px;line-height:1;text-shadow:0 6px 0 var(--fundo)}
+#n-farol{background:#fff;color:#0a2a8a;border-radius:18px;padding:10px 14px;width:100%;text-align:left}#n-f{font:400 20px 'Lilita One','Arial Black',sans-serif}#n-l{list-style:none;margin:0;padding:0}#n-l li{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:15px}#n-l li b{flex:none;width:28px;height:28px;border-radius:50%;border:3px dashed #a9b8d8;display:grid;place-items:center;font-size:16px;line-height:1}#n-l .ok b{border:0;background:var(--sol)}#n-l span{flex:1}#n-l i{display:block;height:6px;border-radius:3px;background:#dbe4f5;margin-top:3px;overflow:hidden}#n-l u{display:block;height:100%;background:#00a7c4}#n-l small{font-size:13px;white-space:nowrap}
+.ajustes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;pointer-events:auto;max-width:420px}.ajustes button{min-height:44px;font-size:14px;padding:6px 14px}.ajustes label{display:flex;align-items:center;gap:10px;background:#0a2a8ad9;border-radius:14px;padding:4px 14px;min-height:44px;width:100%}.ajustes input{flex:1;min-width:0;height:32px;accent-color:var(--sol)}
 @media(hover:hover) and (pointer:fine){#pad{display:none}#botoes{display:flex;gap:10px;width:auto;height:auto}#botoes .acao{position:static;width:72px;height:72px;font-size:14px}}
 #t-pausa{background:#0a2a8ab3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px}
 dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overflow:hidden}dl div{padding:10px 18px;text-align:center}dl div+div{border-left:2px solid #dbe4f5}dt{font-size:14px}dd{margin:0;font-size:26px;white-space:nowrap}
@@ -97,12 +104,13 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 <section id="t-inicio" class="coluna" hidden>
   <h1><span>Horizon</span><span>Kids</span></h1>
   <div class="baixo">
-    <p class="legenda" id="i-rec"></p>
-    <div class="fila"><button class="grande" id="jogar">Corrida</button><button class="grande azul" id="aventura">Aventura</button></div>
+    <p class="legenda"><span id="i-mare"></span><span id="i-rec"></span></p>
+    <button class="grande" id="correr">Correr<small>Corrida da Maré</small></button>
+    <div class="fila dupla"><button class="grande azul" id="jogar">Viagem<small>14 praias</small></button><button class="grande azul" id="aventura">Aventura<small>Fases</small></button></div>
     <div class="fila"><button id="abre-loja">Armário · <i class="moeda"></i><span id="i-moe">0</span></button><button id="abre-rank">Ranking</button><button id="abre-conta" hidden>Entrar</button><button class="som"></button><button id="instalar" hidden>Instalar o jogo</button></div>
     <p class="legenda" id="i-dica" hidden></p>
     <p class="legenda" id="oficial" hidden>Versão com cadastro e ranking de todos: <a href="https://horizontalmodapraia.com/horizon-kids/" target="_blank" rel="noopener">horizontalmodapraia.com/horizon-kids</a></p>
-    <p class="legenda" id="teclas">Corrida: setas desviam, pulam e deslizam. Aventura: setas andam, espaço pula, X gira, B solta bomba. P pausa.</p>
+    <p class="legenda" id="teclas">Correr e Viagem: setas desviam, pulam e rolam. Aventura: setas andam, espaço pula, X gira, B solta bomba. P pausa.</p>
   </div>
 </section>
 
@@ -124,7 +132,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 </section>
 
 <section id="t-etapas" class="coluna" hidden>
-  <div class="topo"><h2>Corrida</h2><button id="fecha-etapas">Voltar</button></div>
+  <div class="topo"><h2>Viagem</h2><button id="fecha-etapas">Voltar</button></div>
   <div class="lista-f fixa"><button id="viagem" class="semfim"></button><button id="recomeca"></button></div>
   <div id="lista-e" class="lista-f"></div>
 </section>
@@ -142,8 +150,26 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
     <div class="fila"><button id="v-mapa">Fases</button><button id="v-casa">Início</button></div></div>
 </section>
 
+<section id="t-mare" hidden>
+  <header class="barra"><div class="chip num" id="m-dist">0 m</div><div class="chip num"><i class="concha"></i><span id="m-con">0</span></div><button id="m-pausa" class="pausar" aria-label="Pausar"></button></header>
+  <div id="m-poder" class="poder" hidden><span></span><div id="m-barra"></div></div>
+  <div id="m-mare" hidden><b>Maré subindo!</b><span></span></div>
+  <div id="m-dica" class="dica" hidden></div><div id="m-conta" class="num" hidden>3</div>
+</section>
+
+<section id="t-mare-fim" class="coluna" hidden>
+  <h2 id="n-t"></h2>
+  <div class="baixo">
+    <dl><div><dt>Distância</dt><dd class="num" id="n-d"></dd></div><div><dt>Pontos</dt><dd class="num" id="n-p"></dd></div><div><dt>Conchas</dt><dd class="num" id="n-c"></dd></div></dl>
+    <p class="legenda" id="n-x"></p>
+    <div id="n-farol"><strong id="n-f"></strong><ul id="n-l"></ul></div>
+    <button class="grande" id="n-denovo">Correr de novo</button>
+    <div class="fila"><button id="n-loja">Armário</button><button id="n-casa">Início</button></div></div>
+</section>
+
 <div id="aviso" aria-live="polite"></div>
-<section id="t-pausa" hidden><h2>Pausa</h2><p class="legenda" id="p-txt" style="max-width:320px;text-align:center" hidden></p><button class="grande" id="continuar">Continuar</button><div class="fila"><button class="som"></button><button id="sair">Sair da corrida</button></div></section>
+<section id="t-pausa" hidden><h2>Pausa</h2><p class="legenda" id="p-txt" style="max-width:320px;text-align:center" hidden></p><button class="grande" id="continuar">Continuar</button><div class="fila"><button class="som"></button><button id="sair">Sair da corrida</button></div>
+  <div class="ajustes"><label>Volume <input type="range" id="a-vol" min="0" max="100" step="5"></label><button id="a-vibra"></button><button id="a-calma"></button></div></section>
 
 <section id="t-fim" class="coluna" hidden>
   <h2 id="fim-t"></h2>
@@ -200,6 +226,7 @@ addEventListener('error', () => { const c = document.getElementById('carrega'); 
 <script src="conta.js"></script>
 <script src="fases.js"></script>
 <script src="aventura.js"></script>
+<script src="mare.js"></script>
 <script src="jogo.js"></script>
 <script src="instalar.js"></script>
 </body>

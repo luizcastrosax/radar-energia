@@ -1,7 +1,7 @@
 // Cadastro (apelido + senha) e progresso na nuvem. Sem e-mail nem telefone.
 // salvo.conta = {nome, versao, sujo}: versao = última versão da nuvem que este aparelho conhece; sujo = há algo por enviar.
 {
-  const FORA = ['id', 'conta', 'enviado', 'som']; // só deste aparelho
+  const FORA = ['id', 'conta', 'enviado', 'som', 'volume', 'vibra', 'calma']; // só deste aparelho
   const copia = o => JSON.parse(JSON.stringify(o));
   const novaChave = () => 'j' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
   const longe = v => v ? v.volta * 1e6 + v.etapa * 1e4 + v.ponto : -1;
@@ -11,6 +11,7 @@
     const r = { ...outro, ...principal }, melhor = (a = {}, b = {}) => { const m = { ...a }; for (const k in b) m[k] = m[k] ? { ...m[k], e: Math.max(m[k].e, b[k].e), ...(b[k].s ? { s: Math.min(m[k].s || 1e9, b[k].s) } : {}) } : b[k]; return m; };
     r.itens = [...new Set([...(principal.itens || []), ...(outro.itens || [])])];
     for (const k of ['recorde', 'moedas', 'metros', 'palavras']) r[k] = Math.max(principal[k] || 0, outro[k] || 0);
+    const a = principal.mare, b = outro.mare; if (a && b) { const frente = m => m.farol * 1e9 + m.m + m.c * 10 + m.s * 100, f = frente(a) >= frente(b) ? a : b; r.mare = { ...f }; for (const k of ['dist', 'pontos', 'jogos']) r.mare[k] = Math.max(a[k] || 0, b[k] || 0); }
     r.etapas = melhor(principal.etapas, outro.etapas); r.fases = melhor(principal.fases, outro.fases); return r;
   }
 

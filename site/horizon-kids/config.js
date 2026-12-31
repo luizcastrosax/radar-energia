@@ -9,7 +9,7 @@ HK.CFG = {
   palavra: 'HORIZONTAL', premioPalavra: 100,
   poderes: { ima: 9, coco: 5.5 },
   // Armário. preco = compra com moedas do jogo (ou sai na caixa surpresa); raro = libera sozinho ao somar tantos km corridos.
-  slots: [['tenis', 'Tênis'], ['cabeca', 'Chapéu'], ['oculos', 'Óculos'], ['pescoco', 'Pescoço e capa']],
+  slots: [['tenis', 'Tênis'], ['camiseta', 'Camiseta UV'], ['cabeca', 'Chapéu'], ['oculos', 'Óculos'], ['pescoco', 'Pescoço e capa']],
   itens: [
     { id: 'classico', slot: 'tenis', nome: 'Clássico', preco: 0,    a: '#0046dc', b: '#f7f5f1', c: '#ffc000', d: '#0a2a8a' },
     { id: 'coral',    slot: 'tenis', nome: 'Coral',    preco: 150,  a: '#ff5a3c', b: '#fff6ea', c: '#ffd23c', d: '#a8261a' },
@@ -18,6 +18,10 @@ HK.CFG = {
     { id: 'noite',    slot: 'tenis', nome: 'Noite',    preco: 500,  a: '#20243f', b: '#3d6bff', c: '#ffce34', d: '#0b0d1c' },
     { id: 'campeao',  slot: 'tenis', nome: 'Campeão',  preco: 900,  a: '#ffc21a', b: '#ffffff', c: '#0046dc', d: '#b06f00' },
     { id: 'raio',     slot: 'tenis', nome: 'Relâmpago',raro: 5,     a: '#7a2cff', b: '#36f0c8', c: '#fff03a', d: '#ff3d8b' },
+    // Camisetas UV: prêmio de cada farol da Corrida da Maré (cor, detalhe)
+    { id: 'uvsol',    slot: 'camiseta', nome: 'Sol',   farol: 'Farol da Vila',   a: '#ffc21a', b: '#ff5a3c' },
+    { id: 'uvcoral',  slot: 'camiseta', nome: 'Coral', farol: 'Farol do Recife', a: '#ff5f7e', b: '#ffffff' },
+    { id: 'uvlua',    slot: 'camiseta', nome: 'Lua',   farol: 'Farol da Lua',    a: '#5a3fd0', b: '#ffce34' },
     { id: 'bone',     slot: 'cabeca', nome: 'Boné',             preco: 200 },
     { id: 'palha',    slot: 'cabeca', nome: 'Chapéu de palha',  preco: 350 },
     { id: 'coroa',    slot: 'cabeca', nome: 'Coroa',            raro: 21 },
@@ -70,6 +74,15 @@ HK.CFG = {
   // Disparada final: depois da última bandeira (de = 2/3 do caminho) acelera sem parar até quase a chegada. Bateu ali, volta à bandeira.
   // aperto = segundos a menos entre um obstáculo e outro, da primeira para a última praia
   disparada: { de: 2 / 3, ate: .93, vel: 32, porEtapa: .45, aperto: [.2, .3] },
+  // Corrida da Maré (sem fim). Tempos em segundos; vel = [segundo da corrida, m/s], depois sobe "sobe" m/s por segundo até o teto.
+  mare: {
+    troca: .18, salto: .75, rolagem: .6, altura: 1.75, descida: 20, livra: .5, protege: 2, brisa: 6, aviso: 3.2,
+    vel: [[0, 12], [20, 15.5], [60, 20], [120, 24]], sobe: .07, teto: 34,
+    folga: [1, .85, .75, .62], respiro: 4, itemCada: [9, 8], aulas: 2, // folga = segundos livres entre trechos, por fase da corrida
+    concha: [1, 5], dourada: [5, 25], bonus: 50, // [carteira, pontos]
+    // m = metros somados, c = conchas comuns, s = sequências perfeitas
+    farois: [{ nome: 'Farol da Vila', m: 500, c: 50, s: 3, premio: 'uvsol' }, { nome: 'Farol do Recife', m: 4000, c: 400, s: 10, premio: 'uvcoral' }, { nome: 'Farol da Lua', m: 12000, c: 1200, s: 30, premio: 'uvlua' }]
+  },
   letraCada: [24, 14],
   ranking: { url: 'https://ekhfnkwmphktbjqxlfub.supabase.co/rest/v1/rpc/', chave: 'sb_publishable_UuG41Vu63-gS5EwveYtAGQ_S7TZZpeA' }, // chave pública, só alcança as funções do ranking
   // Climas usados nas fases da Aventura (ordem real da orla, do sul para o norte).

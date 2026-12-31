@@ -35,8 +35,8 @@
     const pecas = {}, nele = {};
     return {
       veste(usa) {
-        M.calca(item(usa.tenis) || item('classico'));
-        for (const [slot] of HK.CFG.slots) { if (slot === 'tenis' || nele[slot] === usa[slot]) continue; if (nele[slot]) M.osso.remove(pecas[nele[slot]]); nele[slot] = usa[slot]; if (usa[slot]) M.osso.add(pecas[usa[slot]] = pecas[usa[slot]] || FAZ[usa[slot]]()); }
+        M.calca(item(usa.tenis) || item('classico')); M.camiseta(usa.camiseta && item(usa.camiseta));
+        for (const [slot] of HK.CFG.slots) { if (slot === 'tenis' || slot === 'camiseta' || nele[slot] === usa[slot]) continue; if (nele[slot]) M.osso.remove(pecas[nele[slot]]); nele[slot] = usa[slot]; if (usa[slot]) M.osso.add(pecas[usa[slot]] = pecas[usa[slot]] || FAZ[usa[slot]]()); }
       },
       anima(t, vento) { for (const s in nele) for (const p of (nele[s] && pecas[nele[s]].userData.soltos) || []) p.rotation.x = p.userData.base + vento * .75 + Math.sin(t * (4 + vento * 9) + p.position.x * 20) * (.05 + vento * .12); }
     };

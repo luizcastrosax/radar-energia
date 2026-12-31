@@ -36,7 +36,8 @@ input{font:700 16px Nunito,system-ui,sans-serif;min-height:48px;width:100%;borde
     <output id="erro" style="color:var(--coral);min-height:1.4em"></output><button>Entrar</button></form>
   <div id="corpo" hidden style="display:grid;gap:34px">
     <section><label for="dias-n">Período </label><select id="dias-n"><option value="1">24 horas</option><option value="7" selected>7 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select> <button class="leve" id="atualiza">Atualizar</button><p id="estado" role="status" style="margin:8px 0 0"></p>
-      <div class="numeros" id="numeros"></div></section>
+      <div class="numeros" id="numeros"></div>
+<p id="mare"></p></section>
     <section><h2>Aparelhos por dia</h2><div id="dias"></div></section>
     <section><h2>Onde as pessoas param</h2><p class="chave" style="margin:0 0 10px"><i></i>chegaram ao fim <i class="p"></i>perderam as vidas</p><div id="praias"></div></section>
     <section><h2>Jogadores</h2><input id="busca" type="search" placeholder="Procurar apelido" aria-label="Procurar apelido"><div id="pessoas"></div></section>
@@ -62,6 +63,7 @@ input{font:700 16px Nunito,system-ui,sans-serif;min-height:48px;width:100%;borde
   }
   function pinta() {
     const d = dados; $('numeros').replaceChildren(...[['jogadores', 'aparelhos jogaram'], ['hoje', 'hoje'], ['voltaram', 'voltaram outro dia'], ['partidas', 'partidas'], ['cadastros', 'cadastros no total']].map(([k, t]) => { const x = el('div'); x.append(el('span', num(d[k]), 'n'), t); return x; }));
+    $('mare').textContent = d.mare && d.mare.corridas ? `Corrida da Maré: ${num(d.mare.corridas)} corridas em ${num(d.mare.aparelhos)} ${d.mare.aparelhos === 1 ? 'aparelho' : 'aparelhos'}. Distância média ${num(d.mare.media)} m, maior ${num(d.mare.maior)} m.` : 'Corrida da Maré: ainda sem corridas neste período.';
     const m = Math.max(1, ...d.dias.map(x => x.n)); $('dias').replaceChildren(...d.dias.map(x => { const c = el('div'), i = el('i'); i.style.height = `calc((100% - 44px) * ${x.n / m})`; c.append(el('span', x.n || ''), i, el('span', x.dia.slice(8))); c.title = `${x.dia.slice(8)}/${x.dia.slice(5, 7)}: ${x.n}`; return c; }));
     $('praias').replaceChildren(...(d.praias.length ? d.praias.map(p => { const q = HK.CFG.cenarios[p.praia], l = el('div', undefined, 'praia'), a = el('div'), b = el('div'), t = el('div', undefined, 'trilho'), n = Math.max(1, p.vitorias + p.derrotas); a.append(`${p.praia + 1}. ${q ? q.nome : ''}`, el('small', num(p.jogadores) + (p.jogadores === 1 ? ' aparelho' : ' aparelhos'))); for (const v of [p.vitorias, p.derrotas]) { const i = el('i'); i.style.width = v / n * 100 + '%'; t.append(i); } b.append(t, el('small', `${num(p.vitorias)} no fim, ${num(p.derrotas)} perderam${p.onde ? ` por volta de ${num(p.onde)} m de ${num(q.comp)}` : ''}, ${num(p.saidas)} pararam, ${num(p.voltas)} voltas à bandeira na disparada`)); l.append(a, b); return l; }) : [el('p', 'Ainda não há partidas neste período.')]));
     pessoas();

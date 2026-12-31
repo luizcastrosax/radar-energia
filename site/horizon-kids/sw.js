@@ -1,6 +1,6 @@
 // Guarda o jogo no aparelho para abrir rápido e funcionar sem internet. Rede primeiro: atualizações chegam sozinhas.
-const CACHE = 'horizonkids-v10';
-const ARQ = ['./', 'index.html', 'config.js', 'mascote-glb.js', 'mascote.js', 'mundo.js', 'cenarios.js', 'chefes.js', 'medida.js', 'itens.js', 'som.js', 'ranking.js', 'conta.js', 'fases.js', 'aventura.js', 'jogo.js', 'instalar.js', 'manifest.webmanifest', 'lib/three.min.js', 'lib/GLTFLoader.js', 'lib/lilita-one-latin-400-normal.woff2', 'lib/nunito-latin-700-normal.woff2', 'lib/nunito-latin-900-normal.woff2', 'icones/icone-192.png', 'icones/icone-512.png'];
+const CACHE = 'horizonkids-v11';
+const ARQ = ['./', 'index.html', 'config.js', 'mascote-glb.js', 'mascote.js', 'mundo.js', 'cenarios.js', 'chefes.js', 'medida.js', 'itens.js', 'som.js', 'ranking.js', 'conta.js', 'fases.js', 'aventura.js', 'mare.js', 'jogo.js', 'instalar.js', 'manifest.webmanifest', 'lib/three.min.js', 'lib/GLTFLoader.js', 'lib/lilita-one-latin-400-normal.woff2', 'lib/nunito-latin-700-normal.woff2', 'lib/nunito-latin-900-normal.woff2', 'icones/icone-192.png', 'icones/icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('horizonkids-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

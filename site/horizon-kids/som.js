@@ -1,11 +1,11 @@
 // Som: música e efeitos gerados na hora (nenhum arquivo de áudio, nenhum direito autoral de terceiros).
 {
-  let ac, geral, musica, ligado = true, tocando = false, passo = 0, prox = 0, relogio, ritmo = 1;
+  let ac, geral, musica, volume = 1, ligado = true, tocando = false, passo = 0, prox = 0, relogio, ritmo = 1;
   const nota = n => 440 * Math.pow(2, (n - 69) / 12);
   function abre() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    ac = new A(); geral = ac.createGain(); geral.gain.value = ligado ? .55 : 0; geral.connect(ac.destination);
+    ac = new A(); geral = ac.createGain(); geral.gain.value = ligado ? .55 * volume : 0; geral.connect(ac.destination);
     musica = ac.createGain(); musica.gain.value = .5; musica.connect(geral);
   }
   function tom(f, t, d, v, tipo, dest, fim) {
@@ -40,7 +40,8 @@
   const ef = f => (...a) => { if (ac && ligado) f(ac.currentTime, ...a); };
   HK.som = {
     abre, get ligado() { return ligado; },
-    liga(v) { ligado = v; if (geral) geral.gain.value = v ? .55 : 0; },
+    liga(v) { ligado = v; if (geral) geral.gain.value = v ? .55 * volume : 0; },
+    volume(v) { volume = v; if (geral) geral.gain.value = ligado ? .55 * v : 0; },
     musica(v) { if (!ac) return; tocando = v; clearInterval(relogio); if (v) { prox = ac.currentTime + .06; relogio = setInterval(agenda, 45); } },
     ritmo(v) { ritmo = v; },
     moeda: ef((t, n = 0) => { const f = nota(83 + Math.min(n, 10)); tom(f, t, .07, .16, 'square', geral); tom(f * 1.335, t + .055, .16, .14, 'square', geral); }),
@@ -48,6 +49,9 @@
     desliza: ef(t => ruido(t, .35, .3, 900, geral)),
     lado: ef(t => tom(520, t, .07, .07, 'sine', geral, 700)),
     bate: ef(t => { ruido(t, .25, .6, 400, geral); tom(190, t, .35, .4, 'sawtooth', geral, 55); }),
+    raspa: ef(t => { ruido(t, .16, .4, 700, geral); tom(260, t, .12, .15, 'triangle', geral, 180); }),
+    mare: ef(t => { ruido(t, .9, .35, 520, geral); [62, 69, 62, 69].forEach((n, i) => tom(nota(n), t + i * .14, .16, .2, 'triangle', geral)); }),
+    sequencia: ef(t => [78, 81, 85, 90].forEach((n, i) => tom(nota(n), t + i * .07, .22, .17, 'triangle', geral))),
     letra: ef(t => [74, 78, 81].forEach((n, i) => tom(nota(n), t + i * .06, .2, .16, 'triangle', geral))),
     poder: ef(t => [69, 74, 78, 81, 86].forEach((n, i) => tom(nota(n), t + i * .05, .18, .15, 'square', geral))),
     festa: ef(t => [74, 74, 74, 78, 81, 86].forEach((n, i) => tom(nota(n), t + i * .11, .3, .2, 'square', geral))),
