@@ -42,12 +42,12 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fundo)}button:f
 .chip{background:#0a2a8ae0;border-radius:14px;padding:5px 12px;font-size:21px;min-height:40px;display:flex;align-items:center;white-space:nowrap}
 #vidas svg,.vidas svg{width:23px;height:22px;fill:#ffffff40;margin-right:3px}#vidas svg.on,.vidas svg.on{fill:var(--coral)}
 #pausar,.pausar{margin-left:auto;width:48px;padding:0;display:grid;place-items:center}#pausar::before,.pausar::before{content:'';width:16px;height:18px;border:solid #fff;border-width:0 5px}
-#palavra{display:flex;gap:3px;margin-top:10px}#palavra i{font:400 17px/28px 'Lilita One','Arial Black',sans-serif;width:25px;text-align:center;border-radius:7px;background:#0a2a8a99;color:#ffffff80}
-#palavra i.on{background:var(--sol);color:#0a2a8a}
+#palavra,.palavra{display:flex;gap:3px;margin-top:10px}#palavra i,.palavra i{font:400 17px/28px 'Lilita One','Arial Black',sans-serif;width:25px;text-align:center;border-radius:7px;background:#0a2a8a99;color:#ffffff80}
+#palavra i.on,.palavra i.on{background:var(--sol);color:#0a2a8a}
 #nivel{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(max(16px,env(safe-area-inset-top)) + 86px);background:var(--coral);border-radius:9px;padding:0 9px;font-size:15px;line-height:28px;white-space:nowrap}
 #trilha{position:relative;height:10px;margin:14px 104px 8px 12px;max-width:420px;border-radius:5px;background:linear-gradient(90deg,#ffffffd0 0 32.3%,#0046dc 32.3% 34.3%,#ffffffd0 34.3% 65.6%,#0046dc 65.6% 67.6%,#ffffffd0 67.6% 96%,#0a2a8a 96%)}#trilha-i{position:absolute;top:-6px;margin-left:-11px;width:22px;height:22px;border-radius:50%;background:var(--sol);border:4px solid var(--azul)}
 #chefe{margin-top:8px;display:flex;align-items:center;gap:10px;background:#7a1f12e6;border-radius:12px;padding:6px 12px;width:max-content;max-width:100%;font:400 17px 'Lilita One','Arial Black',sans-serif}#chefe-v{display:flex;gap:4px}#chefe-v i{width:20px;height:12px;border-radius:4px;background:#ffffff40}#chefe-v i.on{background:var(--sol)}
-#poder,.poder{margin-top:10px;width:190px;background:#0a2a8ae0;border-radius:12px;padding:6px 10px 9px;font-size:14px}#barra,#m-barra{height:7px;border-radius:4px;background:var(--sol);transform-origin:left;margin-top:4px}
+#poder,.poder{margin-top:10px;width:190px;background:#0a2a8ae0;border-radius:12px;padding:6px 10px 9px;font-size:14px}#barra{height:7px;border-radius:4px;background:var(--sol);transform-origin:left;margin-top:4px}
 #aviso{position:fixed;pointer-events:none;z-index:3;left:0;right:0;top:25%;text-align:center;opacity:0;text-shadow:0 3px 0 var(--fundo),0 0 12px #0a2a8a99}
 #aviso b{display:block;font-size:clamp(38px,11vw,66px);line-height:1}#aviso span{font-size:19px;font-weight:900}
 #aviso.vai{animation:av 1.9s both}@keyframes av{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}20%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-24px)}}
@@ -62,9 +62,9 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fundo)}button:f
 .lista-f svg{width:24px;fill:#c5d1ec}.lista-f svg.on,.estrelas svg.on{fill:#ffb400}.estrelas{display:flex;gap:6px}.estrelas svg{width:64px;fill:#ffffff80;filter:drop-shadow(0 3px 0 #0a2a8a)}
 #t-pausa{z-index:4}
 .grande small{display:block;font:900 14px/1.1 Nunito,sans-serif}#t-inicio .dupla{flex-wrap:nowrap}#t-inicio .dupla .grande{font-size:24px;min-height:60px;padding:6px 22px}#t-inicio #correr{padding:8px 52px;font-size:34px}
-.concha{display:inline-block;width:1.15em;height:1em;margin-right:.35em;border-radius:50% 50% 45% 45%/75% 75% 25% 25%;background:repeating-linear-gradient(90deg,#ffe3d6 0 3px,#ff9d85 3px 5px)}
 #i-mare,#i-rec{display:block}@media(max-width:480px){#teclas{display:none}}
 #m-mare{margin:12px auto 0;width:max-content;max-width:100%;background:#007f9ae8;border:3px solid #fff;border-radius:16px;padding:8px 16px;text-align:center}#m-mare b{display:block;font:400 24px/1.1 'Lilita One','Arial Black',sans-serif}#m-mare span{font-size:15px}
+#m-praia{display:table;background:var(--coral);border-radius:9px;padding:0 10px;font-size:15px;line-height:26px;margin-top:8px}#m-poder div+div{margin-top:5px}#m-poder i{display:block;height:7px;border-radius:4px;background:var(--sol);margin-top:3px}#m-vidas svg{width:24px;height:22px;margin:0 1px}#marca{font:400 clamp(15px,4.4vw,22px)/1 'Lilita One','Arial Black',sans-serif;letter-spacing:.14em;display:block;background:#fff;color:var(--azul);border-radius:10px;padding:6px 12px 5px;margin:14px auto 0;width:max-content;text-shadow:none}@media(min-aspect-ratio:1/1){#marca{margin-left:0}}
 #m-conta{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:130px;line-height:1;text-shadow:0 6px 0 var(--fundo)}
 #n-farol{background:#fff;color:#0a2a8a;border-radius:18px;padding:10px 14px;width:100%;text-align:left}#n-f{font:400 20px 'Lilita One','Arial Black',sans-serif}#n-l{list-style:none;margin:0;padding:0}#n-l li{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:15px}#n-l li b{flex:none;width:28px;height:28px;border-radius:50%;border:3px dashed #a9b8d8;display:grid;place-items:center;font-size:16px;line-height:1}#n-l .ok b{border:0;background:var(--sol)}#n-l span{flex:1}#n-l i{display:block;height:6px;border-radius:3px;background:#dbe4f5;margin-top:3px;overflow:hidden}#n-l u{display:block;height:100%;background:#00a7c4}#n-l small{font-size:13px;white-space:nowrap}
 .ajustes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;pointer-events:auto;max-width:420px}.ajustes button{min-height:44px;font-size:14px;padding:6px 14px}.ajustes label{display:flex;align-items:center;gap:10px;background:#0a2a8ad9;border-radius:14px;padding:4px 14px;min-height:44px;width:100%}.ajustes input{flex:1;min-width:0;height:32px;accent-color:var(--sol)}
@@ -94,7 +94,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 }
 @media(max-height:460px){h1{font-size:58px}.baixo{gap:9px}.grande{min-height:52px;font-size:24px}.legenda{font-size:13px;padding:5px 10px}.coluna{gap:12px}}
 @media(max-width:480px){#comprar{font-size:23px;padding:8px 26px}#t-jogo header{gap:7px}.chip{font-size:19px;padding:5px 10px}#vidas svg{width:16px;margin-right:2px}.vidas svg{width:17px;margin-right:2px}}
-@media(max-width:350px){.chip{font-size:17px;padding:5px 9px}#palavra i{width:22px}}
+@media(max-width:350px){.chip{font-size:17px;padding:5px 9px}#palavra i,.palavra i{width:22px}}
 @media(prefers-reduced-motion:reduce){#aviso.vai{animation:none;opacity:1}}
 </style>
 </head>
@@ -102,7 +102,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 <canvas id="cena" aria-label="Pista na orla com o mascote da Horizontal"></canvas>
 
 <section id="t-inicio" class="coluna" hidden>
-  <h1><span>Horizon</span><span>Kids</span></h1>
+  <div><h1><span>Horizon</span><span>Kids</span></h1><b id="marca">HORIZONTAL</b></div>
   <div class="baixo">
     <p class="legenda"><span id="i-mare"></span><span id="i-rec"></span></p>
     <button class="grande" id="correr">Correr<small>Corrida da Maré</small></button>
@@ -151,8 +151,10 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 </section>
 
 <section id="t-mare" hidden>
-  <header class="barra"><div class="chip num" id="m-dist">0 m</div><div class="chip num"><i class="concha"></i><span id="m-con">0</span></div><button id="m-pausa" class="pausar" aria-label="Pausar"></button></header>
-  <div id="m-poder" class="poder" hidden><span></span><div id="m-barra"></div></div>
+  <header class="barra"><div class="chip num" id="m-dist">0 m</div><div class="chip num"><i class="moeda"></i><span id="m-con">0</span></div><div class="chip" id="m-vidas" role="img" hidden></div><button id="m-pausa" class="pausar" aria-label="Pausar"></button></header>
+  <div id="m-palavra" class="palavra" aria-label="Letras de HORIZONTAL"></div>
+  <div id="m-praia" class="num"></div>
+  <div id="m-poder" class="poder" hidden></div>
   <div id="m-mare" hidden><b>Maré subindo!</b><span></span></div>
   <div id="m-dica" class="dica" hidden></div><div id="m-conta" class="num" hidden>3</div>
 </section>
@@ -160,7 +162,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 <section id="t-mare-fim" class="coluna" hidden>
   <h2 id="n-t"></h2>
   <div class="baixo">
-    <dl><div><dt>Distância</dt><dd class="num" id="n-d"></dd></div><div><dt>Pontos</dt><dd class="num" id="n-p"></dd></div><div><dt>Conchas</dt><dd class="num" id="n-c"></dd></div></dl>
+    <dl><div><dt>Distância</dt><dd class="num" id="n-d"></dd></div><div><dt>Pontos</dt><dd class="num" id="n-p"></dd></div><div><dt>Moedas</dt><dd class="num" id="n-c"></dd></div></dl>
     <p class="legenda" id="n-x"></p>
     <div id="n-farol"><strong id="n-f"></strong><ul id="n-l"></ul></div>
     <button class="grande" id="n-denovo">Correr de novo</button>
@@ -226,6 +228,7 @@ addEventListener('error', () => { const c = document.getElementById('carrega'); 
 <script src="conta.js"></script>
 <script src="fases.js"></script>
 <script src="aventura.js"></script>
+<script src="temas.js"></script>
 <script src="mare.js"></script>
 <script src="jogo.js"></script>
 <script src="instalar.js"></script>

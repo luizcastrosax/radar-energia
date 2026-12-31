@@ -79,8 +79,10 @@ HK.CFG = {
     troca: .18, salto: .75, rolagem: .6, altura: 1.75, descida: 20, livra: .5, protege: 2, brisa: 6, aviso: 3.2,
     vel: [[0, 12], [20, 15.5], [60, 20], [120, 24]], sobe: .07, teto: 34,
     folga: [1, .85, .75, .62], respiro: 4, itemCada: [9, 8], aulas: 2, // folga = segundos livres entre trechos, por fase da corrida
+    // Marca Horizontal na pista: letras (segundos entre uma e outra), camisa = vida extra, sacola = moedas, portal = cada praia tem "cada" metros; prancha, voo e mola (supertênis: [segundos, força]) em segundos
+    letraCada: [3.5, 2.5], camisaCada: [30, 20], vidasMax: 3, palavra: { conchas: 50, pontos: 200 }, sacola: 20, portal: { cada: 400, conchas: 10 }, prancha: 18, voo: 6, mola: [10, 1.24], roupa: { a: '#ffce34', b: '#0046dc' },
     concha: [1, 5], dourada: [5, 25], bonus: 50, // [carteira, pontos]
-    // m = metros somados, c = conchas comuns, s = sequências perfeitas
+    // m = metros somados, c = moedas, s = sequências perfeitas
     farois: [{ nome: 'Farol da Vila', m: 500, c: 50, s: 3, premio: 'uvsol' }, { nome: 'Farol do Recife', m: 4000, c: 400, s: 10, premio: 'uvcoral' }, { nome: 'Farol da Lua', m: 12000, c: 1200, s: 30, premio: 'uvlua' }]
   },
   letraCada: [24, 14],

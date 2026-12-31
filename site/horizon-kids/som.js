@@ -50,6 +50,7 @@
     lado: ef(t => tom(520, t, .07, .07, 'sine', geral, 700)),
     bate: ef(t => { ruido(t, .25, .6, 400, geral); tom(190, t, .35, .4, 'sawtooth', geral, 55); }),
     raspa: ef(t => { ruido(t, .16, .4, 700, geral); tom(260, t, .12, .15, 'triangle', geral, 180); }),
+    buzina: ef(t => { for (const [d, l] of [[0, .13], [.18, .3]]) { tom(370, t + d, l, .1, 'square', geral); tom(466, t + d, l, .1, 'square', geral); } }),
     mare: ef(t => { ruido(t, .9, .35, 520, geral); [62, 69, 62, 69].forEach((n, i) => tom(nota(n), t + i * .14, .16, .2, 'triangle', geral)); }),
     sequencia: ef(t => [78, 81, 85, 90].forEach((n, i) => tom(nota(n), t + i * .07, .22, .17, 'triangle', geral))),
     letra: ef(t => [74, 78, 81].forEach((n, i) => tom(nota(n), t + i * .06, .2, .16, 'triangle', geral))),

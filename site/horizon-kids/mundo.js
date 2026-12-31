@@ -237,7 +237,7 @@
       prepara,
       atualiza(dist, t, dt, praia = 0) {
         mundo.position.z = dist; const i0 = Math.floor(dist / COMP) - 1;
-        for (let i = i0; i < i0 + 6; i++) { const k = ((i % 6) + 6) % 6; trechos[k].position.z = -i * COMP; if (mundo.visible) cenaNo(k, HK.CFG.cenarios[praia].cena); }
+        for (let i = i0; i < i0 + 6; i++) { const k = ((i % 6) + 6) % 6; trechos[k].position.z = -i * COMP; if (mundo.visible) cenaNo(k, HK.CFG.cenarios[typeof praia === 'function' ? praia(i * COMP + 1) : praia].cena); }
         matMar.map.offset.set(-t * .012, t * .02); nuvens.position.x = 14 * Math.sin(t * .02);
         for (let i = 0; i < N; i++) { const p = P[i]; if (p.v > 0) { p.v -= dt * 1.7; p.vy -= 12 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const s = Math.max(0, p.v) * 1.3; mat4.makeScale(s, s, s); mat4.setPosition(p.x, p.y, p.z); part.setMatrixAt(i, mat4); } else part.setMatrixAt(i, zero); }
         part.instanceMatrix.needsUpdate = true;
