@@ -65,7 +65,8 @@ HK.CFG = {
   // Desafios que se misturam na segunda metade de cada praia
   extras: { orla: ['siri', 'rolante', 'bike', 'onda'], dunas: ['siri', 'bugue', 'rolante'], vila: ['bike', 'fogos', 'siri'], mangue: ['buraco', 'siri'], falesia: ['bugue', 'rolante', 'siri', 'onda'], coqueiral: ['rolante', 'siri', 'bugue'], piscina: ['onda', 'siri', 'buraco'] },
   // m/s: toda praia começa em base e chega à velocidade máxima dela (topo) com ate% do caminho
-  velEtapa: { base: 10, topo: 20.5, porEtapa: .3, ate: .5, porVolta: 2 },
+  // basePorEtapa: cada praia já larga mais rápida que a anterior
+  velEtapa: { base: 10, basePorEtapa: .85, topo: 20.5, porEtapa: .3, ate: .5, porVolta: 2 },
   // Disparada final: depois da última bandeira (de = 2/3 do caminho) acelera sem parar até quase a chegada. Bateu ali, volta à bandeira.
   // aperto = segundos a menos entre um obstáculo e outro, da primeira para a última praia
   disparada: { de: 2 / 3, ate: .93, vel: 32, porEtapa: .45, aperto: [.2, .3] },

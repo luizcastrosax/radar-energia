@@ -35,7 +35,7 @@
 
   // ---------- geração da pista: sempre existe um caminho possível ----------
   const sorteia = l => l[floor(random() * l.length)];
-  const velEm = d => { const q = C.velEtapa; const comp = C.cenarios[E.etapa].comp, z = C.disparada, topo = q.topo + q.porEtapa * E.etapa, extra = E.chefe ? 0 : (z.vel + z.porEtapa * E.etapa - topo) * max(0, min(1, (d / comp - z.de) / (z.ate - z.de))); return min(C.velMax, q.base + (topo - q.base) * min(1, d / (comp * q.ate)) + extra + q.porVolta * (E.volta || 0)); };
+  const velEm = d => { const q = C.velEtapa; const comp = C.cenarios[E.etapa].comp, z = C.disparada, topo = q.topo + q.porEtapa * E.etapa, base = q.base + q.basePorEtapa * E.etapa, extra = E.chefe ? 0 : (z.vel + z.porEtapa * E.etapa - topo) * max(0, min(1, (d / comp - z.de) / (z.ate - z.de))); return min(C.velMax, base + (topo - base) * min(1, d / (comp * q.ate)) + extra + q.porVolta * (E.volta || 0)); };
   const naDisparada = d => !E.chefe && !E.venceuChefe && d > C.cenarios[E.etapa].comp * C.disparada.de;
   function poe(tipo, s, x, extra) { const o = W.pega(tipo); o.position.set(x, 0, -s); const r = Object.assign({ o, tipo, s, x }, extra); obs.push(r); return r; }
   function moeda(s, x, y) { if (moedas.length < 155) moedas.push({ s, x, y }); }
@@ -301,7 +301,7 @@
     HK.som.abre(); W.prepara(C.cenarios[etapa].cena); E.etapa = etapa; E.treino = !!treino; zera();
     const v = rec || (treino ? null : salvo.viagem); if (v) { E.volta = v.volta; E.vidas = v.vidas; E.dist = E.andou = v.ponto; if (v.ponto) E.rec = { ponto: v.ponto, g: v.g, letras: v.letras, volta: v.volta }; E.ganhas = E.banco = v.g; E.bateu = v.b; E.letras = v.letras || 0; }
     const K = C.cenarios[etapa], d = E.dist; E.marcos = [{ tipo: 'portal', s: d + 14 }, { tipo: 'ponto', s: K.comp / 3 }, { tipo: 'ponto', s: K.comp * 2 / 3 }, { tipo: 'chegada', s: K.comp }].filter(q => !(q.tipo === 'chegada' && HK.CHEFES[etapa]) && !(q.tipo === 'portal' && d > K.comp * .9)).filter(q => q.tipo !== 'ponto' || q.s > d + 5);
-    E.proxLinha = d + (d ? 42 : 26); E.proxLetra += d; E.proxPoder += d * .5; if (d) E.proxCaixa = 1e9; if (d || Object.keys(salvo.etapas).length) E.aulas = [];
+    E.proxLinha = d + max(d ? 42 : 26, velEm(d) * 1.9); E.proxLetra += d; E.proxPoder += d * .5; if (d) E.proxCaixa = 1e9; if (d || Object.keys(salvo.etapas).length) E.aulas = [];
     E.rivais = []; if (!treino) HK.ranking.lista(salvo.id).then(l => { E.rivais = l.filter(p => p.id !== salvo.id && p.recorde > metrosViagem()).sort((a, b) => a.recorde - b.recorde); }, () => { });
     pintaLetras(); hudAntes = ''; hud(); gera(); modo('jogo'); $('chefe').hidden = true; if (!rec) mede('comecou', d); corte = false; if (rec) aviso('Vai de novo!', 'Disparada final'); HK.som.ritmo(1); HK.som.musica(true); document.activeElement.blur();
   }
