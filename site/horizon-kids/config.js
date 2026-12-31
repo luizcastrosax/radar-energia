@@ -81,6 +81,8 @@ HK.CFG = {
     // Dificuldade pelo tempo de corrida. fases = segundos em que entram desafios novos; folga = [segundo, tempo livre entre um desafio e outro]
     fases: [16, 40, 80, 130], folga: [[0, 1], [16, .85], [40, .68], [80, .54], [130, .44], [200, .36]], respiro: [4, 5, 7, 9, 12], raspao: 3.5, // da 3ª fase em diante, dois raspões em "raspao" segundos derrubam
     itemCada: [11, 7], aulas: 2,
+    novato: { pleno: 300, ate: 900, tempo: 30, vel: 2.5, folga: .9 }, // média de até 300 m = começo bem suave; de 900 m em diante = normal; tempo = segundos até apertar
+    recordeZerado: 27497, // recorde da versão fácil, zerado em 31/12/2026 a pedido do dono
     companheiroCada: [26, 14], volta: 18, raro: 32, cava: 6, // prancha, skate, patinete e cachorros: um por vez, até bater. volta = segundos sem companheiro depois de perder um
     capa: 8, espada: 9, raio: 1.8, turma: 9, relogio: [5, .62], // relogio = [segundos, velocidade]
     gelo: 5, fogo: 4, gigante: 7, dobro: 10, // efeitos no mascote, em segundos

@@ -83,7 +83,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 .apelido input{flex:1;min-width:0;font:700 17px Nunito,system-ui,sans-serif;border:2px solid #b7c6ea;border-radius:12px;padding:8px 12px;color:#0a2a8a;background:#fff;-webkit-user-select:text;user-select:text}.apelido input:focus{outline:3px solid var(--sol);border-color:var(--azul)}.apelido output{display:block;font-size:14px}.apelido output:not(:empty){margin-top:6px}
 .cartao{background:#fff;color:#0a2a8a;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}.cartao p{margin:0}.cartao label{margin-top:4px}.cartao input{width:100%;min-width:0;min-height:48px;font:700 17px Nunito,system-ui,sans-serif;border:2px solid #b7c6ea;border-radius:12px;padding:8px 12px;color:#0a2a8a;background:#fff;-webkit-user-select:text;user-select:text}.cartao input:focus{outline:3px solid var(--sol);border-color:var(--azul)}.linha{display:flex;gap:8px}#c-erro{min-height:1.35em;color:#b3260e}#c-aviso{font-size:14px;font-weight:700}#c-troca,#c-sair{background:#e6edfa;color:#0a2a8a;box-shadow:none}#c-ola{font:400 38px/1.1 'Lilita One',sans-serif}#oficial a{color:var(--sol)}#oficial{pointer-events:auto}
 #t-conta{background:#0a2a8a99;display:flex;justify-content:center;align-items:center}
-#t-ranking{background:#0a2a8a99;display:flex;justify-content:center;align-items:center}.quadro{width:100%;max-width:480px;max-height:100%;display:flex;flex-direction:column;gap:12px;pointer-events:auto}
+.abas{display:flex;gap:8px}.abas button{flex:1;background:#fff;color:#0a2a8a}.abas button[aria-pressed=true]{background:var(--sol)}#n-pos{align-self:center;margin:0;padding:6px 14px;border-radius:12px;background:var(--sol);color:#0a2a8a;font-weight:900}#t-ranking{background:#0a2a8a99;display:flex;justify-content:center;align-items:center}.quadro{width:100%;max-width:480px;max-height:100%;display:flex;flex-direction:column;gap:12px;pointer-events:auto}
 #tabela{list-style:none;margin:0;padding:0;overflow-y:auto;background:#fff;color:#0a2a8a;border-radius:18px;touch-action:pan-y}#tabela li{display:flex;gap:12px;align-items:center;padding:10px 16px;font-size:18px}#tabela li+li{border-top:2px solid #e6edfa}#tabela b{width:2.2em}#tabela span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tabela small{display:block;font:700 13px Nunito,sans-serif;opacity:.75}#tabela strong{font:400 20px 'Lilita One','Arial Black',sans-serif}#tabela .eu{background:var(--sol)}#tabela:empty{display:none}
 #r-aviso{margin:0;background:#0a2a8ad9;border-radius:14px;padding:10px 14px}
 @media(min-aspect-ratio:1/1){
@@ -163,10 +163,11 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
   <h2 id="n-t"></h2>
   <div class="baixo">
     <dl><div><dt>Distância</dt><dd class="num" id="n-d"></dd></div><div><dt>Pontos</dt><dd class="num" id="n-p"></dd></div><div><dt>Moedas</dt><dd class="num" id="n-c"></dd></div></dl>
+    <p id="n-pos" hidden></p>
     <p class="legenda" id="n-x"></p>
     <div id="n-farol"><strong id="n-f"></strong><ul id="n-l"></ul></div>
     <button class="grande" id="n-denovo">Correr de novo</button>
-    <div class="fila"><button id="n-loja">Armário</button><button id="n-casa">Início</button></div></div>
+    <div class="fila"><button id="n-rank">Ranking</button><button id="n-loja">Armário</button><button id="n-casa">Início</button></div></div>
 </section>
 
 <div id="aviso" aria-live="polite"></div>
@@ -202,7 +203,8 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 
 <section id="t-ranking" hidden>
   <div class="quadro"><div class="topo"><h2>Ranking</h2><button id="fecha-rank">Voltar</button></div>
-  <button id="r-conta" hidden>Entrar ou criar cadastro para aparecer aqui</button>
+  <div class="abas"><button id="r-mare" aria-pressed="true">Corrida da Maré</button><button id="r-viagem" aria-pressed="false">Viagem</button></div>
+  <button id="r-conta" hidden>Entrar ou criar cadastro para usar seu apelido</button>
   <form class="apelido" id="r-form"><label for="r-nome">Seu apelido</label><div><input id="r-nome" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ex.: Raio Azul"><button>Salvar</button></div><output></output></form>
   <p id="r-aviso"></p><ol id="tabela"></ol></div>
 </section>
@@ -215,25 +217,25 @@ addEventListener('error', () => { const c = document.getElementById('carrega'); 
 </script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
-<script src="config.js?v=19"></script>
-<script src="mascote-glb.js?v=19"></script>
-<script src="gestos.js?v=19"></script>
-<script src="mascote.js?v=19"></script>
-<script src="mundo.js?v=19"></script>
-<script src="cenarios.js?v=19"></script>
-<script src="chefes.js?v=19"></script>
-<script src="medida.js?v=19"></script>
-<script src="itens.js?v=19"></script>
-<script src="som.js?v=19"></script>
-<script src="ranking.js?v=19"></script>
-<script src="conta.js?v=19"></script>
-<script src="fases.js?v=19"></script>
-<script src="aventura.js?v=19"></script>
-<script src="temas.js?v=19"></script>
-<script src="pontos.js?v=19"></script>
-<script src="poderes.js?v=19"></script>
-<script src="mare.js?v=19"></script>
-<script src="jogo.js?v=19"></script>
-<script src="instalar.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="mascote-glb.js?v=20"></script>
+<script src="gestos.js?v=20"></script>
+<script src="mascote.js?v=20"></script>
+<script src="mundo.js?v=20"></script>
+<script src="cenarios.js?v=20"></script>
+<script src="chefes.js?v=20"></script>
+<script src="medida.js?v=20"></script>
+<script src="itens.js?v=20"></script>
+<script src="som.js?v=20"></script>
+<script src="ranking.js?v=20"></script>
+<script src="conta.js?v=20"></script>
+<script src="fases.js?v=20"></script>
+<script src="aventura.js?v=20"></script>
+<script src="temas.js?v=20"></script>
+<script src="pontos.js?v=20"></script>
+<script src="poderes.js?v=20"></script>
+<script src="mare.js?v=20"></script>
+<script src="jogo.js?v=20"></script>
+<script src="instalar.js?v=20"></script>
 </body>
 </html>

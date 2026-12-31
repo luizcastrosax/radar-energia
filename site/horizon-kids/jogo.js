@@ -343,7 +343,7 @@
     for (const l of [obs, itens]) for (const o of l) if (abs(o.s - E.dist) < 14) o.o.visible = false; if (E.chefe) E.chefe.o.visible = false; if (E.tiro) E.tiro.o.visible = false; $('chefe').hidden = true; moedas = moedas.filter(m => abs(m.s - E.dist) > 9); for (const p of portais) if (abs(p.s - E.dist) < 14) p.o.visible = false;
     E.y = 0; E.vy = 0; E.giro = 0; E.desliza = 0; E.coco = 0; E.escudo = false; E.inv = 0; fimAula(); modo('fim'); $('aviso').classList.remove('vai');
   }
-  function inicio() { if (AV) AV.limpa(); if (MR) { if (MR.S && !MR.S.contado) MR.sai(); MR.limpa(); A.veste(salvo.usa); const q = MR.resumo(); $('i-mare').textContent = q.dist ? `Recorde: ${mil(q.dist)} m · ${q.texto}` : 'Escape da maré e acenda o farol da vila'; } E.etapa = CASA; zera(); E.modo = 'inicio'; $('abre-conta').hidden = !CT.pode; $('abre-conta').textContent = CT.nome || 'Entrar'; $('oficial').hidden = CT.pode; $('i-rec').textContent = salvo.recorde ? `Viagem: ${mil(salvo.recorde)} m, ${praiaEm(salvo.recorde).nome}` : ''; $('i-moe').textContent = salvo.moedas; HK.som.musica(false); modo('inicio'); }
+  function inicio() { if (AV) AV.limpa(); if (MR) { if (MR.S && !MR.S.contado) MR.sai(); MR.limpa(); A.veste(salvo.usa); const q = MR.resumo(); if (q.dist && q.dist !== salvo.mareEnviado) registraMare(); $('i-mare').textContent = q.dist ? `Recorde: ${mil(q.dist)} m · ${q.texto}` : 'Escape da maré e acenda o farol da vila'; } E.etapa = CASA; zera(); E.modo = 'inicio'; $('abre-conta').hidden = !CT.pode; $('abre-conta').textContent = CT.nome || 'Entrar'; $('oficial').hidden = CT.pode; $('i-rec').textContent = salvo.recorde ? `Viagem: ${mil(salvo.recorde)} m, ${praiaEm(salvo.recorde).nome}` : ''; $('i-moe').textContent = salvo.moedas; HK.som.musica(false); modo('inicio'); }
   // ---------- armário ----------
   let fotos, aba = 'tenis', vendo = 'classico', prova = {};
   const tem = id => salvo.itens.includes(id), kmTotal = () => salvo.metros / 1000, km = v => v.toFixed(v < 10 ? 1 : 0).replace('.', ',');
@@ -386,10 +386,10 @@
     if (c.erro) return erro(c.erro); if (s.length < 4) return erro(ERRO.senha);
     $('c-vai').disabled = true; erro('Um instante…'); let r; try { r = await (criando ? CT.cria(c.nome, s) : CT.entra(c.nome, s)); } catch (x) { r = 'falha'; } $('c-vai').disabled = false;
     if (r !== 'ok') return erro(ERRO[r] || 'Não consegui conectar. Confira a internet e tente de novo.');
-    $('c-senha').value = ''; document.activeElement.blur(); await registra(); if (E.modo === 'conta') pintaConta();
+    $('c-senha').value = ''; document.activeElement.blur(); await Promise.all([registra(), registraMare()]); if (E.modo === 'conta') pintaConta();
   };
   let saindo = false;
-  const pendente = () => { if (salvo.nome && salvo.recorde && salvo.enviado !== salvo.recorde) registra(); }; // recorde batido sem internet
+  const pendente = () => { if (MR && MR.resumo().dist !== (salvo.mareEnviado || 0)) registraMare(); if (salvo.nome && salvo.recorde && salvo.enviado !== salvo.recorde) registra(); }; // recorde batido sem internet
   $('c-sair').onclick = async () => {
     if (!saindo) { saindo = true; $('c-sair').textContent = 'Toque de novo para sair'; return; }
     const ok = await CT.sai(); if (!ok) { $('c-sair').textContent = 'Sem internet: seu jogo ainda não foi salvo'; saindo = false; return; }
@@ -397,25 +397,28 @@
   };
 
   // ---------- apelido e ranking ----------
-  let telaDe = 'inicio', aoVivo;
+  let telaDe = 'inicio', aoVivo; const fimMare = () => telaDe === 'mare-fim' && (E.modo === 'ranking' || (E.modo === 'conta' && contaDe === 'ranking')); // o farol segue ao fundo
   function registra() { if (!salvo.nome || !salvo.recorde) return Promise.resolve(); return HK.ranking.envia({ id: salvo.id, nome: salvo.nome, recorde: salvo.recorde, km: Math.round(salvo.metros / 100) / 10 }).then(() => { salvo.enviado = salvo.recorde; grava(); return 'ok'; }, e => e.message); }
   for (const f of document.querySelectorAll('.apelido')) f.onsubmit = async e => {
     e.preventDefault(); const inp = f.querySelector('input'), r = f.querySelector('output'), c = HK.ranking.confere(inp.value);
     if (c.erro) { r.textContent = c.erro; inp.focus(); return; }
     const antes = salvo.nome; salvo.nome = c.nome; inp.blur(); r.textContent = 'Salvando…'; const ok = await registra(); if (ok === 'em_uso' || ok === 'nome') { salvo.nome = antes; salva(); r.textContent = ok === 'nome' ? 'Escolha outro apelido.' : 'Esse apelido já tem dono. Escolha outro.'; return; } salva(); r.textContent = !salvo.recorde ? `Pronto, ${c.nome}! Agora é correr.` : ok === 'ok' ? `Pronto, ${c.nome}! Seu recorde está no ranking.` : `Apelido salvo, ${c.nome}. O ranking não respondeu; tento de novo na próxima corrida.`; if (E.modo === 'ranking') pintaRanking();
   };
+  const registraMare = () => { const d = MR ? MR.resumo().dist : 0; return d ? HK.ranking.mareEnvia(salvo.id, d).then(pos => { salvo.mareEnviado = d; grava(); return pos; }, () => 0) : Promise.resolve(0); };
+  let abaRank = 'mare';
   async function pintaRanking() {
-    const l = $('tabela'), eu = { id: salvo.id, nome: salvo.nome || 'Você', recorde: salvo.recorde, km: salvo.metros / 1000 }; let todos = [], aviso = '';
+    const l = $('tabela'), daMare = abaRank === 'mare', eu = { id: salvo.id, nome: salvo.nome || 'Você', recorde: daMare ? MR.resumo().dist : salvo.recorde, km: salvo.metros / 1000 }; let todos = [], aviso = '';
     if (!l.children.length) $('r-aviso').textContent = 'Carregando…';
-    try { todos = await HK.ranking.lista(salvo.id); } catch (e) { aviso = 'O ranking não respondeu agora. Este é o recorde guardado neste aparelho.'; if (eu.recorde) todos = [eu]; }
+    try { todos = await (daMare ? HK.ranking.mareLista(salvo.id) : HK.ranking.lista(salvo.id)); } catch (e) { aviso = 'O ranking não respondeu agora. Este é o recorde guardado neste aparelho.'; if (eu.recorde) todos = [eu]; }
+    if (daMare !== (abaRank === 'mare')) return; $('r-mare').setAttribute('aria-pressed', daMare); $('r-viagem').setAttribute('aria-pressed', !daMare);
     if (!aviso && !todos.length) aviso = 'Ninguém no ranking ainda. Seja o primeiro!';
-    l.textContent = ''; todos.forEach((p, i) => { const li = document.createElement('li'); if (p.id === salvo.id) li.className = 'eu'; for (const [t, v] of [['b', (p.pos || i + 1) + 'º'], ['span', String(p.nome || '?').slice(0, 14)], ['strong', mil(+p.recorde || 0) + ' m']]) { const x = document.createElement(t); x.textContent = v; if (t === 'span') { const y = document.createElement('small'); y.textContent = praiaEm(+p.recorde || 0).nome; x.append(y); } li.append(x); } l.append(li); });
+    l.textContent = ''; todos.forEach((p, i) => { const li = document.createElement('li'); if (p.id === salvo.id) li.className = 'eu'; for (const [t, v] of [['b', (p.pos || i + 1) + 'º'], ['span', String(p.nome || '?').slice(0, 14)], ['strong', mil(+p.recorde || 0) + ' m']]) { const x = document.createElement(t); x.textContent = v; if (t === 'span' && !daMare) { const y = document.createElement('small'); y.textContent = praiaEm(+p.recorde || 0).nome; x.append(y); } li.append(x); } l.append(li); });
     $('r-aviso').textContent = aviso; $('r-aviso').hidden = !aviso;
   }
-  function abreRanking() { telaDe = E.modo; modo('ranking'); $('r-nome').value = salvo.nome || ''; $('t-ranking').querySelector('output').textContent = ''; $('r-form').hidden = CT.pode; $('r-conta').hidden = !CT.pode || !!CT.nome; if (salvo.nome && salvo.enviado !== salvo.recorde) registra().then(pintaRanking); else pintaRanking(); clearInterval(aoVivo); aoVivo = setInterval(() => { if (E.modo !== 'ranking') return clearInterval(aoVivo); if (!document.hidden) pintaRanking(); }, 8000); }
+  function abreRanking() { if (E.modo !== 'conta') { telaDe = E.modo; abaRank = telaDe === 'fim' ? 'viagem' : 'mare'; } $('tabela').textContent = ''; modo('ranking'); $('r-nome').value = salvo.nome || ''; $('t-ranking').querySelector('output').textContent = ''; $('r-form').hidden = CT.pode; $('r-conta').hidden = !CT.pode || !!CT.nome; Promise.all([salvo.nome && salvo.enviado !== salvo.recorde ? registra() : 0, MR.resumo().dist !== (salvo.mareEnviado || 0) ? registraMare() : 0]).then(pintaRanking); clearInterval(aoVivo); aoVivo = setInterval(() => { if (E.modo !== 'ranking') return clearInterval(aoVivo); if (!document.hidden) pintaRanking(); }, 8000); }
   $('jogar').onclick = () => { HK.som.abre(); etapas(); }; $('fecha-etapas').onclick = inicio; $('f-etapas').onclick = () => { inicio(); etapas(); }; $('pausar').onclick = pausa; $('continuar').onclick = volta; $('sair').onclick = () => { if (pausado === 'jogo') { mede('saiu', E.dist); guarda(); } inicio(); }; $('casa').onclick = $('n-casa').onclick = inicio; $('correr').onclick = $('n-denovo').onclick = correMare; $('m-pausa').onclick = pausa; $('n-loja').onclick = () => { inicio(); abreLoja(); }; $('abre-loja').onclick = $('f-loja').onclick = () => { zera(); abreLoja(); }; $('aventura').onclick = () => { HK.som.abre(); AV.mapa(); }; $('fecha-mapa').onclick = inicio; $('v-mapa').onclick = () => { inicio(); AV.mapa(); }; $('v-casa').onclick = inicio; $('a-pausa').onclick = pausa;
   $('abre-conta').onclick = $('f-conta').onclick = $('r-conta').onclick = () => abreConta(); $('fecha-conta').onclick = saiConta;
-  $('abre-rank').onclick = $('f-rank').onclick = abreRanking; $('fecha-rank').onclick = () => telaDe === 'fim' ? modo('fim') : inicio(); $('fecha-loja').onclick = saiLoja;
+  $('abre-rank').onclick = $('f-rank').onclick = $('n-rank').onclick = abreRanking; $('r-mare').onclick = () => { abaRank = 'mare'; $('tabela').textContent = ''; pintaRanking(); }; $('r-viagem').onclick = () => { abaRank = 'viagem'; $('tabela').textContent = ''; pintaRanking(); }; $('fecha-rank').onclick = () => telaDe === 'fim' || telaDe === 'mare-fim' ? modo(telaDe) : inicio(); $('fecha-loja').onclick = saiLoja;
   function botaoSom() { for (const b of document.querySelectorAll('.som')) { b.textContent = HK.som.ligado ? 'Som ligado' : 'Som desligado'; b.setAttribute('aria-pressed', HK.som.ligado); } }
   for (const b of document.querySelectorAll('.som')) b.onclick = () => { HK.som.abre(); HK.som.liga(!HK.som.ligado); salvo.som = HK.som.ligado; salva(); botaoSom(); };
   HK.som.liga(salvo.som); botaoSom();
@@ -432,13 +435,13 @@
     if (E.modo === 'pausa') return;
     if (/^(jogo|mare)$/.test(E.modo) && real < .3 && !HK.teste) { soma += real; if (++quadros === 90) { const m = soma / 90; if (m > .024 && dpr > 1) { dpr = max(1, dpr - .5); ajusta(); } else if (m > .03 && R.shadowMap.enabled && !HK.teste) { W.sol.castShadow = false; } soma = quadros = 0; } }
     if (AV.S && /^fase/.test(E.modo)) { let r = dt; while (r > 0 && E.modo === 'fase') { const p = min(r, 1 / 90); AV.passo(p); r -= p; } if (E.modo !== 'fase') AV.S.t += dt; AV.desenha(dt, larg, alt); return; }
-    if (MR.S && /^mare/.test(E.modo)) { let r = dt; while (r > 0 && E.modo === 'mare') { const p = min(r, 1 / 90); MR.passo(p); r -= p; } if (E.modo === 'mare') MR.hud(); MR.desenha(dt); return; }
+    if (MR.S && (/^mare/.test(E.modo) || fimMare())) { let r = dt; while (r > 0 && E.modo === 'mare') { const p = min(r, 1 / 90); MR.passo(p); r -= p; } if (E.modo === 'mare') MR.hud(); MR.desenha(dt); return; }
     E.t += dt; if (E.modo === 'jogo') { let r = dt; while (r > 0 && E.modo === 'jogo') { const p = min(r, 1 / 90); passo(p); r -= p; } hud(); }
     desenha(dt);
   }
   const fontes = document.fonts ? Promise.race([document.fonts.load("60px 'Lilita One'"), new Promise(r => setTimeout(r, 2500))]).catch(() => 0) : 0;
   Promise.all([HK.criaMascote(), fontes]).then(([m]) => {
-    M = m; cena.add(M.grupo); pipa = W.faz.pipa(); M.grupo.add(pipa); A = HK.criaArmario(M); A.veste(salvo.usa); grava(); HK.ranking.abre(); AV = HK.criaAventura({ cena, cam, W, M, salvo, salva, modo, aviso, calmo, liberaRaros, armario: () => A, render: () => R.render(cena, cam) }); MR = HK.criaMare({ cena, cam, W, M, salvo, salva, modo, aviso, liberaRaros, toque, praia: CASA, calmo: () => calmo, modoAtual: () => E.modo, armario: () => A, limpaTela: () => $('aviso').classList.remove('vai'), render: () => R.render(cena, cam) }); zera(); inicio(); { let i = 0; const l = ['dunas', 'vila', 'mangue', 'falesia', 'coqueiral', 'piscina'], prox = () => { if (E.modo === 'jogo' || E.modo === 'fase' || E.modo === 'mare') return setTimeout(prox, 1500); W.prepara(l[i++]); if (i < l.length) setTimeout(prox, 350); }; setTimeout(prox, 900); } $('carrega').remove(); HK.mede(salvo.id, 'abriu'); CT.abre().then(pendente); addEventListener('online', pendente);
+    M = m; cena.add(M.grupo); pipa = W.faz.pipa(); M.grupo.add(pipa); A = HK.criaArmario(M); A.veste(salvo.usa); grava(); HK.ranking.abre(); AV = HK.criaAventura({ cena, cam, W, M, salvo, salva, modo, aviso, calmo, liberaRaros, armario: () => A, render: () => R.render(cena, cam) }); MR = HK.criaMare({ cena, cam, W, M, salvo, salva, modo, aviso, liberaRaros, registra: () => registraMare(), toque, praia: CASA, calmo: () => calmo, modoAtual: () => fimMare() ? 'mare-fim' : E.modo, armario: () => A, limpaTela: () => $('aviso').classList.remove('vai'), render: () => R.render(cena, cam) }); zera(); inicio(); { let i = 0; const l = ['dunas', 'vila', 'mangue', 'falesia', 'coqueiral', 'piscina'], prox = () => { if (E.modo === 'jogo' || E.modo === 'fase' || E.modo === 'mare') return setTimeout(prox, 1500); W.prepara(l[i++]); if (i < l.length) setTimeout(prox, 350); }; setTimeout(prox, 900); } $('carrega').remove(); HK.mede(salvo.id, 'abriu'); CT.abre().then(pendente); addEventListener('online', pendente);
     HK.jogo = { E, AV, MR, cmd, pausa, volta, comeca, passo, desenha, salvo, ver: () => ({ obs, itens, moedas }) };
     requestAnimationFrame(t => { antes = t; quadro(t); });
   }).catch(e => { console.error(e); $('carrega').textContent = 'Não foi possível abrir o jogo neste navegador.'; });

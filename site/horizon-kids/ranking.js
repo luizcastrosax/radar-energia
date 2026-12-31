@@ -19,6 +19,9 @@
       return { nome: n };
     },
     async envia(eu) { if (site) { const r = await chama('hk_enviar', { p_chave: eu.id, p_nome: eu.nome, p_recorde: eu.recorde, p_km: eu.km }); if (r !== 'ok') throw new Error(r); return; } const db = await prazo(abre(), 10000); if (!db) throw new Error('sem ranking'); await prazo(db.doc('placar/' + eu.id).set({ nome: eu.nome, recorde: eu.recorde, km: eu.km, em: Date.now() }), 10000); },
+    // Corrida da Maré: vai sozinho a cada corrida; o servidor só muda a linha quando a pessoa bate o próprio recorde
+    async mareEnvia(id, dist) { if (!site) throw new Error('sem ranking'); const r = await chama('hk_mare_enviar', { p_chave: id, p_dist: dist }); if (r.status !== 'ok') throw new Error(r.status); return r.pos; },
+    async mareLista(id) { if (!site) throw new Error('sem ranking'); return (await chama('hk_mare_lista', { p_chave: id })).map(p => ({ ...p, id: p.eu ? id : 'p' + p.pos })); },
     async lista(eu) { if (site) return (await chama('hk_lista', { p_chave: eu || null })).map(p => ({ ...p, id: p.eu ? eu : 'p' + p.pos })); const db = await prazo(abre(), 10000); if (!db) throw new Error('sem ranking'); const s = await prazo(db.collection('placar').orderBy('recorde', 'desc').limit(50).get(), 10000); return s.docs.map(d => ({ id: d.id, ...d.data() })); }
   };
 }

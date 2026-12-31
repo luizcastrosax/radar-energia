@@ -1,7 +1,7 @@
 // Cadastro (apelido + senha) e progresso na nuvem. Sem e-mail nem telefone.
 // salvo.conta = {nome, versao, sujo}: versao = última versão da nuvem que este aparelho conhece; sujo = há algo por enviar.
 {
-  const FORA = ['id', 'conta', 'enviado', 'som', 'volume', 'vibra', 'calma']; // só deste aparelho
+  const FORA = ['id', 'conta', 'enviado', 'mareEnviado', 'som', 'volume', 'vibra', 'calma']; // só deste aparelho
   const copia = o => JSON.parse(JSON.stringify(o));
   const novaChave = () => 'j' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
   const longe = v => v ? v.volta * 1e6 + v.etapa * 1e4 + v.ponto : -1;
@@ -40,10 +40,10 @@
         if (!pode || !salvo.conta) return; if (salvo.conta.sujo) return envia();
         try { const r = await chama('hk_carregar', { p_chave: salvo.id }); if (r.status === 'fora') { salvo.conta = null; grava(); mudou(); } else if (r.nome !== salvo.conta.nome && !ocupado()) { salvo.nome = salvo.conta.nome = r.nome; grava(); mudou(); } if (r.status === 'ok' && r.versao > salvo.conta.versao && !salvo.conta.sujo && !ocupado()) { veste(r.progresso); salvo.nome = r.nome; salvo.conta.versao = r.versao; grava(); mudou(); } } catch (e) { }
       },
-      async cria(nome, senha) { const r = await chama('hk_criar', { p_chave: salvo.id, p_nome: nome, p_senha: senha, p_progresso: { ...pacote(), nome } }); if (r.status === 'ok') { salvo.nome = r.nome; salvo.conta = { nome: r.nome, versao: r.versao, sujo: false }; salvo.enviado = 0; grava(); mudou(); } return r.status; },
+      async cria(nome, senha) { const r = await chama('hk_criar', { p_chave: salvo.id, p_nome: nome, p_senha: senha, p_progresso: { ...pacote(), nome } }); if (r.status === 'ok') { salvo.nome = r.nome; salvo.conta = { nome: r.nome, versao: r.versao, sujo: false }; salvo.enviado = salvo.mareEnviado = 0; grava(); mudou(); } return r.status; },
       async entra(nome, senha) {
         const r = await chama('hk_entrar', { p_chave: salvo.id, p_nome: nome, p_senha: senha });
-        if (r.status === 'ok') { const aqui = pacote(), j = junta(r.progresso, aqui); if (longe(aqui.viagem) > longe(j.viagem)) j.viagem = aqui.viagem; veste(j); salvo.nome = r.nome; salvo.conta = { nome: r.nome, versao: r.versao, sujo: true }; salvo.enviado = 0; grava(); mudou(); envia(); }
+        if (r.status === 'ok') { const aqui = pacote(), j = junta(r.progresso, aqui); if (longe(aqui.viagem) > longe(j.viagem)) j.viagem = aqui.viagem; veste(j); salvo.nome = r.nome; salvo.conta = { nome: r.nome, versao: r.versao, sujo: true }; salvo.enviado = salvo.mareEnviado = 0; grava(); mudou(); envia(); }
         return r.status;
       },
       async sai() { if (salvo.conta.sujo) { await envia(); if (salvo.conta && salvo.conta.sujo) return false; } await chama('hk_sair', { p_chave: salvo.id }).catch(() => 0); return true; },

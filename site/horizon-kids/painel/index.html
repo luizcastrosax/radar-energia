@@ -71,9 +71,9 @@ input{font:700 16px Nunito,system-ui,sans-serif;min-height:48px;width:100%;borde
   function pessoas() {
     const f = $('busca').value.trim().toLowerCase(), l = dados.pessoas.filter(p => p.nome.toLowerCase().includes(f));
     $('pessoas').replaceChildren(...(l.length ? l.map(p => {
-      const d = el('div', undefined, 'pessoa' + (p.oculto ? ' oculto' : '')), s = el('span'), a = el('div', undefined, 'acoes'); s.append(el('b', p.nome), el('small', [p.recorde ? num(p.recorde) + ' m' : 'sem recorde', p.conta ? 'com cadastro' : 'sem cadastro', p.oculto ? 'fora do ranking' : '', p.bloqueado ? 'senha bloqueada por erros' : '', quando(p.visto)].filter(Boolean).join(' · ')));
+      const d = el('div', undefined, 'pessoa' + (p.oculto ? ' oculto' : '')), s = el('span'), a = el('div', undefined, 'acoes'); s.append(el('b', p.nome), el('small', [p.recorde ? 'Viagem ' + num(p.recorde) + ' m' : 'sem recorde na Viagem', p.mare ? 'Maré ' + num(p.mare) + ' m' : '', p.conta ? 'com cadastro' : 'sem cadastro', p.oculto ? 'fora do ranking' : '', p.bloqueado ? 'senha bloqueada por erros' : '', quando(p.visto)].filter(Boolean).join(' · ')));
       const bt = (t, fn) => { const b = el('button', t, 'leve'); b.onclick = fn; a.append(b); };
-      if (p.recorde) bt(p.oculto ? 'Mostrar' : 'Tirar do ranking', () => faz(p.oculto ? 'mostrar' : 'ocultar', p)); bt('Trocar apelido', () => edita(d, p, 'renomear', 'Novo apelido', 14)); if (p.conta) bt('Nova senha', () => edita(d, p, 'senha', 'Nova senha (4 ou mais)', 40)); d.append(s, a); return d;
+      if (p.recorde || p.mare) bt(p.oculto ? 'Mostrar' : 'Tirar do ranking', () => faz(p.oculto ? 'mostrar' : 'ocultar', p)); bt('Trocar apelido', () => edita(d, p, 'renomear', 'Novo apelido', 14)); if (p.conta) bt('Nova senha', () => edita(d, p, 'senha', 'Nova senha (4 ou mais)', 40)); d.append(s, a); return d;
     }) : [el('p', 'Nenhum jogador encontrado.')]));
   }
   function edita(d, p, acao, dica, max) { const velho = d.querySelector('.edita'); if (velho) velho.remove(); const f = el('form', undefined, 'edita'), i = el('input'); i.placeholder = dica; i.maxLength = max; i.setAttribute('aria-label', dica); i.autocomplete = 'off'; f.append(i, el('button', 'Salvar')); f.onsubmit = e => { e.preventDefault(); faz(acao, p, i.value.trim()); }; d.append(f); i.focus(); }
