@@ -3,7 +3,7 @@ window.HK = window.HK || {};
 HK.CFG = {
   faixas: [-2.2, 0, 2.2],
   vidas: 5, vidasMax: 6,
-  velMax: 27,   // m/s; a velocidade de cada praia está em velEtapa
+  velMax: 42,   // m/s; a velocidade de cada praia está em velEtapa
   gravidade: 34, pulo: 11.2, puloDuplo: 9.6,
   tempoDeslize: 0.72, invencivel: 2.2,
   palavra: 'HORIZONTAL', premioPalavra: 100,
@@ -65,7 +65,10 @@ HK.CFG = {
   // Desafios que se misturam na segunda metade de cada praia
   extras: { orla: ['siri', 'rolante', 'bike', 'onda'], dunas: ['siri', 'bugue', 'rolante'], vila: ['bike', 'fogos', 'siri'], mangue: ['buraco', 'siri'], falesia: ['bugue', 'rolante', 'siri', 'onda'], coqueiral: ['rolante', 'siri', 'bugue'], piscina: ['onda', 'siri', 'buraco'] },
   // m/s: toda praia começa em base e chega à velocidade máxima dela (topo) com ate% do caminho
-  velEtapa: { base: 10, topo: 19.5, porEtapa: .3, ate: .65, porVolta: 2 },
+  velEtapa: { base: 10, topo: 20.5, porEtapa: .3, ate: .5, porVolta: 2 },
+  // Disparada final: depois da última bandeira (de = 2/3 do caminho) acelera sem parar até quase a chegada. Bateu ali, volta à bandeira.
+  // aperto = segundos a menos entre um obstáculo e outro, da primeira para a última praia
+  disparada: { de: 2 / 3, ate: .93, vel: 32, porEtapa: .45, aperto: [.2, .3] },
   letraCada: [24, 14],
   ranking: { url: 'https://ekhfnkwmphktbjqxlfub.supabase.co/rest/v1/rpc/', chave: 'sb_publishable_UuG41Vu63-gS5EwveYtAGQ_S7TZZpeA' }, // chave pública, só alcança as funções do ranking
   // Climas usados nas fases da Aventura (ordem real da orla, do sul para o norte).

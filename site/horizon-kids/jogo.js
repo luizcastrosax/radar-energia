@@ -29,13 +29,14 @@
     if (E.chefe) W.larga(E.chefe.o); if (E.tiro) W.larga(E.tiro.o);
     obs = []; itens = []; moedas = []; portais = [];
     Object.assign(E, { dist: 0, tempo: 0, faixa: 1, x: 0, y: 0, vy: 0, saltos: 0, desliza: 0, giro: 0, vidas: C.vidas, inv: 0, fator: 1, cai: 0, fase: 0, letras: 0, seq: 0, seqT: 0, ganhas: 0, ima: 0, coco: 0, escudo: false, treme: 0,
-      proxLinha: 26, caminho: 1, linha: 0, proxLetra: 40, proxPoder: 95, bombas: 1, proxCaixa: random() < .65 ? 250 + random() * 600 : 1e9, novos: [], maxima: false, chefe: null, venceuChefe: false, tiro: null, voo: 0, proxPipa: random() < .55 ? 300 + random() * 350 : 1e9, proxEspecial: 3, viu: {}, dicas: [], marcos: [], rivais: [], chegou: 0, bateu: 0, banco: 0, andou: 0, volta: 0,  aulas: salvo.recorde ? [] : ['lado', 'cima', 'baixo'], novoRecorde: false, vel: C.velInicial, completas: 0 });
+      proxLinha: 26, caminho: 1, linha: 0, proxLetra: 40, proxPoder: 95, bombas: 1, proxCaixa: random() < .65 ? 250 + random() * 600 : 1e9, novos: [], maxima: false, retorno: 0, rec: null, chefe: null, venceuChefe: false, tiro: null, voo: 0, proxPipa: random() < .55 ? 300 + random() * 350 : 1e9, proxEspecial: 3, viu: {}, dicas: [], marcos: [], rivais: [], chegou: 0, bateu: 0, banco: 0, andou: 0, volta: 0,  aulas: salvo.recorde ? [] : ['lado', 'cima', 'baixo'], novoRecorde: false, vel: C.velInicial, completas: 0 });
     pintaLetras(); hud();
   }
 
   // ---------- geração da pista: sempre existe um caminho possível ----------
   const sorteia = l => l[floor(random() * l.length)];
-  const velEm = d => { const q = C.velEtapa; return min(C.velMax, q.base + (q.topo + q.porEtapa * E.etapa - q.base) * min(1, d / (C.cenarios[E.etapa].comp * q.ate)) + q.porVolta * (E.volta || 0)); };
+  const velEm = d => { const q = C.velEtapa; const comp = C.cenarios[E.etapa].comp, z = C.disparada, topo = q.topo + q.porEtapa * E.etapa, extra = E.chefe ? 0 : (z.vel + z.porEtapa * E.etapa - topo) * max(0, min(1, (d / comp - z.de) / (z.ate - z.de))); return min(C.velMax, q.base + (topo - q.base) * min(1, d / (comp * q.ate)) + extra + q.porVolta * (E.volta || 0)); };
+  const naDisparada = d => !E.chefe && !E.venceuChefe && d > C.cenarios[E.etapa].comp * C.disparada.de;
   function poe(tipo, s, x, extra) { const o = W.pega(tipo); o.position.set(x, 0, -s); const r = Object.assign({ o, tipo, s, x }, extra); obs.push(r); return r; }
   function moeda(s, x, y) { if (moedas.length < 155) moedas.push({ s, x, y }); }
   function linha(s) {
@@ -65,7 +66,7 @@
     else if (acao === 'desliza') for (let i = -2; i <= 2; i++) moeda(s + i * 1.5, x, .5);
     else if (random() < .8) for (let i = -2; i <= 3; i++) moeda(s + i * 1.5, x, .75);
     s += extra;
-    const vao = max(12, v * (1.28 - .22 * dif) + 3), meio = s + vao / 2;
+    const vao = max(12, v * (1.28 - .22 * dif - (naDisparada(s) ? C.disparada.aperto[0] + (C.disparada.aperto[1] - C.disparada.aperto[0]) * E.etapa / 13 : 0)) + 3), meio = s + vao / 2;
     if (meio > E.proxLetra) { item('letra', meio, F[p]); E.proxLetra = meio + C.letraCada[0] + random() * C.letraCada[1]; }
     else if (meio > E.proxCaixa) { item('caixa_surpresa', meio, F[p]); E.proxCaixa = 1e9; }
     else if (meio > E.proxPipa && s < K.comp * .7) { item('pipa', meio, F[p]); E.proxPipa = 1e9; }
@@ -160,7 +161,8 @@
     if (E.coco > 0) { HK.som.desliza(); E.treme = .2; return; }
     HK.som.bate(); E.treme = .5; if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) { }
     if (E.escudo) { E.escudo = false; E.inv = 1.2; aviso('A camisa segurou!'); return; }
-    E.vidas--; E.bateu++; if (!E.treino && salvo.viagem) { salvo.viagem.vidas = max(0, E.vidas); if (!E.vidas) salvo.viagem = null; salva(); } E.inv = C.invencivel; E.cai = 1; E.fator = .25; E.desliza = 0; E.fase = 0;
+    E.vidas--; E.bateu++; if (!E.treino && salvo.viagem) { salvo.viagem.vidas = max(1, E.vidas); salvo.viagem.b = E.bateu; if (!E.vidas) recomecaPraia(); salva(); }
+    if (E.vidas > 0 && E.rec && naDisparada(E.dist)) { E.retorno = 1; aviso('Quase!', `De volta à bandeira. ${E.vidas === 1 ? 'Última vida' : E.vidas + ' vidas'}`); mede('voltou', E.dist); } E.inv = C.invencivel; E.cai = 1; E.fator = .25; E.desliza = 0; E.fase = 0;
     if (E.vidas <= 0) acaba();
   }
 
@@ -192,7 +194,8 @@
     E.vel = velEm(E.dist) * E.fator * (E.coco > 0 ? 1.35 : 1);
     if (E.chegou) { E.chegou += dt; E.vel = max(0, E.vel * (1 - E.chegou / 1.1)); E.y = max(0, E.y - 6 * dt); E.dist += E.vel * dt; E.faixa = 1; E.x -= E.x * min(1, dt * 4); if (random() < .35) W.solta((random() - .5) * 6, 4, -1, sorteia(['#ff5a3c', '#ffce34', '#0046dc', '#ffffff', '#43b649']), 2, 3); if (E.chegou > 2.6) venceEtapa(); return; }
     E.dist += E.vel * dt;
-    if (!E.maxima && E.dist > C.cenarios[E.etapa].comp * C.velEtapa.ate) { E.maxima = true; aviso('Velocidade máxima!', 'Segure firme até a chegada'); HK.som.poder(); }
+    if (E.retorno > 0) { E.retorno -= dt; E.inv = 1; if (E.retorno <= 0) { comeca(E.etapa, E.treino, { ...E.rec, vidas: E.vidas, b: E.bateu }); return; } }
+    if (!E.maxima && !E.chefe && !E.venceuChefe && E.dist > C.cenarios[E.etapa].comp * C.disparada.ate - 60) { E.maxima = true; aviso('Velocidade máxima!', 'Segure firme até a chegada'); HK.som.poder(); }
     if (E.dicas.length && E.dist > E.dicas[0].s) aviso(...E.dicas.shift().t);
     if (E.rivais.length && metrosViagem() > E.rivais[0].recorde) { aviso('Você passou', String(E.rivais.shift().nome).slice(0, 14) + ' no ranking!'); HK.som.festa(); }
     for (const k of ['inv', 'ima', 'coco', 'desliza', 'seqT']) E[k] = max(0, E[k] - dt);
@@ -222,14 +225,15 @@
     for (const p of portais) if (!p.ok && E.dist > p.s) {
       p.ok = true; const K = C.cenarios[E.etapa];
       if (p.tipo === 'chegada') { E.chegou = .001; E.coco = E.ima = E.inv = E.desliza = E.giro = E.voo = 0; fimAula(); HK.som.musica(false); HK.som.festa(); aviso('Chegou!', K.nome); return; }
-      if (p.tipo === 'ponto') { salvaPonto(E.etapa, floor(p.s), E.volta); guarda(); mede('bandeira', p.s); HK.som.letra(); aviso('Ponto salvo!', `Faltam ${mil(K.comp - E.dist)} m`); }
+      if (p.tipo === 'ponto') { E.rec = { ponto: floor(p.s), g: E.ganhas, letras: E.letras, volta: E.volta }; salvaPonto(E.etapa, floor(p.s), E.volta); guarda(); mede('bandeira', p.s); if (p.s > K.comp * .5) { HK.som.poder(); aviso('Disparada final!', 'Bateu, volta para esta bandeira'); } else { HK.som.letra(); aviso('Ponto salvo!', `Faltam ${mil(K.comp - E.dist)} m`); } }
       else aviso(K.nome, HK.CHEFES[E.etapa] ? `${HK.CHEFES[E.etapa].nome} espera no fim` : `Chegada em ${K.comp - floor(E.dist - 14)} m`);
     }
     const fora = o => o.fim || o.s < E.dist - 9 || (o.voa && o.o.position.y < -5);
     const limpa = l => l.filter(o => { if (fora(o)) { W.larga(o.o); return false; } return true; });
     for (const o of obs) if (!o.voa && o.s < E.dist - 3) o.fim = true;
     obs = limpa(obs); itens = limpa(itens); portais = limpa(portais); moedas = moedas.filter(m => !m.fim && m.s > E.dist - 6);
-    aulas(); HK.som.ritmo(1 + .02 * E.etapa + (E.coco > 0 ? .12 : 0));
+    aulas(); HK.som.ritmo(1 + .02 * E.etapa + max(0, E.vel - 22) * .022 + (E.coco > 0 ? .12 : 0));
+    if (E.vel > 24 && !E.y && random() < dt * E.vel) W.solta(E.x + (random() - .5) * .7, .1, .5, '#ffffff', 1, 2.5);
   }
 
   // ---------- desenho ----------
@@ -265,7 +269,7 @@
     pipaV += ((jogando && E.voo > 0 ? 1 : 0) - pipaV) * s; pipa.visible = pipaV > .03; pipa.scale.setScalar(1.5 * pipaV); pipa.position.set(.12 * sin(t * 2), 3.25 + .1 * sin(t * 3), .1); pipa.rotation.z = .15 * sin(t * 2.3);
     // câmera
     let fov;
-    if (jogando) { fov = (retrato ? 70 : 56) + (E.coco > 0 ? 7 : 0); alvoPos.set(E.x * .72, 3.7 + E.y * (E.voo > 0 ? .75 : .25), retrato ? 6.6 : 6.3); alvoOlha.set(E.x * .62, 1.25 + E.y * (E.voo > 0 ? .7 : .2), -5); }
+    if (jogando) { fov = (retrato ? 70 : 56) + (E.coco > 0 ? 7 : 0) + (calmo ? 0 : min(15, max(0, E.vel - 20) * 1.05)); alvoPos.set(E.x * .72, 3.7 + E.y * (E.voo > 0 ? .75 : .25), retrato ? 6.6 : 6.3); alvoOlha.set(E.x * .62, 1.25 + E.y * (E.voo > 0 ? .7 : .2), -5); }
     else if (E.modo === 'loja') { fov = 42; const l = retrato ? 0 : 1.0; const pe = vitrine === 'tenis', d = pe ? (retrato ? 4.4 : 3.5) : (retrato ? 5.4 : 4.4); alvoPos.set(-l, pe ? .95 : 1.35, d); alvoOlha.set(-l, retrato ? (pe ? .2 : .42) : (pe ? .5 : .95), 0); }
     else { fov = retrato ? 48 : 44; const l = retrato ? 0 : 1.45; alvoPos.set(-l, 1.15, retrato ? 5.3 : 4.2); alvoOlha.set(-l, retrato ? (caido ? .3 : .5) : .95, 0); if (caido) alvoPos.x += E.x, alvoOlha.x += E.x; }
     const k = corte ? 1 : 1 - exp(-dt * (jogando ? 7 : 4)); corte = false;
@@ -291,13 +295,15 @@
     for (const r of liberaRaros()) E.novos.push(r.nome + ' (raro)'); salva(); if (salvo.nome && salvo.enviado !== salvo.recorde) registra();
   }
   function salvaPonto(etapa, ponto, volta) { if (E.treino) return; const zero = !ponto; salvo.viagem = { etapa, ponto, volta, vidas: E.vidas, letras: E.letras, g: zero ? 0 : E.ganhas, b: zero ? 0 : E.bateu }; }
-  function comeca(etapa, treino) {
+  // Sem vidas, a viagem não acaba: volta ao começo da mesma praia, com as vidas cheias
+  function recomecaPraia() { salvo.viagem = { etapa: E.etapa, ponto: 0, volta: E.volta, vidas: C.vidas, letras: E.letras, g: 0, b: 0 }; }
+  function comeca(etapa, treino, rec) {
     HK.som.abre(); W.prepara(C.cenarios[etapa].cena); E.etapa = etapa; E.treino = !!treino; zera();
-    const v = salvo.viagem; if (!treino && v) { E.volta = v.volta; E.vidas = v.vidas; E.dist = E.andou = v.ponto; E.maxima = v.ponto > C.cenarios[etapa].comp * C.velEtapa.ate; E.ganhas = E.banco = v.g; E.bateu = v.b; E.letras = v.letras || 0; }
-    const K = C.cenarios[etapa], d = E.dist; E.marcos = [{ tipo: 'portal', s: d + 14 }, { tipo: 'ponto', s: K.comp / 3 }, { tipo: 'ponto', s: K.comp * 2 / 3 }, { tipo: 'chegada', s: K.comp }].filter(q => !(q.tipo === 'chegada' && HK.CHEFES[etapa]) && !(q.tipo === 'portal' && d > K.comp * .9)).filter(q => q.tipo !== 'ponto' || (q.s > d + 5 && !treino));
-    E.proxLinha = d + 26; E.proxLetra += d; E.proxPoder += d * .5; if (d) E.proxCaixa = 1e9; if (d || Object.keys(salvo.etapas).length) E.aulas = [];
+    const v = rec || (treino ? null : salvo.viagem); if (v) { E.volta = v.volta; E.vidas = v.vidas; E.dist = E.andou = v.ponto; if (v.ponto) E.rec = { ponto: v.ponto, g: v.g, letras: v.letras, volta: v.volta }; E.ganhas = E.banco = v.g; E.bateu = v.b; E.letras = v.letras || 0; }
+    const K = C.cenarios[etapa], d = E.dist; E.marcos = [{ tipo: 'portal', s: d + 14 }, { tipo: 'ponto', s: K.comp / 3 }, { tipo: 'ponto', s: K.comp * 2 / 3 }, { tipo: 'chegada', s: K.comp }].filter(q => !(q.tipo === 'chegada' && HK.CHEFES[etapa]) && !(q.tipo === 'portal' && d > K.comp * .9)).filter(q => q.tipo !== 'ponto' || q.s > d + 5);
+    E.proxLinha = d + (d ? 42 : 26); E.proxLetra += d; E.proxPoder += d * .5; if (d) E.proxCaixa = 1e9; if (d || Object.keys(salvo.etapas).length) E.aulas = [];
     E.rivais = []; if (!treino) HK.ranking.lista(salvo.id).then(l => { E.rivais = l.filter(p => p.id !== salvo.id && p.recorde > metrosViagem()).sort((a, b) => a.recorde - b.recorde); }, () => { });
-    pintaLetras(); hudAntes = ''; hud(); gera(); modo('jogo'); $('chefe').hidden = true; mede('comecou', d); corte = false; HK.som.ritmo(1); HK.som.musica(true); document.activeElement.blur();
+    pintaLetras(); hudAntes = ''; hud(); gera(); modo('jogo'); $('chefe').hidden = true; if (!rec) mede('comecou', d); corte = false; if (rec) aviso('Vai de novo!', 'Disparada final'); HK.som.ritmo(1); HK.som.musica(true); document.activeElement.blur();
   }
   function segueViagem() { if (!salvo.viagem) { salvo.viagem = { etapa: 0, ponto: 0, volta: 0, vidas: C.vidas, letras: 0, g: 0, b: 0 }; salva(); } comeca(salvo.viagem.etapa); }
   const mede = (t, v) => HK.mede(salvo.id, t, E.etapa, v);
@@ -322,8 +328,8 @@
       E.treino ? ['Correr de novo', () => comeca(i, true)] : [ultima ? 'Começar outra volta' : `Seguir: ${C.cenarios[i + 1].nome}`, segueViagem]);
   }
   function acaba() {
-    const K = C.cenarios[E.etapa], i = E.etapa; mede('perdeu', E.dist); guarda(); if (!E.treino) { salvo.viagem = null; salva(); } HK.som.musica(false); E.novoRecorde ? HK.som.festa() : HK.som.fim();
-    fim(E.treino ? 'Quase lá!' : E.novoRecorde ? 'Novo recorde!' : 'Fim da viagem', 0, `${E.treino ? '' : `Você chegou até ${K.nome}. `}${E.chefe ? `Faltou vencer: ${E.chefe.nome}.` : `Faltaram ${max(1, floor(K.comp - E.dist))} m para a chegada.`}`, E.treino ? ['Tentar de novo', () => comeca(i, true)] : ['Nova viagem', segueViagem]);
+    const K = C.cenarios[E.etapa], i = E.etapa; mede('perdeu', E.dist); guarda(); if (!E.treino) { recomecaPraia(); salva(); } HK.som.musica(false); E.novoRecorde ? HK.som.festa() : HK.som.fim();
+    fim(E.treino ? 'Quase lá!' : E.novoRecorde ? 'Novo recorde!' : 'Quase lá!', 0, `${E.chefe ? `Faltou vencer: ${E.chefe.nome}.` : `Faltaram ${max(1, floor(K.comp - E.dist))} m para a chegada.`}${E.treino ? '' : ' Você volta ao começo desta praia com 5 vidas.'}`, E.treino ? ['Tentar de novo', () => comeca(i, true)] : ['Tentar de novo', segueViagem]);
   }
   function fim(titulo, estrelas, texto, [rotulo, acao]) {
     $('fim-t').textContent = titulo; $('f-m').textContent = mil(E.treino ? E.dist : metrosViagem()) + ' m'; $('f-c').textContent = E.ganhas; $('f-r').textContent = mil(salvo.recorde) + ' m'; $('f-p').textContent = E.novos.length ? 'Novo no armário: ' + E.novos.join(', ') + '. ' + texto : texto;
