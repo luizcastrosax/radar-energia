@@ -66,7 +66,9 @@
     const matPano = new THREE.MeshPhongMaterial({ shininess: 18, specular: 0x222222, side: THREE.DoubleSide }), matManga = matPano.clone(), roupa = pano.map(({ j, g, manga }) => { const o = new THREE.Mesh(g, manga ? matManga : matPano); o.castShadow = true; o.frustumCulled = false; o.visible = false; j.add(o); return o; });
     const ROSTO = { normal: [0, 0, 1], foco: [-.022, -.32, .9], susto: [.045, .22, 1.28], alegre: [.03, .12, 1.08] }, cara = [0, 0, 1];
     let pisca = 2, atual = 'parado';
+    const gestos = HK.criaGestos(raiz, mat);
     const M = {
+      gestos, roteiro: null, corpo: { y: 0, x: 0, incl: 0, vira: 0, rosto: 'normal' }, // roteiro = gestos do próximo quadro (ver gestos.js)
       grupo, pivo, gira, mat,
       // estado: nome do clipe; fase: 0..1 dentro dele
       anima(estado, fase, dt, extra) {
@@ -79,7 +81,7 @@
           if (n === estado) a.time = (fase % 1) * a.getClip().duration;
           else if (n === 'parado') a.time = ((extra || 0) % 1) * a.getClip().duration;
         }
-        mixer.update(0);
+        gestos.solta(); mixer.update(0); this.corpo = gestos.passo(dt, this.roteiro); if (!this.roteiro && estado === 'aceno') gestos.maos('aberta'); this.roteiro = null;
         pisca -= dt; if (pisca < -.13) pisca = 1.6 + Math.random() * 3;
         const f = pisca < 0 ? .12 : 1; for (const o of olhos) { o.scale.y = f * cara[2]; o.scale.x = cara[2]; }
       },

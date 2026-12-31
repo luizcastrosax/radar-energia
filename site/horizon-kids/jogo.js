@@ -109,7 +109,7 @@
   });
   addEventListener('keyup', e => { if (AV) AV.tecla(e, false); });
   let ini = null;
-  cv.addEventListener('pointerdown', e => { ini = { x: e.clientX, y: e.clientY, t: performance.now() }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerdown', e => { if (E.modo === 'inicio' && M) { M.gestos.proximo(); HK.som.abre(); HK.som.pulo(); } ini = { x: e.clientX, y: e.clientY, t: performance.now() }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e => {
     if (!ini || ini.feito) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (max(abs(dx), abs(dy)) < (E.modo === 'mare' ? 18 : 24)) return;
     const c = E.modo === 'mare' ? MR.cmd : cmd; ini.feito = true; abs(dx) > abs(dy) ? c.lado(dx > 0 ? 1 : -1) : dy < 0 ? c.cima() : c.baixo();
@@ -253,16 +253,16 @@
     // mascote
     const s = 1 - exp(-dt * 12);
     let clipe = 'parado', fase = (t / 3) % 1;
-    if (E.modo === 'inicio' || E.modo === 'ranking' || E.modo === 'mapa' || E.modo === 'etapas') { const c = t % 6; if (c < 2.2) { clipe = 'aceno'; fase = c / 2.2; } }
+    if (E.modo === 'inicio' || E.modo === 'ranking' || E.modo === 'mapa' || E.modo === 'etapas') M.roteiro = calmo ? 'calmo' : 'casa';
     else if (caido) { clipe = 'parado'; }
     if (jogando) { if (E.modo === 'jogo') E.fase += E.vel * dt * .125; clipe = 'correr'; fase = E.fase; if (E.y > .02) { clipe = E.saltos > 1 ? 'duplo' : 'pulo'; fase = E.voo > 0 ? .5 + .06 * sin(t * 4) : max(.28, min(.72, .5 - E.vy * .02)); } if (E.desliza > 0) { clipe = 'deslizar'; fase = .5; } if (E.cai > 0) { clipe = 'cair'; fase = .02 + .97 * (1 - E.cai); } if (E.chegou > .9) { clipe = 'aceno'; fase = min(.99, (E.chegou - .9) / 1.7); } }
     if (E.modo === 'loja') clipe = 'parado';
-    M.anima(clipe, fase, dt, t / 3);
+    M.anima(clipe, fase, dt, t / 3); const corpo = M.corpo; if (!jogando) M.rosto(corpo.rosto, s); else if (E.modo === 'jogo') M.rosto('normal', s);
     const viraAlvo = jogando ? (E.chegou > .8 ? 0 : PI) : E.modo === 'loja' && vitrine === 'pescoco' ? vira : E.modo === 'loja' ? .55 + .5 * sin(t * .8) : .12 * sin(t * .7); vira += (viraAlvo - vira) * s;
     if (E.modo === 'loja' && vitrine === 'pescoco') vira = (vira + dt * .9 + PI) % (PI * 2) - PI;
-    M.pivo.rotation.y = vira; A.anima(t, jogando ? min(1, E.vel / 22) : .06);
+    M.pivo.rotation.y = vira + corpo.vira; A.anima(t, jogando ? min(1, E.vel / 22) : .06);
     inclina += ((jogando ? (C.faixas[E.faixa] - E.x) * .16 : 0) - inclina) * s; deita += ((jogando && E.desliza > 0 ? 1.05 : 0) - deita) * (1 - exp(-dt * 18));
-    M.grupo.position.set(E.x, E.y - deita * .53, 0); M.grupo.rotation.set(0, -inclina * 1.4, -inclina);
+    M.grupo.position.set(E.x + corpo.x, E.y - deita * .53 + corpo.y, 0); M.grupo.rotation.set(0, -inclina * 1.4, -inclina + corpo.incl);
     M.gira.rotation.x = -deita + (E.giro > 0 ? (1 - E.giro) * PI * 2 : 0);
     M.grupo.visible = !(jogando && E.inv > 0 && E.coco <= 0 && floor(t * 12) % 2);
     M.mat.emissive.setRGB(E.coco > 0 ? .16 + .1 * sin(t * 20) : 0, E.coco > 0 ? .13 : 0, E.escudo ? .16 : 0);
@@ -275,7 +275,7 @@
     let fov;
     if (jogando) { fov = (retrato ? 70 : 56) + (E.coco > 0 ? 7 : 0) + (calmo ? 0 : min(15, max(0, E.vel - 20) * 1.05)); alvoPos.set(E.x * .72, 3.7 + E.y * (E.voo > 0 ? .75 : .25), retrato ? 6.6 : 6.3); alvoOlha.set(E.x * .62, 1.25 + E.y * (E.voo > 0 ? .7 : .2), -5); }
     else if (E.modo === 'loja') { fov = 42; const l = retrato ? 0 : 1.0; const pe = vitrine === 'tenis', d = pe ? (retrato ? 4.4 : 3.5) : (retrato ? 5.4 : 4.4); alvoPos.set(-l, pe ? .95 : 1.35, d); alvoOlha.set(-l, retrato ? (pe ? .2 : .42) : (pe ? .5 : .95), 0); }
-    else { fov = retrato ? 48 : 44; const l = retrato ? 0 : 1.45; alvoPos.set(-l, 1.15, retrato ? 5.3 : 4.2); alvoOlha.set(-l, retrato ? (caido ? .3 : .08) : .95, 0); if (caido) alvoPos.x += E.x, alvoOlha.x += E.x; }
+    else { fov = retrato ? 48 : 44; const l = retrato ? 0 : 1.45; alvoPos.set(-l, retrato && !caido ? 1.35 : 1.15, retrato ? (caido ? 5.3 : 6) : 4.5); alvoOlha.set(-l, retrato ? (caido ? .3 : .3) : .95, 0); if (caido) alvoPos.x += E.x, alvoOlha.x += E.x; }
     const k = corte ? 1 : 1 - exp(-dt * (jogando ? 7 : 4)); corte = false;
     cam.position.lerp(alvoPos, k); olha.lerp(alvoOlha, k); cam.fov += (fov - cam.fov) * k; cam.updateProjectionMatrix();
     E.treme = max(0, E.treme - dt); cam.lookAt(olha); if (E.treme && !calmo) cam.rotation.z += sin(t * 70) * E.treme * .05;
