@@ -2,8 +2,19 @@
 {
   let ac, geral, musica, volume = 1, ligado = true, tocando = false, passo = 0, prox = 0, relogio, ritmo = 1;
   const nota = n => 440 * Math.pow(2, (n - 69) / 12);
+  // iPhone no modo silencioso: som de página sai só no fone. Declarar o jogo como "reprodução" (iOS 17+) libera o alto-falante;
+  // nos mais antigos, um áudio mudo em repetição tem o mesmo efeito. Com o som desligado no jogo, volta ao normal.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); let mudo;
+  function altoFalante() {
+    const s = navigator.audioSession; if (s) { try { s.type = ligado ? 'playback' : 'ambient'; } catch (e) { } return; } if (!IOS) return;
+    if (!mudo) { const n = 4000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), t = (p, x) => [...x].forEach((c, i) => b[p + i] = c.charCodeAt(0)); t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, n, true); mudo = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); mudo.loop = true; mudo.setAttribute('playsinline', ''); mudo.setAttribute('x-webkit-airplay', 'deny'); }
+    if (ligado) { const p = mudo.play(); if (p) p.catch(() => { }); } else mudo.pause();
+  }
+  // O iOS só libera áudio no fim do toque, e às vezes o interrompe (ligação, outro app): cada toque confere e retoma
+  for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, () => { if (ac && ligado && !document.hidden && (ac.state !== 'running' || (mudo && mudo.paused))) abre(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { if (mudo) mudo.pause(); if (ac.state === 'running') ac.suspend(); } else abre(); });
   function abre() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    altoFalante(); if (ac) { if (ac.state !== 'running') { const p = ac.resume(); if (p) p.catch(() => { }); } return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     ac = new A(); geral = ac.createGain(); geral.gain.value = ligado ? .55 * volume : 0; geral.connect(ac.destination);
     musica = ac.createGain(); musica.gain.value = .5; musica.connect(geral);
@@ -40,7 +51,7 @@
   const ef = f => (...a) => { if (ac && ligado) f(ac.currentTime, ...a); };
   HK.som = {
     abre, get ligado() { return ligado; },
-    liga(v) { ligado = v; if (geral) geral.gain.value = v ? .55 * volume : 0; },
+    liga(v) { ligado = v; if (geral) geral.gain.value = v ? .55 * volume : 0; if (ac) altoFalante(); },
     volume(v) { volume = v; if (geral) geral.gain.value = ligado ? .55 * v : 0; },
     musica(v) { if (!ac) return; tocando = v; clearInterval(relogio); if (v) { prox = ac.currentTime + .06; relogio = setInterval(agenda, 45); } },
     ritmo(v) { ritmo = v; },
