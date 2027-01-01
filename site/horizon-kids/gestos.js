@@ -31,7 +31,8 @@
     voa: { dur: 1e9, f: t => ({ D: [2.3, 0, .1, 0, .5], E: [.15 + onda(t, 5, .08), 0, .1, 0, 0], mD: 'fechada', mE: 'fechada', incl: onda(t, 2.2, .1), y: onda(t, 3, .08), rosto: 'alegre' }) },
     espada: { dur: 1e9, f: (t, e) => ({ D: [1.05 + .45 * e, -.5 * e, .95 - .75 * e, 0, .35 + .6 * e], E: [.45 + onda(t, 13, .3), 0, .3, 0, 0], mD: 'fechada', mE: 'fechada', giro: e > 0 ? -(1 - e) * PI * 2 : 0, rosto: 'foco' }) }
   });
-  const ROTEIRO = { voa: ['voa'], espada: ['espada'], casa: ['tchau', 'respira', 'joia', 'danca', 'respira', 'aponta', 'gira', 'tchau', 'paz', 'respira', 'comemora'], festa: ['comemora', 'gira', 'danca', 'paz', 'tchau'], calmo: ['tchau', 'respira', 'joia', 'respira'] };
+  GESTOS.jet = { dur: 1e9, f: t => ({ D: [.1, -.95 + onda(t, 9, .03), 0, -.45, 0], E: [.1, -.95 - onda(t, 9, .03), 0, -.45, 0], mD: 'fechada', mE: 'fechada', y: onda(t, 6, .02), rosto: 'foco' }) };
+  const ROTEIRO = { jet: ['jet'], voa: ['voa'], espada: ['espada'], casa: ['tchau', 'respira', 'joia', 'danca', 'respira', 'aponta', 'gira', 'tchau', 'paz', 'respira', 'comemora'], festa: ['comemora', 'gira', 'danca', 'paz', 'tchau'], calmo: ['tchau', 'respira', 'joia', 'respira'] };
 
   HK.criaGestos = (raiz, mat) => {
     const J = {}, maos = { D: {}, E: {} }; for (const l of ['D', 'E']) for (const n of ['Ombro', 'Cotovelo', 'Pulso']) { const o = raiz.getObjectByName(`${n} ${l}`) || raiz.getObjectByName(`${n}_${l}`); J[n + l] = { o, base: o.quaternion.clone() }; }

@@ -331,6 +331,6 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
       const k = corte ? 1 : 1 - exp(-dt * (fim ? 4 : 9)); corte = false; cam.position.lerp(pos, k); olha.lerp(alvo, k); cam.fov += (fov - cam.fov) * k; cam.updateProjectionMatrix(); S.treme = max(0, S.treme - dt); cam.lookAt(olha); if (S.treme && !calmo) cam.rotation.z += sin(t * 70) * S.treme * .05; render();
     }
 
-    return { palco: (...a) => PD.palco(...a), acompanha: (...a) => PD.acompanha(...a), segue: (...a) => PD.segue(...a), carinho: () => PD.carinho(), onde: v => PD.onde(v), festejaCao: () => PD.festeja(), faseEm, folgaEm, praiaEm, get S() { return S; }, cmd, comeca, limpa, passo, desenha, hud, guarda, resumo, pontos, carteira, velEm, conta() { S.conta = 3; $('m-conta').textContent = 3; $('m-conta').hidden = false; }, ativo: () => S && !S.acabou, sai() { if (S && !S.contado) { S.contado = true; guarda(); } } };
+    return { palco: (...a) => PD.palco(...a), acompanha: (...a) => PD.acompanha(...a), segue: (...a) => PD.segue(...a), carona: (...a) => PD.carona(...a), carinho: () => PD.carinho(), onde: v => PD.onde(v), festejaCao: () => PD.festeja(), faseEm, folgaEm, praiaEm, get S() { return S; }, cmd, comeca, limpa, passo, desenha, hud, guarda, resumo, pontos, carteira, velEm, conta() { S.conta = 3; $('m-conta').textContent = 3; $('m-conta').hidden = false; }, ativo: () => S && !S.acabou, sai() { if (S && !S.contado) { S.contado = true; guarda(); } } };
   };
 }

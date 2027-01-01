@@ -59,7 +59,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fundo)}button:f
 #pad{position:absolute;left:22px;bottom:34px;width:120px;height:120px;border-radius:50%;background:#0a2a8a55;border:3px solid #ffffffa0;display:grid;place-items:center}#bola{width:54px;height:54px;border-radius:50%;background:#fff}
 #botoes{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:190px;height:190px;pointer-events:none}#b-pula{position:absolute;right:0;bottom:0;width:96px;height:96px}#b-gira{position:absolute;right:106px;bottom:0;background:var(--azul);color:#fff;box-shadow:0 5px 0 var(--fundo)}#b-bomba{position:absolute;right:6px;bottom:108px;width:76px;height:76px;background:#2f9e44;color:#fff;box-shadow:0 5px 0 #17632a}
 #t-mapa,#t-etapas{background:#0a2a8a66}#t-etapas{justify-content:flex-start}.lista-f{display:grid;gap:12px;width:100%;max-width:520px;pointer-events:auto;overflow-y:auto;padding:4px 4px 10px}.lista-f button{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;color:#0a2a8a;padding:12px 16px;font-size:19px}.lista-f button:disabled{background:#c5d1ec;color:#43558a;box-shadow:none;cursor:default}.lista-f b{font:400 36px 'Lilita One',sans-serif;color:var(--azul)}.lista-f button:disabled b{color:inherit}.lista-f span{flex:1}.lista-f small{display:block;font:700 14px Nunito,sans-serif}.lista-f i{display:flex}
-.lista-f svg{width:24px;fill:#c5d1ec}.lista-f svg.on,.estrelas svg.on{fill:#ffb400}.estrelas{display:flex;gap:6px}.estrelas svg{width:64px;fill:#ffffff80;filter:drop-shadow(0 3px 0 #0a2a8a)}
+#k-linha{display:flex;align-items:center;gap:10px;margin-top:10px}#k-ilha{background:var(--coral);border-radius:9px;padding:0 10px;font-size:15px;line-height:26px;flex:none}#k-trilha{flex:1;max-width:220px;height:10px;border-radius:6px;background:#0a2a8a99;overflow:hidden}#k-trilha i{display:block;height:100%;width:var(--p,0%);background:#fff;border-radius:6px}#k-turbo,#k-chefe{margin-top:8px;width:150px;background:#0a2a8ae0;border-radius:12px;padding:5px 10px 8px;font-size:14px;font-weight:900}#k-turbo i,#k-chefe i{display:block;height:8px;border-radius:5px;background:#ffffff33;margin-top:3px;overflow:hidden}#k-turbo u,#k-chefe u{display:block;height:100%;background:var(--sol);border-radius:5px}#k-turbo.on{background:#ff5a3c}#k-turbo.on u{background:#fff}#k-chefe{position:absolute;left:50%;top:166px;transform:translateX(-50%);width:230px;text-align:center}#k-chefe u{background:#ff5a3c}#k-atira{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:104px;height:104px;background:#12b5e8;color:#fff;box-shadow:0 5px 0 #0a6f95;font-size:18px;pointer-events:auto}#k-gotas{display:flex;justify-content:center;gap:3px;margin-top:5px}#k-gotas i{width:8px;height:8px;border-radius:50%;background:#ffffff40}#k-gotas i.on{background:#fff}.lista-f button.jet{background:#12b5e8;color:#fff}.lista-f svg{width:24px;fill:#c5d1ec}.lista-f svg.on,.estrelas svg.on{fill:#ffb400}.estrelas{display:flex;gap:6px}.estrelas svg{width:64px;fill:#ffffff80;filter:drop-shadow(0 3px 0 #0a2a8a)}
 #t-pausa{z-index:4}
 .grande small{display:block;font:900 14px/1.1 Nunito,sans-serif}#t-inicio .dupla{flex-wrap:nowrap}#t-inicio .dupla .grande{font-size:24px;min-height:60px;padding:6px 22px}#t-inicio #correr{padding:8px 52px;font-size:34px}
 #i-mare,#i-rec{display:block}@media(max-width:480px){#teclas{display:none}}
@@ -137,6 +137,20 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
   <div id="lista-e" class="lista-f"></div>
 </section>
 
+<section id="t-jet" hidden>
+  <header class="barra"><div class="chip vidas" id="k-vidas" role="img"></div><div class="chip num"><i class="moeda"></i><span id="k-moe">0</span></div><button id="k-pausa" class="pausar" aria-label="Pausar"></button></header>
+  <div id="k-linha"><span id="k-ilha" class="num">Ilha 1/9</span><div id="k-trilha"><i></i></div></div>
+  <div id="k-turbo"></div><div id="k-chefe" hidden></div>
+  <div id="k-dica" class="dica" hidden></div>
+  <button id="k-atira" class="acao">Atirar<div id="k-gotas"></div></button>
+</section>
+<section id="t-jet-fim" class="coluna" hidden>
+  <h2 id="w-t"></h2>
+  <div class="baixo"><div id="w-e" class="estrelas" role="img"></div>
+    <dl><div><dt>Ilhas</dt><dd class="num" id="w-i"></dd></div><div><dt>Manobras</dt><dd class="num" id="w-m"></dd></div><div><dt>Pontos</dt><dd class="num" id="w-p"></dd></div></dl>
+    <p class="legenda" id="w-x"></p><button class="grande" id="w-vai"></button><button id="w-zero" hidden>Começar da ilha 1</button>
+    <div class="fila"><button id="w-mapa">Fases</button><button id="w-casa">Início</button></div></div>
+</section>
 <section id="t-mapa" class="coluna" hidden>
   <div class="topo"><h2>Aventura</h2><button id="fecha-mapa">Voltar</button></div>
   <div id="fases" class="lista-f"></div>
@@ -217,27 +231,29 @@ addEventListener('error', () => { const c = document.getElementById('carrega'); 
 </script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
-<script src="config.js?v=23"></script>
-<script src="mascote-glb.js?v=23"></script>
-<script src="gestos.js?v=23"></script>
-<script src="mascote.js?v=23"></script>
-<script src="mundo.js?v=23"></script>
-<script src="cenarios.js?v=23"></script>
-<script src="chefes.js?v=23"></script>
-<script src="medida.js?v=23"></script>
-<script src="itens.js?v=23"></script>
-<script src="som.js?v=23"></script>
-<script src="ranking.js?v=23"></script>
-<script src="conta.js?v=23"></script>
-<script src="fases.js?v=23"></script>
-<script src="aventura.js?v=23"></script>
-<script src="temas.js?v=23"></script>
-<script src="pontos.js?v=23"></script>
-<script src="poderes.js?v=23"></script>
-<script src="roupas.js?v=23"></script>
-<script src="truques.js?v=23"></script>
-<script src="mare.js?v=23"></script>
-<script src="jogo.js?v=23"></script>
-<script src="instalar.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="mascote-glb.js?v=24"></script>
+<script src="gestos.js?v=24"></script>
+<script src="mascote.js?v=24"></script>
+<script src="mundo.js?v=24"></script>
+<script src="cenarios.js?v=24"></script>
+<script src="chefes.js?v=24"></script>
+<script src="medida.js?v=24"></script>
+<script src="itens.js?v=24"></script>
+<script src="som.js?v=24"></script>
+<script src="ranking.js?v=24"></script>
+<script src="conta.js?v=24"></script>
+<script src="fases.js?v=24"></script>
+<script src="aventura.js?v=24"></script>
+<script src="temas.js?v=24"></script>
+<script src="pontos.js?v=24"></script>
+<script src="poderes.js?v=24"></script>
+<script src="roupas.js?v=24"></script>
+<script src="truques.js?v=24"></script>
+<script src="jetmodelos.js?v=24"></script>
+<script src="jet.js?v=24"></script>
+<script src="mare.js?v=24"></script>
+<script src="jogo.js?v=24"></script>
+<script src="instalar.js?v=24"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@
   const cv = $('cena'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
   R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 400), W = HK.criaMundo(cena);
-  let M, A, AV, MR, vitrine = 'tenis', dpr = min(devicePixelRatio || 1, 2), larg = 1, alt = 1;
+  let M, A, AV, MR, JT, vitrine = 'tenis', dpr = min(devicePixelRatio || 1, 2), larg = 1, alt = 1;
   function ajusta() { larg = innerWidth; alt = innerHeight; R.setPixelRatio(dpr); R.setSize(larg, alt, false); cam.aspect = larg / alt; cam.updateProjectionMatrix(); }
   addEventListener('resize', ajusta); ajusta();
 
@@ -97,10 +97,12 @@
   }
   $('j-bomba').onpointerdown = e => { e.preventDefault(); soltaBomba(); };
   const TECLA = { KeyB: soltaBomba, KeyK: soltaBomba, ArrowLeft: () => cmd.lado(-1), KeyA: () => cmd.lado(-1), ArrowRight: () => cmd.lado(1), KeyD: () => cmd.lado(1), ArrowUp: cmd.cima, KeyW: cmd.cima, Space: cmd.cima, ArrowDown: cmd.baixo, KeyS: cmd.baixo, ShiftLeft: cmd.baixo };
+  const TECLA_J = { ArrowLeft: () => JT.cmd.lado(-1), KeyA: () => JT.cmd.lado(-1), ArrowRight: () => JT.cmd.lado(1), KeyD: () => JT.cmd.lado(1), ArrowUp: () => JT.cmd.cima(), KeyW: () => JT.cmd.cima(), ArrowDown: () => JT.cmd.baixo(), KeyS: () => JT.cmd.baixo(), Space: () => JT.cmd.atira(), KeyX: () => JT.cmd.atira(), KeyB: () => JT.cmd.atira() };
   const TECLA_M = { ArrowLeft: () => MR.cmd.lado(-1), KeyA: () => MR.cmd.lado(-1), ArrowRight: () => MR.cmd.lado(1), KeyD: () => MR.cmd.lado(1), ArrowUp: () => MR.cmd.cima(), KeyW: () => MR.cmd.cima(), Space: () => MR.cmd.cima(), ArrowDown: () => MR.cmd.baixo(), KeyS: () => MR.cmd.baixo() };
   addEventListener('keydown', e => {
     if (E.modo === 'fase') { if (e.code === 'KeyP' || e.code === 'Escape') pausa(); else AV.tecla(e, true); return; }
     if (e.repeat) return;
+    if (E.modo === 'jet') { const f = TECLA_J[e.code]; if (f) { e.preventDefault(); f(); } else if (e.code === 'KeyP' || e.code === 'Escape') pausa(); return; }
     if (E.modo === 'mare') { const f = TECLA_M[e.code]; if (f) { e.preventDefault(); f(); } else if (e.code === 'KeyP' || e.code === 'Escape') pausa(); return; }
     if (E.modo === 'jogo') { if (TECLA[e.code]) { e.preventDefault(); TECLA[e.code](); } else if (e.code === 'KeyP' || e.code === 'Escape') pausa(); }
     else if (E.modo === 'pausa' && (e.code === 'KeyP' || e.code === 'Escape')) volta();
@@ -111,10 +113,10 @@
   let ini = null; const pCao = new THREE.Vector3(), tocouCao = e => { const p = MR.onde(pCao); if (!p) return false; const d = cam.position.distanceTo(p); p.project(cam); const r = alt / d * .85; return Math.hypot((p.x + 1) / 2 * larg - e.clientX, (1 - p.y) / 2 * alt - e.clientY) < max(44, r * .75); };
   cv.addEventListener('pointerdown', e => { if ((E.modo === 'inicio' || E.modo === 'loja' || E.modo === 'mare-fim') && M && tocouCao(e)) { HK.som.abre(); MR.carinho(); } else if (E.modo === 'inicio' && M) { M.gestos.proximo(); HK.som.abre(); HK.som.pulo(); } ini = { x: e.clientX, y: e.clientY, t: performance.now() }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e => {
-    if (!ini || ini.feito) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (max(abs(dx), abs(dy)) < (E.modo === 'mare' ? 18 : 24)) return;
-    const c = E.modo === 'mare' ? MR.cmd : cmd; ini.feito = true; abs(dx) > abs(dy) ? c.lado(dx > 0 ? 1 : -1) : dy < 0 ? c.cima() : c.baixo();
+    if (!ini || ini.feito) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (max(abs(dx), abs(dy)) < (E.modo === 'mare' || E.modo === 'jet' ? 18 : 24)) return;
+    const c = E.modo === 'mare' ? MR.cmd : E.modo === 'jet' ? JT.cmd : cmd; ini.feito = true; abs(dx) > abs(dy) ? c.lado(dx > 0 ? 1 : -1) : dy < 0 ? c.cima() : c.baixo();
   });
-  cv.addEventListener('pointerup', () => { if (ini && !ini.feito && performance.now() - ini.t < 260) cmd.cima(); ini = null; });
+  cv.addEventListener('pointerup', () => { if (ini && !ini.feito && performance.now() - ini.t < 260) E.modo === 'jet' ? JT.cmd.atira() : cmd.cima(); ini = null; });
   cv.addEventListener('pointercancel', () => ini = null);
 
   // ---------- aula rápida da primeira corrida ----------
@@ -285,10 +287,10 @@
   }
 
   // ---------- telas ----------
-  const TELAS = ['inicio', 'jogo', 'pausa', 'fim', 'loja', 'ranking', 'mapa', 'etapas', 'conta', 'fase', 'fase-fim', 'mare', 'mare-fim'];
+  const TELAS = ['inicio', 'jogo', 'pausa', 'fim', 'loja', 'ranking', 'mapa', 'etapas', 'conta', 'fase', 'fase-fim', 'mare', 'mare-fim', 'jet', 'jet-fim'];
   function modo(m) { E.modo = m; for (const t of TELAS) $('t-' + t).hidden = t !== m && !(m === 'pausa' && t === pausado); }
   let pausado = 'jogo';
-  function pausa() { if (E.modo === 'jogo' || (E.modo === 'mare' && MR.ativo()) || (E.modo === 'fase' && !AV.S.acabou)) { pausado = E.modo; modo('pausa'); $('sair').textContent = pausado === 'fase' ? 'Sair da fase' : pausado === 'mare' ? 'Encerrar corrida' : 'Parar por agora'; $('p-txt').hidden = pausado !== 'jogo' || E.treino; $('p-txt').textContent = salvo.viagem && salvo.viagem.ponto ? 'Ponto salvo na bandeira desta praia. Você volta dali com as vidas que tem.' : 'Você volta do começo desta praia com as vidas que tem.'; HK.som.musica(false); $('continuar').focus(); } }
+  function pausa() { if (E.modo === 'jogo' || (E.modo === 'mare' && MR.ativo()) || (E.modo === 'jet' && JT.ativo()) || (E.modo === 'fase' && !AV.S.acabou)) { pausado = E.modo; modo('pausa'); $('sair').textContent = pausado === 'fase' ? 'Sair da fase' : pausado === 'jet' ? 'Sair do passeio' : pausado === 'mare' ? 'Encerrar corrida' : 'Parar por agora'; $('p-txt').hidden = pausado !== 'jogo' || E.treino; $('p-txt').textContent = salvo.viagem && salvo.viagem.ponto ? 'Ponto salvo na bandeira desta praia. Você volta dali com as vidas que tem.' : 'Você volta do começo desta praia com as vidas que tem.'; HK.som.musica(false); $('continuar').focus(); } }
   const correMare = () => { zera(); MR.comeca(); };
   function volta() { HK.som.abre(); modo(pausado); if (pausado === 'mare') MR.conta(); else HK.som.musica(true); document.activeElement.blur(); }
   // ---------- viagem: progresso, ponto salvo e chegada ----------
@@ -345,7 +347,7 @@
     for (const l of [obs, itens]) for (const o of l) if (abs(o.s - E.dist) < 14) o.o.visible = false; if (E.chefe) E.chefe.o.visible = false; if (E.tiro) E.tiro.o.visible = false; $('chefe').hidden = true; moedas = moedas.filter(m => abs(m.s - E.dist) > 9); for (const p of portais) if (abs(p.s - E.dist) < 14) p.o.visible = false;
     E.y = 0; E.vy = 0; E.giro = 0; E.desliza = 0; E.coco = 0; E.escudo = false; E.inv = 0; fimAula(); modo('fim'); $('aviso').classList.remove('vai');
   }
-  function inicio() { setTimeout(atualiza, 1500); if (AV) AV.limpa(); if (MR) { if (MR.S && !MR.S.contado) MR.sai(); MR.limpa(); A.veste(salvo.usa); const q = MR.resumo(); if (q.dist && q.dist !== salvo.mareEnviado) registraMare(); $('i-mare').textContent = q.dist ? `Recorde: ${mil(q.dist)} m · ${q.texto}` : 'Escape da maré e acenda o farol da vila'; } E.etapa = CASA; zera(); E.modo = 'inicio'; $('abre-conta').hidden = !CT.pode; $('abre-conta').textContent = CT.nome || 'Entrar'; $('oficial').hidden = CT.pode; $('i-rec').textContent = salvo.recorde ? `Viagem: ${mil(salvo.recorde)} m, ${praiaEm(salvo.recorde).nome}` : ''; $('i-moe').textContent = salvo.moedas; HK.som.musica(false); modo('inicio'); }
+  function inicio() { setTimeout(atualiza, 1500); if (JT) JT.limpa(); if (AV) AV.limpa(); if (MR) { if (MR.S && !MR.S.contado) MR.sai(); MR.limpa(); A.veste(salvo.usa); const q = MR.resumo(); if (q.dist && q.dist !== salvo.mareEnviado) registraMare(); $('i-mare').textContent = q.dist ? `Recorde: ${mil(q.dist)} m · ${q.texto}` : 'Escape da maré e acenda o farol da vila'; } E.etapa = CASA; zera(); E.modo = 'inicio'; $('abre-conta').hidden = !CT.pode; $('abre-conta').textContent = CT.nome || 'Entrar'; $('oficial').hidden = CT.pode; $('i-rec').textContent = salvo.recorde ? `Viagem: ${mil(salvo.recorde)} m, ${praiaEm(salvo.recorde).nome}` : ''; $('i-moe').textContent = salvo.moedas; HK.som.musica(false); modo('inicio'); }
   // ---------- armário ----------
   let fotos, aba = 'tenis', vendo = 'classico', prova = {};
   const tem = id => salvo.itens.includes(id), kmTotal = () => salvo.metros / 1000, km = v => v.toFixed(v < 10 ? 1 : 0).replace('.', ',');
@@ -371,7 +373,7 @@
 
   // ---------- cadastro ----------
   let contaDe = 'inicio', criando = true;
-  CT = HK.criaConta({ salvo, grava, ocupado: () => /^mare/.test(E.modo) || E.modo === 'jogo' || E.modo === 'fase' || E.modo === 'pausa' || E.modo === 'fim', mudou: () => { hudAntes = ''; if (A) A.veste(salvo.usa); if (E.modo === 'inicio') inicio(); if (E.modo === 'etapas') etapas(); } });
+  CT = HK.criaConta({ salvo, grava, ocupado: () => /^(mare|jet)/.test(E.modo) || E.modo === 'jogo' || E.modo === 'fase' || E.modo === 'pausa' || E.modo === 'fim', mudou: () => { hudAntes = ''; if (A) A.veste(salvo.usa); if (E.modo === 'inicio') inicio(); if (E.modo === 'etapas') etapas(); } });
   const ERRO = { em_uso: 'Esse apelido já tem dono. Se é seu, toque em "Já tenho cadastro".', nome: 'Escolha outro apelido.', senha: 'A senha precisa de pelo menos 4 letras ou números.', dados: 'Apelido ou senha não conferem.', espere: 'Muitas tentativas. Espere 10 minutos e tente de novo.', ja_entrou: 'Este aparelho já tem um cadastro.' };
   function pintaConta() {
     const n = CT.nome; $('c-form').hidden = !!n; $('c-dentro').hidden = !n; $('c-erro').textContent = ''; $('c-t').textContent = n ? 'Seu cadastro' : criando ? 'Criar cadastro' : 'Entrar';
@@ -418,7 +420,7 @@
     $('r-aviso').textContent = aviso; $('r-aviso').hidden = !aviso;
   }
   function abreRanking() { if (E.modo !== 'conta') { telaDe = E.modo; abaRank = telaDe === 'fim' ? 'viagem' : 'mare'; } $('tabela').textContent = ''; modo('ranking'); $('r-nome').value = salvo.nome || ''; $('t-ranking').querySelector('output').textContent = ''; $('r-form').hidden = CT.pode; $('r-conta').hidden = !CT.pode || !!CT.nome; Promise.all([salvo.nome && salvo.enviado !== salvo.recorde ? registra() : 0, MR.resumo().dist !== (salvo.mareEnviado || 0) ? registraMare() : 0]).then(pintaRanking); clearInterval(aoVivo); aoVivo = setInterval(() => { if (E.modo !== 'ranking') return clearInterval(aoVivo); if (!document.hidden) pintaRanking(); }, 8000); }
-  $('jogar').onclick = () => { HK.som.abre(); etapas(); }; $('fecha-etapas').onclick = inicio; $('f-etapas').onclick = () => { inicio(); etapas(); }; $('pausar').onclick = pausa; $('continuar').onclick = volta; $('sair').onclick = () => { if (pausado === 'jogo') { mede('saiu', E.dist); guarda(); } inicio(); }; $('casa').onclick = $('n-casa').onclick = inicio; $('correr').onclick = $('n-denovo').onclick = correMare; $('m-pausa').onclick = pausa; $('n-loja').onclick = () => { inicio(); abreLoja(); }; $('abre-loja').onclick = $('f-loja').onclick = () => { zera(); abreLoja(); }; $('aventura').onclick = () => { HK.som.abre(); AV.mapa(); }; $('fecha-mapa').onclick = inicio; $('v-mapa').onclick = () => { inicio(); AV.mapa(); }; $('v-casa').onclick = inicio; $('a-pausa').onclick = pausa;
+  $('jogar').onclick = () => { HK.som.abre(); etapas(); }; $('fecha-etapas').onclick = inicio; $('f-etapas').onclick = () => { inicio(); etapas(); }; $('pausar').onclick = pausa; $('continuar').onclick = volta; $('sair').onclick = () => { if (pausado === 'jogo') { mede('saiu', E.dist); guarda(); } inicio(); }; $('casa').onclick = $('n-casa').onclick = inicio; $('correr').onclick = $('n-denovo').onclick = correMare; $('m-pausa').onclick = pausa; $('n-loja').onclick = () => { inicio(); abreLoja(); }; $('abre-loja').onclick = $('f-loja').onclick = () => { zera(); abreLoja(); }; $('aventura').onclick = () => { HK.som.abre(); AV.mapa(); }; $('fecha-mapa').onclick = inicio; $('v-mapa').onclick = () => { inicio(); AV.mapa(); }; $('v-casa').onclick = inicio; $('k-pausa').onclick = pausa; $('k-atira').onpointerdown = e => { e.preventDefault(); JT.cmd.atira(); }; $('w-casa').onclick = inicio; $('w-mapa').onclick = () => { inicio(); AV.mapa(); }; $('a-pausa').onclick = pausa;
   // Versão nova no site: recarrega sozinho, só na tela inicial. Alguns navegadores reabrem a aba com a cópia antiga guardada.
   const MINHA = +((document.querySelector('script[src*="jogo.js?v="]') || { src: '' }).src.split('v=')[1] || 0); let olhou = 0;
   async function atualiza() {
@@ -442,16 +444,17 @@
     requestAnimationFrame(quadro);
     const real = (agora - antes) / 1000; antes = agora; let dt = min(.06, max(0, real));
     if (E.modo === 'pausa') return;
-    if (/^(jogo|mare)$/.test(E.modo) && real < .3 && !HK.teste) { soma += real; if (++quadros === 90) { const m = soma / 90; if (m > .024 && dpr > 1) { dpr = max(1, dpr - .5); ajusta(); } else if (m > .03 && R.shadowMap.enabled && !HK.teste) { W.sol.castShadow = false; } soma = quadros = 0; } }
+    if (/^(jogo|mare|jet)$/.test(E.modo) && real < .3 && !HK.teste) { soma += real; if (++quadros === 90) { const m = soma / 90; if (m > .024 && dpr > 1) { dpr = max(1, dpr - .5); ajusta(); } else if (m > .03 && R.shadowMap.enabled && !HK.teste) { W.sol.castShadow = false; } soma = quadros = 0; } }
     if (AV.S && /^fase/.test(E.modo)) { const q = salvo.usa.cao && HK.item(salvo.usa.cao); let r = dt; while (r > 0 && E.modo === 'fase') { const p = min(r, 1 / 90); AV.passo(p); r -= p; } if (E.modo !== 'fase') AV.S.t += dt; MR.segue(AV.S, q ? q.cao : '', AV.S.t, dt); AV.desenha(dt, larg, alt); return; }
+    if (JT.S && /^jet/.test(E.modo)) { let r = dt; while (r > 0 && E.modo === 'jet') { const p = min(r, 1 / 90); JT.passo(p); r -= p; } if (E.modo === 'jet') JT.hud(); JT.desenha(dt, larg, alt); return; }
     if (MR.S && (/^mare/.test(E.modo) || fimMare())) { let r = dt; while (r > 0 && E.modo === 'mare') { const p = min(r, 1 / 90); MR.passo(p); r -= p; } if (E.modo === 'mare') MR.hud(); MR.desenha(dt); return; }
     E.t += dt; if (E.modo === 'jogo') { let r = dt; while (r > 0 && E.modo === 'jogo') { const p = min(r, 1 / 90); passo(p); r -= p; } hud(); }
     desenha(dt);
   }
   const fontes = document.fonts ? Promise.race([document.fonts.load("60px 'Lilita One'"), new Promise(r => setTimeout(r, 2500))]).catch(() => 0) : 0;
   Promise.all([HK.criaMascote(), fontes]).then(([m]) => {
-    M = m; cena.add(M.grupo); pipa = W.faz.pipa(); M.grupo.add(pipa); A = HK.criaArmario(M); A.veste(salvo.usa); grava(); HK.ranking.abre(); AV = HK.criaAventura({ cena, cam, W, M, salvo, salva, modo, aviso, calmo, liberaRaros, armario: () => A, render: () => R.render(cena, cam) }); MR = HK.criaMare({ cena, cam, W, M, salvo, salva, modo, aviso, liberaRaros, registra: () => registraMare(), toque, praia: CASA, calmo: () => calmo, modoAtual: () => fimMare() ? 'mare-fim' : E.modo, armario: () => A, limpaTela: () => $('aviso').classList.remove('vai'), render: () => R.render(cena, cam) }); zera(); inicio(); atualiza(); { let i = 0; const l = ['dunas', 'vila', 'mangue', 'falesia', 'coqueiral', 'piscina'], prox = () => { if (E.modo === 'jogo' || E.modo === 'fase' || E.modo === 'mare') return setTimeout(prox, 1500); W.prepara(l[i++]); if (i < l.length) setTimeout(prox, 350); }; setTimeout(prox, 900); } $('carrega').remove(); HK.mede(salvo.id, 'abriu'); CT.abre().then(pendente); addEventListener('online', pendente);
-    HK.jogo = { E, AV, MR, cmd, pausa, volta, comeca, passo, desenha, salvo, ver: () => ({ obs, itens, moedas }) };
+    M = m; cena.add(M.grupo); pipa = W.faz.pipa(); M.grupo.add(pipa); A = HK.criaArmario(M); A.veste(salvo.usa); grava(); HK.ranking.abre(); AV = HK.criaAventura({ cena, cam, W, M, salvo, salva, modo, aviso, calmo, liberaRaros, armario: () => A, jet: () => { inicio(); MR.palco(''); JT.comeca(0); }, render: () => R.render(cena, cam) }); JT = HK.criaJet({ cena, cam, W, M, salvo, salva, modo, aviso, toque, calmo: () => calmo, liberaRaros, vibra: n => HK.vibra(n), armario: () => A, limpaTela: () => $('aviso').classList.remove('vai'), carona: (...a) => { const q = salvo.usa.cao && HK.item(salvo.usa.cao); MR.carona(q ? q.cao : '', ...a); }, render: () => R.render(cena, cam) }); MR = HK.criaMare({ cena, cam, W, M, salvo, salva, modo, aviso, liberaRaros, registra: () => registraMare(), toque, praia: CASA, calmo: () => calmo, modoAtual: () => fimMare() ? 'mare-fim' : E.modo, armario: () => A, limpaTela: () => $('aviso').classList.remove('vai'), render: () => R.render(cena, cam) }); zera(); inicio(); atualiza(); { let i = 0; const l = ['dunas', 'vila', 'mangue', 'falesia', 'coqueiral', 'piscina'], prox = () => { if (E.modo === 'jogo' || E.modo === 'fase' || E.modo === 'mare') return setTimeout(prox, 1500); W.prepara(l[i++]); if (i < l.length) setTimeout(prox, 350); }; setTimeout(prox, 900); } $('carrega').remove(); HK.mede(salvo.id, 'abriu'); CT.abre().then(pendente); addEventListener('online', pendente);
+    HK.jogo = { E, AV, MR, JT, cmd, pausa, volta, comeca, passo, desenha, salvo, ver: () => ({ obs, itens, moedas }) };
     requestAnimationFrame(t => { antes = t; quadro(t); });
   }).catch(e => { console.error(e); $('carrega').textContent = 'Não foi possível abrir o jogo neste navegador.'; });
 }

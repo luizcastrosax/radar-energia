@@ -80,7 +80,7 @@
     function soltaTurma() { if (turma) for (const c of turma.l) cena.remove(c.g); turma = null; }
 
     // ---------- o cachorro correndo ao lado ----------
-    const TQ = HK.criaTruques({ W, cena }); let pede = '', feste = false, recorde = false, passos = [], virado = PI; const visto = () => Object.keys(caes).find(k => caes[k].visible);
+    const TQ = HK.criaTruques({ W, cena }); let pede = '', feste = false, recorde = false, passos = [], virado = PI; const MEIA = new T.Quaternion().setFromAxisAngle(Y, PI); const visto = () => Object.keys(caes).find(k => caes[k].visible);
     // trilha por distância: o cachorro passa em cada ponto exatamente como o mascote passou (salta e desce junto)
     function rastro(S) { const u = trilha[trilha.length - 1]; if (u && (S.dist < u[0] || S.dist > u[0] + 8)) trilha = []; trilha.push([S.dist, S.x, S.y]); while (trilha.length > 3 && trilha[1][0] < S.dist - 3) trilha.shift(); }
     function corre(c, k, S, t, dt, parado, obs, premio) {
@@ -112,6 +112,11 @@
       onde(v) { const k = visto(); return k ? v.copy(caes[k].position).setY(caes[k].position.y + .55) : null; },
       // Viagem: vai junto só de companhia
       acompanha(S, tipo, t, dt, obs) { roupa(usa()); for (const k in caes) caes[k].visible = k === tipo; if (tipo) { rastro(S); corre(caes[tipo], tipo, S, t, dt, S.parado, obs); } },
+      // Jet ski: vai sentado na garupa, preso ao movimento do jet
+      carona(tipo, jet, t, dt, ver, perigo, festa) {
+        roupa(usa()); for (const k in caes) caes[k].visible = k === tipo && ver; if (!tipo) return; const c = caes[tipo]; if (festa && !c.userData.fj) pede = 'festa'; c.userData.fj = festa; if (perigo && !c.userData.pj) pede = 'late'; c.userData.pj = perigo;
+        jet.updateMatrixWorld(true); c.position.set(0, .68, 1.02); jet.localToWorld(c.position); c.quaternion.copy(jet.quaternion).multiply(MEIA); mexe(c, { t, sentado: !TQ.emPe() }); TQ.aplica(c, { tipo, t, dt, fino: tipo === 'mLulu', parado: true, quieto: true, pede }); pede = '';
+      },
       // Aventura: segue os passos do mascote pelas plataformas
       segue(S, tipo, t, dt) {
         roupa(usa()); for (const k in caes) caes[k].visible = k === tipo; if (!tipo) return; const c = caes[tipo], u = passos[passos.length - 1], salto = u ? Math.hypot(S.x - u[0], S.y - u[1], S.d - u[2]) : 9;

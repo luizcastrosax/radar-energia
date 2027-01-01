@@ -10,6 +10,7 @@
   function garca(m, x, y, z) { m.cil(.02, .02, .6, 4, '#e0a030', x, y + .3, z); m.add(new T.SphereGeometry(.2, 8, 6).scale(1.5, .8, .8), '#ffffff', x, y + .72, z); m.cil(.035, .05, .5, 5, '#ffffff', x + .25, y + 1, z, 0, 0, -.25); m.esf(.08, '#ffffff', x + .32, y + 1.26, z, 6); m.cil(.001, .03, .25, 4, '#ffb020', x + .5, y + 1.25, z, 0, 0, -PI / 2); }
 
   const PEDRA = ['#e8794a', '#f3b27a', '#c9552f', '#ffd9a8'], CANION = ['#d9784a', '#b9522f', '#e8a06c', '#a8432a', '#f0b98a'];
+  HK.mangueArv = mangueArv;
   HK.CENAS = {
     dunas: { agua: 'direita', faz(v) {
       const m = new Molde(), A = ['#fff1cf', '#ffe9bd', '#f7dda6']; faixa(m, -60, -4.2, -.05, '#fbe6b8'); faixa(m, 4.2, 10.6, -.04, '#fff0cb'); faixa(m, 10.6, 12.6, -.05, '#e9cd96');
