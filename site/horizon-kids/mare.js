@@ -89,7 +89,7 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
     function guarda() {
       const p = P(), d = feito(), q = ganhas(), f = meta(); p.letras = S.letras; p.ult = floor(S.dist); p.palavras += S.palavras || 0; S.palavras = 0; salvo.moedas += q - S.banco.q; salvo.metros += d.m; S.banco = { m: floor(S.dist), c: S.comuns, s: S.seqs, q };
       if (f) { for (const [k] of MISSAO) { const antes = p[k]; p[k] = min(f[k], p[k] + d[k]); if (antes < f[k] && p[k] >= f[k]) S.selos.push(k); } if (MISSAO.every(([k]) => p[k] >= f[k])) { p.farol++; p.m = p.c = p.s = 0; if (!salvo.itens.includes(f.premio)) salvo.itens.push(f.premio); S.acendeu = f; } }
-      const pt = placar(); if (floor(S.dist) > p.dist) { p.dist = floor(S.dist); S.recD = true; } if (pt > p.pontos) { p.pontos = pt; S.recP = true; }
+      HK.marca('c', 0, S.dist); const pt = placar(); if (floor(S.dist) > p.dist) { p.dist = floor(S.dist); S.recD = true; } if (pt > p.pontos) { p.pontos = pt; S.recP = true; }
       for (const r of liberaRaros()) S.novos.push(r.nome + ' (raro)'); salva();
     }
 

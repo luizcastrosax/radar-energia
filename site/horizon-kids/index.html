@@ -92,6 +92,9 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 .cartao{background:#fff;color:#0a2a8a;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}.cartao p{margin:0}.cartao label{margin-top:4px}.cartao input{width:100%;min-width:0;min-height:48px;font:700 17px Nunito,system-ui,sans-serif;border:2px solid #b7c6ea;border-radius:12px;padding:8px 12px;color:#0a2a8a;background:#fff;-webkit-user-select:text;user-select:text}.cartao input:focus{outline:3px solid var(--sol);border-color:var(--azul)}.linha{display:flex;gap:8px}#c-erro{min-height:1.35em;color:#b3260e}#c-aviso{font-size:14px;font-weight:700}#c-troca,#c-sair{background:#e6edfa;color:#0a2a8a;box-shadow:none}#c-ola{font:400 38px/1.1 'Lilita One',sans-serif}#oficial a{color:var(--sol)}#oficial{pointer-events:auto}
 #t-conta{background:#0a2a8a99;display:flex;justify-content:center;align-items:center}
 .abas{display:flex;gap:8px}.abas button{flex:1;background:#fff;color:#0a2a8a}.abas button[aria-pressed=true]{background:var(--sol)}#n-pos{align-self:center;margin:0;padding:6px 14px;border-radius:12px;background:var(--sol);color:#0a2a8a;font-weight:900}#t-ranking{background:#0a2a8a99;display:flex;justify-content:center;align-items:center}.quadro{width:100%;max-width:480px;max-height:100%;display:flex;flex-direction:column;gap:12px;pointer-events:auto}
+#r-rola{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px;touch-action:pan-y;border-radius:18px}#r-rola>*{flex:none}#r-rola #tabela{overflow:visible}#t-ranking h2{font-size:clamp(26px,8vw,38px)}#t-ranking .abas button{padding:8px 4px;font-size:15px}#abre-rank small{display:block;font:700 12px/1.2 Nunito,sans-serif}
+#liga{background:#fff;color:#0a2a8a;border-radius:18px;padding:14px;display:grid;gap:4px}.tri{display:block;height:8px;border-radius:5px;background:#dfe7f8;overflow:hidden}.tri u{display:block;height:100%;background:#ffb800;border-radius:5px}.lp{display:flex;gap:14px;align-items:center;text-align:left;padding-bottom:8px}.lp>svg{width:76px;flex:none}.lp>div{flex:1;min-width:0;display:grid;gap:3px}.lp b{font:400 27px/1 'Lilita One',sans-serif}.lp span{font-weight:900;font-size:15px}.lp small{font-size:13px;line-height:1.25}#liga button{background:none;color:inherit;box-shadow:none;border-radius:0;border-top:2px solid #e6edfa;padding:8px 2px;display:grid;grid-template-columns:1fr auto 3.1em;gap:4px 10px;align-items:center;text-align:left;min-height:54px}#liga button b{font-size:16px}#liga button small{display:block;font:700 13px/1.25 Nunito,sans-serif}#liga button em{font:900 13px Nunito,sans-serif;background:#ffce34;border-radius:9px;padding:3px 8px}#liga button strong{font:400 20px 'Lilita One',sans-serif;text-align:right;grid-column:3}#liga button .tri{grid-column:1/-1;height:6px}
+#selo-liga{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;color:#0a2a8a;padding:6px 16px 6px 8px;border-radius:16px;box-shadow:none}#selo-liga svg{width:38px;flex:none}#selo-liga small{display:block;font:700 13px/1.2 Nunito,sans-serif}#selo-liga.nova{background:var(--sol)}
 #tabela{list-style:none;margin:0;padding:0;overflow-y:auto;background:#fff;color:#0a2a8a;border-radius:18px;touch-action:pan-y}#tabela li{display:flex;gap:12px;align-items:center;padding:10px 16px;font-size:18px}#tabela li+li{border-top:2px solid #e6edfa}#tabela b{width:2.2em}#tabela span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tabela small{display:block;font:700 13px Nunito,sans-serif;opacity:.75}#tabela strong{font:400 20px 'Lilita One','Arial Black',sans-serif}#tabela .eu{background:var(--sol)}#tabela:empty{display:none}
 #r-aviso{margin:0;background:#0a2a8ad9;border-radius:14px;padding:10px 14px}
 @media(min-aspect-ratio:1/1){
@@ -100,7 +103,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
  h1{font-size:clamp(44px,min(9vw,19vh),128px)}h2{font-size:clamp(36px,min(7vw,15vh),84px)}
  #lista{flex-wrap:wrap;overflow:visible}#aviso{top:20%}
 }
-@media(max-height:460px){h1{font-size:58px}.baixo{gap:9px}.grande{min-height:52px;font-size:24px}.legenda{font-size:13px;padding:5px 10px}.coluna{gap:12px}}
+@media(max-height:460px){h1{font-size:58px}#t-inicio #selo-liga+.legenda{display:none}#t-inicio h1{font-size:44px}#t-inicio .baixo{gap:8px}#t-inicio .fila{flex-wrap:nowrap;gap:8px}#t-inicio .fila button{min-height:44px;padding:5px 12px;font-size:14px;white-space:nowrap}#t-inicio .fila.dupla button{font-size:21px;padding:5px 18px}#t-inicio #abre-rank small{display:none}#t-inicio .legenda{font-size:12px}#t-inicio #teclas{display:none}.baixo{gap:9px}.grande{min-height:52px;font-size:24px}.legenda{font-size:13px;padding:5px 10px}.coluna{gap:12px}}
 @media(max-width:480px){#comprar{font-size:23px;padding:8px 26px}#t-jogo header{gap:7px}.chip{font-size:19px;padding:5px 10px}#vidas svg{width:16px;margin-right:2px}.vidas svg{width:17px;margin-right:2px}}
 @media(max-width:350px){.chip{font-size:17px;padding:5px 9px}#palavra i,.palavra i{width:22px}}
 @media(prefers-reduced-motion:reduce){#aviso.vai{animation:none;opacity:1}}
@@ -115,7 +118,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
     <p class="legenda"><span id="i-mare"></span><span id="i-rec"></span></p>
     <button class="grande" id="correr">Correr<small>Corrida da Maré</small></button>
     <div class="fila dupla"><button class="grande azul" id="jogar">Viagem<small>14 praias</small></button><button class="grande azul" id="aventura">Aventura<small>Fases, jet e kart</small></button></div>
-    <div class="fila"><button id="abre-loja">Armário · <i class="moeda"></i><span id="i-moe">0</span></button><button id="abre-rank">Ranking</button><button id="abre-conta" hidden>Entrar</button><button class="som"></button><button id="instalar" hidden>Instalar o jogo</button></div>
+    <div class="fila"><button id="abre-loja">Armário · <i class="moeda"></i><span id="i-moe">0</span></button><button id="abre-rank">Liga e ranking<small id="i-liga"></small></button><button id="abre-conta" hidden>Entrar</button><button class="som"></button><button id="instalar" hidden>Instalar o jogo</button></div>
     <p class="legenda" id="i-dica" hidden></p>
     <p class="legenda" id="oficial" hidden>Versão com cadastro e ranking de todos: <a href="https://horizontalmodapraia.com/horizon-kids/" target="_blank" rel="noopener">horizontalmodapraia.com/horizon-kids</a></p>
     <p class="legenda" id="teclas">Correr e Viagem: setas desviam, pulam e rolam. Aventura: setas andam, espaço pula, X gira, B solta bomba. P pausa.</p>
@@ -250,11 +253,11 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 </section>
 
 <section id="t-ranking" hidden>
-  <div class="quadro"><div class="topo"><h2>Ranking</h2><button id="fecha-rank">Voltar</button></div>
-  <div class="abas"><button id="r-mare" aria-pressed="true">Corrida da Maré</button><button id="r-viagem" aria-pressed="false">Viagem</button></div>
+  <div class="quadro"><div class="topo"><h2>Liga Horizontal</h2><button id="fecha-rank">Voltar</button></div>
+  <div class="abas"><button id="r-geral" aria-pressed="true">Geral</button><button id="r-semana" aria-pressed="false">Semana</button><button id="r-mare" aria-pressed="false">Corrida</button><button id="r-viagem" aria-pressed="false">Viagem</button></div>
   <button id="r-conta" hidden>Entrar ou criar cadastro para usar seu apelido</button>
   <form class="apelido" id="r-form"><label for="r-nome">Seu apelido</label><div><input id="r-nome" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ex.: Raio Azul"><button>Salvar</button></div><output></output></form>
-  <p id="r-aviso"></p><ol id="tabela"></ol></div>
+  <div id="r-rola"><div id="liga" hidden></div><p id="r-aviso"></p><ol id="tabela"></ol></div></div>
 </section>
 
 <div id="carrega">Preparando a orla…</div>
@@ -265,34 +268,35 @@ addEventListener('error', () => { const c = document.getElementById('carrega'); 
 </script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
-<script src="config.js?v=31"></script>
-<script src="mascote-glb.js?v=31"></script>
-<script src="gestos.js?v=31"></script>
-<script src="mascote.js?v=31"></script>
-<script src="mundo.js?v=31"></script>
-<script src="cenarios.js?v=31"></script>
-<script src="chefes.js?v=31"></script>
-<script src="medida.js?v=31"></script>
-<script src="itens.js?v=31"></script>
-<script src="som.js?v=31"></script>
-<script src="ranking.js?v=31"></script>
-<script src="conta.js?v=31"></script>
-<script src="fases.js?v=31"></script>
-<script src="aventura.js?v=31"></script>
-<script src="temas.js?v=31"></script>
-<script src="pontos.js?v=31"></script>
-<script src="poderes.js?v=31"></script>
-<script src="roupas.js?v=31"></script>
-<script src="truques.js?v=31"></script>
-<script src="extras.js?v=31"></script>
-<script src="jetmodelos.js?v=31"></script>
-<script src="jetchefes.js?v=31"></script>
-<script src="jet.js?v=31"></script>
-<script src="kartvisual.js?v=31"></script>
-<script src="kartpistas.js?v=31"></script>
-<script src="kart.js?v=31"></script>
-<script src="mare.js?v=31"></script>
-<script src="jogo.js?v=31"></script>
-<script src="instalar.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="mascote-glb.js?v=32"></script>
+<script src="gestos.js?v=32"></script>
+<script src="mascote.js?v=32"></script>
+<script src="mundo.js?v=32"></script>
+<script src="cenarios.js?v=32"></script>
+<script src="chefes.js?v=32"></script>
+<script src="medida.js?v=32"></script>
+<script src="itens.js?v=32"></script>
+<script src="som.js?v=32"></script>
+<script src="ranking.js?v=32"></script>
+<script src="conta.js?v=32"></script>
+<script src="fases.js?v=32"></script>
+<script src="aventura.js?v=32"></script>
+<script src="temas.js?v=32"></script>
+<script src="pontos.js?v=32"></script>
+<script src="poderes.js?v=32"></script>
+<script src="roupas.js?v=32"></script>
+<script src="truques.js?v=32"></script>
+<script src="extras.js?v=32"></script>
+<script src="jetmodelos.js?v=32"></script>
+<script src="jetchefes.js?v=32"></script>
+<script src="jet.js?v=32"></script>
+<script src="kartvisual.js?v=32"></script>
+<script src="kartpistas.js?v=32"></script>
+<script src="kart.js?v=32"></script>
+<script src="mare.js?v=32"></script>
+<script src="liga.js?v=32"></script>
+<script src="jogo.js?v=32"></script>
+<script src="instalar.js?v=32"></script>
 </body>
 </html>
