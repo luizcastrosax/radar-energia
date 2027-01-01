@@ -53,7 +53,10 @@
       return { g, P, N, ds, comp, w, borda, em, turbos, rampas, cx, cz, def: p, vis, chao: chaos };
     },
     kart(c1 = AZ, c2 = OU, num = 'H') { return HK.KARTV.kart(c1, c2, num); },
-    caixa() { const o = new T.Mesh(new T.BoxGeometry(1.35, 1.35, 1.35), HK.KART.matCaixa = HK.KART.matCaixa || (() => { const map = tela(128, 128, c => { c.fillStyle = AZ; c.fillRect(0, 0, 128, 128); c.strokeStyle = OU; c.lineWidth = 12; c.strokeRect(6, 6, 116, 116); c.fillStyle = BR; c.font = `92px ${FONTE}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('H', 64, 69); }); return new T.MeshLambertMaterial({ map, emissive: '#666666', emissiveMap: map, transparent: true, opacity: .9 }); })()); o.castShadow = true; return o; },
+    // Uma caixa por letra do nome, cada uma com a sua cor
+    letra(l, cor, tinta) { const o = new T.Mesh(HK.KART.gLetra = HK.KART.gLetra || new T.BoxGeometry(1.12, 1.12, 1.12), (() => { const map = tela(256, 256, c => { c.fillStyle = cor; c.fillRect(0, 0, 256, 256); c.strokeStyle = tinta; c.lineWidth = 16; c.strokeRect(13, 13, 230, 230); c.fillStyle = tinta; c.font = `196px ${FONTE}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(l, 128, 140); }); return new T.MeshLambertMaterial({ map, emissive: '#777777', emissiveMap: map }); })()); o.castShadow = true; return o; },
+    onda() { const m = new Liso(); for (let i = 0; i < 11; i++) { const x = -5 + i; elipse(m, '#1fb6e0', x, .8, .2, .85, 1.35 + .12 * sin(i * 2.2), 1.1); elipse(m, '#55d3f2', x, 1.35, -.3, .75, .95, .7); elipse(m, '#f2fdff', x, 2.2 + .14 * sin(i * 2.2), -.5, .64, .3, .55); elipse(m, '#f2fdff', x, .12, -1.05, .7, .26, .45); } return liso(m); },
+    gelo() { const o = new T.Mesh(new T.BoxGeometry(2.5, 2.1, 3.9).translate(0, 1, 0), new T.MeshLambertMaterial({ color: '#bfefff', emissive: '#2a7fa8', transparent: true, opacity: .55, depthWrite: false })); return o; },
     poca() { const m = new Liso(); for (const [x, z, r] of [[0, 0, .95], [.7, .3, .55], [-.6, .45, .6], [.2, -.7, .55], [-.5, -.5, .5]]) m.cil(r, r, .07, 18, '#fff6e0', x, .05, z); m.cil(.22, .26, .6, 12, CO, .2, .3, 0, .3, 0, .5); m.cil(.12, .12, .16, 9, BR, .42, .56, .08, .3, 0, .5); return liso(m); }
   };
 }
