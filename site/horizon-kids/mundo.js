@@ -232,7 +232,7 @@
     const corVet = new T.Vector3();
     clima(0);
     return {
-      mundo, sol, moedas, faz, matMarFase, pega, larga, vesteLetra, vestePortal, solta, clima,
+      mundo, sol, amb, ceu, nuvens, moedas, faz, matMarFase, pega, larga, vesteLetra, vestePortal, solta, clima,
       fundo(t, dt) { matMarFase.color.copy(matMar.color); matMarFase.map.offset.set(t * .01, t * .016); this.atualiza(0, t, dt); },
       prepara,
       atualiza(dist, t, dt, praia = 0) {

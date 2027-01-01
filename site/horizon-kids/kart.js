@@ -5,9 +5,9 @@
   const AZ = '#0046dc', OU = '#ffce34', BR = '#ffffff', CO = '#ff5a3c', ROXO = '#8b4dff', VOLTAS = 3;
   // vmax = velocidade; rival = fração da velocidade do jogador; ajuda = direção assistida; caca = quanto os rivais usam itens
   const MODOS = [
-    { nome: 'Fácil', vmax: 21, rival: [.83, .925], ajuda: .9, caca: .45, premio: 1 },
-    { nome: 'Intermediário', vmax: 25, rival: [.85, .95], ajuda: .4, caca: .8, premio: 1.5, novo: 'Mais velocidade e rivais espertos' },
-    { nome: 'Difícil', vmax: 29, rival: [.91, .99], ajuda: .15, caca: 1.15, premio: 2, novo: 'Velocidade máxima, e o Rei Tubarão entra na pista' }
+    { nome: 'Fácil', vmax: 23, rival: [.77, .87], ajuda: .9, caca: .45, premio: 1 },
+    { nome: 'Intermediário', vmax: 28, rival: [.835, .94], ajuda: .4, caca: .8, premio: 1.5, novo: 'Mais velocidade e rivais espertos' },
+    { nome: 'Difícil', vmax: 33, rival: [.91, .99], ajuda: .15, caca: 1.15, premio: 2, novo: 'Velocidade máxima, e o Rei Tubarão entra na pista' }
   ];
   const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`, ITENS = {
     acai: { nome: 'Turbo de Açaí', i: svg('<path d="M4 9h16l-2 11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM3 5q9-7 18 0v3H3z"/>') },
@@ -23,20 +23,20 @@
   const ELENCO = [{ k: 'theo', nome: 'Theo', c: ['#ff8f3c', '#ffffff'] }, { k: 'pingo', nome: 'Pingo', c: ['#22263a', '#ff5a3c'] }, { k: 'siri', nome: 'Siri Zangado', c: ['#d9261c', '#ffce34'] }, { k: 'gaivota', nome: 'Capitã Gaivota', c: ['#5fb7ff', '#ffffff'] }, { k: 'polvo', nome: 'Polvo Batuqueiro', c: ['#8b4dff', '#ffce34'] }, { k: 'tubarao', nome: 'Rei Tubarão', c: ['#2f4f78', '#ffce34'] }];
 
   HK.criaKart = ctx => {
-    const { cena, cam, W, M, salvo, salva, modo, aviso, render } = ctx; let S = null, G = null, t = 0, corte = true, pecas = null, g = 0, vendo = 0; const po = (x, y, z, c, n, f = 4) => W.solta(x, y, z, c, n, f), pistasFeitas = {};
+    const { cena, cam, W, M, salvo, salva, modo, aviso } = ctx, V = HK.KARTV.criaVisual({ R: ctx.R, cena, cam, W, salvo, ajusta: ctx.resolucao }); let S = null, G = null, t = 0, corte = true, pecas = null, g = 0, vendo = 0; const po = (x, y, z, c, n, f = 4) => W.solta(x, y, z, c, n, f), pistasFeitas = {};
     const fs = () => (salvo.kart && salvo.kart.f) || {}, NP = HK.KART.PISTAS.length, feitas = m => HK.KART.PISTAS.filter((_, i) => fs()[m * 10 + i]).length, aberto = m => m === 0 || feitas(m - 1) === NP, livre = (n, m = g) => aberto(m) && (n === 0 || !!fs()[m * 10 + n - 1]);
 
     // ---------- montagem ----------
     function piloto(q) { const o = q.k === 'theo' ? HK.caes.lulu() : q.k === 'pingo' ? HK.caes.salsicha() : HK.JET.chefe(q.k, { siri: .42, gaivota: .5, polvo: .46, tubarao: .62 }[q.k]); if (/theo|pingo/.test(q.k)) { o.scale.setScalar(.92); o.position.set(0, .48, .28); } else o.position.set(0, { siri: .42, gaivota: .3, polvo: .5, tubarao: .35 }[q.k], .3); o.rotation.y = PI; return o; }
     function prepara() {
-      if (G) return; G = new T.Group(); const nuv = new HK.Molde(); for (let i = 0; i < 16; i++) { const a = i * PI / 8 + .2, r = 215 + (i % 3) * 20; for (let j = 0; j < 4; j++) nuv.esf(6 + (i * 7 + j * 3) % 6, BR, cos(a) * r + j * 7, 46 + (i * 13) % 34 + (j % 2) * 3, sin(a) * r + j * 3, 8); } const nuvens = new T.Mesh(nuv.geo(), new T.MeshBasicMaterial({ color: '#ffffff', fog: false })); G.add(nuvens);
+      if (G) return; G = new T.Group();
       const eu = HK.KART.kart(); G.add(eu); const rivais = ELENCO.map((q, i) => { const o = HK.KART.kart(q.c[0], q.c[1], String(i + 2)), pil = piloto(q); o.userData.corpo.add(pil); o.visible = false; G.add(o); return { o, pil, q }; });
       const faz = (n, f) => Array.from({ length: n }, () => { const o = f(); o.visible = false; G.add(o); return o; }), caixas = faz(20, HK.KART.caixa), cocos = faz(8, () => { const o = HK.JET.M.coco(); o.scale.setScalar(1.15); return o; }), pocas = faz(10, HK.KART.poca), misseis = faz(4, HK.missilModelo), siris = faz(4, () => { const o = W.faz.siri(); o.scale.setScalar(1.5); return o; });
       const moedas = new T.InstancedMesh(W.moedas.geometry, W.moedas.material, 80); moedas.frustumCulled = false; moedas.castShadow = true; G.add(moedas);
       const bolhas = faz(7, () => { const o = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshLambertMaterial({ color: '#ffe48a', emissive: '#7a5200', transparent: true, opacity: .28, depthWrite: false })); o.frustumCulled = false; return o; });
-      pecas = { eu, rivais, caixas, cocos, pocas, misseis, siris, moedas, bolhas, nuvens };
+      pecas = { eu, rivais, caixas, cocos, pocas, misseis, siris, moedas, bolhas };
     }
-    function limpa() { if (!S) return; if (S.P) G.remove(S.P.g); cena.remove(G); S = null; HK.som.motor(0); W.mundo.visible = true; W.sol.target.position.set(0, 0, -7); M.grupo.rotation.set(0, 0, 0); M.grupo.quaternion.identity(); M.grupo.position.set(0, 0, 0); M.grupo.scale.setScalar(1); M.grupo.visible = true; M.mat.emissive.setRGB(0, 0, 0); M.gira.rotation.x = 0; if (nev) { cena.fog.near = nev[0]; cena.fog.far = nev[1]; } }
+    function limpa() { if (!S) return; V.desliga(); if (S.P) G.remove(S.P.g); cena.remove(G); S = null; HK.som.motor(0); W.mundo.visible = true; W.sol.target.position.set(0, 0, -7); M.grupo.rotation.set(0, 0, 0); M.grupo.quaternion.identity(); M.grupo.position.set(0, 0, 0); M.grupo.scale.setScalar(1); M.grupo.visible = true; M.mat.emissive.setRGB(0, 0, 0); M.gira.rotation.x = 0; if (nev) { cena.fog.near = nev[0]; cena.fog.far = nev[1]; } }
     let nev = null;
 
     function comeca(n = 0, m = g) {
@@ -48,7 +48,7 @@
       for (const c of def.caixas) for (let j = 0; j < 5; j++) S.itens.push({ i: floor(c * P.N), d: (j - 2) * P.w * .38, some: 0 });
       for (let s = 20; s < P.N - 8; s += 34) { const d = sin(s * 1.7) * P.w * .6; for (let j = 0; j < 5; j++) S.moedas.push({ i: s + j * 1, d, some: 0 }); } S.moedas = S.moedas.slice(0, 80);
       def.siris.forEach((c, j) => S.siris.push({ i: floor(c * P.N), f: j * 2, d: 0 })); for (const k of ['caixas', 'cocos', 'pocas', 'misseis', 'siris', 'bolhas']) pecas[k].forEach(o => o.visible = false);
-      mapaBase(); modo('kart'); hud(true); HK.som.abre(); HK.som.ritmo(1.1); $('q-dica').hidden = false; $('q-dica').textContent = ctx.toque ? 'Arraste o dedo para os lados para dirigir. Segure Derrapar nas curvas e solte para o turbo!' : 'Setas dirigem. Segure espaço na curva e solte para o turbo. X usa o item.'; cmd.st = 0; cmd.der = false; document.activeElement.blur();
+      V.liga(S); mapaBase(); modo('kart'); hud(true); HK.som.abre(); HK.som.ritmo(1.1); $('q-dica').hidden = false; $('q-dica').textContent = ctx.toque ? 'Arraste o dedo para os lados para dirigir. Segure Derrapar nas curvas e solte para o turbo!' : 'Setas dirigem. Segure espaço na curva e solte para o turbo. X usa o item.'; cmd.st = 0; cmd.der = false; document.activeElement.blur();
     }
 
     // ---------- pista ----------
@@ -88,17 +88,17 @@
     // ---------- física ----------
     function anda(k, dt) {
       const D = S.D, livreK = S.conta <= 0; for (const c of ['turbo', 'gira', 'inv', 'mini', 'sup', 'bolha', 'pula']) k[c] = max(0, k[c] - dt); if (k.roleta > 0 && (k.roleta -= dt) <= 0) { k.item = k.sorte; if (k.eu) { HK.som.letra(); hud(); } else k.usaT = 1.2 + random() * 4 / D.caca; }
-      const off = abs(k.d) > S.P.w + .6 && k.alt < .2, lento = off && !(k.turbo > 0 || k.sup > 0) ? .52 : 1, V = D.vmax * (k.eu ? 1 + min(10, S.ganhas) * .004 : k.fator || 1) * lento * (k.mini > 0 ? .68 : 1) * (k.sup > 0 ? 1.16 : 1) * (k.turbo > 0 ? k.forca : 1);
+      const off = abs(k.d) > S.P.w + .6 && k.alt < .2, lento = off && !(k.turbo > 0 || k.sup > 0) ? .52 : 1, V = D.vmax * (k.eu ? (S.acabou || S.t - max(k.mexeu || 0, 3.6) < 5 ? 1 : .7) * (1 + min(10, S.ganhas) * .004) : k.fator || 1) * lento * (k.mini > 0 ? .68 : 1) * (k.sup > 0 ? 1.16 : 1) * (k.turbo > 0 ? k.forca : 1);
       if (!livreK) { k.v = 0; } else if (k.gira > 0) k.v += (0 - k.v) * (1 - exp(-dt * 1.2)); else k.v += (V - k.v) * (1 - exp(-dt * (V > k.v ? (k.turbo > 0 ? 5 : 1.15 + .9 * (1 - k.v / V)) : 2.2)));
       // direção
-      const st = k.gira > 0 ? 0 : k.st, pega = lim(k.v / 9); k.stv = (k.stv || 0) + (st - (k.stv || 0)) * (1 - exp(-dt * 11)); let giro = k.stv * 1.75 * pega;
-      if (k.der) { giro = (k.der * 1.02 + k.stv * .86) * pega; if (k.alt < .1) { k.carga += dt * (.75 + .6 * max(0, k.stv * k.der)); } }
+      const st = k.gira > 0 ? 0 : k.st, pega = lim(k.v / 9); k.stv = (k.stv || 0) + (st - (k.stv || 0)) * (1 - exp(-dt * 11)); let giro = k.stv * 1.95 * pega;
+      if (k.der) { giro = (k.der * 1.14 + k.stv * .96) * pega; if (k.alt < .1) { k.carga += dt * (.75 + .6 * max(0, k.stv * k.der)); } }
       k.h += giro * dt; const grip = k.alt > .1 ? 1.2 : k.der ? 2.7 : off ? 5 : 9; k.m += ang(k.h - k.m) * (1 - exp(-dt * grip));
       k.x += sin(k.m) * k.v * dt; k.z -= cos(k.m) * k.v * dt; localiza(k);
       // barreira: desliza na borda e perde um pouco de velocidade
-      const B = S.P.w + S.P.borda - (S.P.def.cerca ? .7 : 1); if (abs(k.d) > B) { const s = k.d > 0 ? 1 : -1, q = pt(k.i), e = abs(k.d) - B; k.x -= q.nx * s * e; k.z -= q.nz * s * e; k.d = s * B; const r = rumo(k), a = ang(k.m - r); if (a * s > 0) { k.v *= 1 - min(.5, abs(sin(a)) * .55); k.m = r - s * .06; k.h = r + ang(k.h - r) * .45 - s * .05; if (k.eu && !(k.bt > S.t - .4)) { k.bt = S.t; HK.som.raspa(); S.treme = .15; po(k.x, k.y + .6, k.z, BR, 6, 4); } } }
+      const B = S.P.w + S.P.borda - (S.P.def.cerca ? .7 : 1); if (abs(k.d) > B) { const s = k.d > 0 ? 1 : -1, q = pt(k.i), e = abs(k.d) - B; k.x -= q.nx * s * e; k.z -= q.nz * s * e; k.d = s * B; const r = rumo(k), a = ang(k.m - r); if (a * s > 0) { k.v *= 1 - min(.5, abs(sin(a)) * .55); k.raspou = S.t; k.m = r - s * .06; k.h = r + ang(k.h - r) * .45 - s * .05; if (k.eu && !(k.bt > S.t - .4)) { k.bt = S.t; HK.som.raspa(); S.treme = .15; } } }
       // altura, rampas e turbos da pista
-      const ch = chaoEm(k); if (k.alt > 0 || k.vy > 0) { k.vy -= 27 * dt; k.alt += k.vy * dt; if (k.alt <= 0) { k.alt = 0; k.vy = 0; if (k.truque) { k.truque = 0; impulso(k, .8, 1.32); if (k.eu) { HK.som.sequencia(); aviso('Manobra!', 'Turbo na descida'); } } if (k.eu) po(k.x, k.y + .2, k.z, '#fff2d0', 8, 4); } } k.y = ch + k.alt;
+      const ch = chaoEm(k); if (k.alt > 0 || k.vy > 0) { k.vy -= 27 * dt; k.alt += k.vy * dt; if (k.alt <= 0) { k.alt = 0; k.vy = 0; if (k.truque) { k.truque = 0; impulso(k, .8, 1.32); if (k.eu) { HK.som.sequencia(); aviso('Manobra!', 'Turbo na descida'); } } k.caiu = S.t; } } k.y = ch + k.alt;
       for (const r of S.P.rampas) if (k.alt < .2 && k.vy <= 0 && abs(k.i - r.i) < 2 && hypot(k.x - r.x, k.z - r.z) < 2.6 && abs(k.d - r.d) < r.r && k.v > 8) { k.vy = 7.5 + k.v * .13; k.alt = .9; k.giroT = 0; if (k.eu) { HK.som.pulo(1); S.noAr = S.t; } else if (random() < .6) k.truque = 1; }
       for (const r of S.P.turbos) if (k.alt < .3 && hypot(k.x - r.x, k.z - r.z) < 2.6 && k.turbo < .8) { impulso(k, 1, 1.38); if (k.eu) HK.som.fogo(); }
       if (k.truque) k.giroT += dt;
@@ -166,6 +166,7 @@
     function mapaBase() { const P = S.P.P, xs = P.map(q => q.x), zs = P.map(q => q.z), a = min(...xs), b = min(...zs), T0 = 168, e = (T0 - 26) / max(max(...xs) - a, max(...zs) - b); const c = document.createElement('canvas'); c.width = c.height = T0; const x = c.getContext('2d'); x.beginPath(); P.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](13 + (q.x - a) * e, 13 + (q.z - b) * e)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = '#0a2a8a'; x.lineWidth = 15; x.stroke(); x.strokeStyle = '#ffffff'; x.lineWidth = 8; x.stroke(); mapa = { c, a, b, e }; }
     function hud(f) {
       const k = S.eu, v = [k.pos, min(VOLTAS, max(1, k.volta + 1)), S.ganhas, k.item, k.usos, k.roleta > 0 ? floor(k.roleta * 12) : 0].join(); if (f || v !== antes) { antes = v; $('q-pos').innerHTML = `${k.pos}<small>º</small>`; $('q-pos').dataset.p = k.pos; $('q-volta').textContent = `Volta ${min(VOLTAS, max(1, k.volta + 1))}/${VOLTAS}`; $('q-moe').textContent = S.ganhas; const b = $('q-item'), it = k.roleta > 0 ? Object.keys(ITENS)[floor(k.roleta * 12) % 8] : k.item; b.className = 'acao' + (k.item && k.roleta <= 0 ? ' tem' : ''); b.innerHTML = it ? ITENS[it].i + (k.roleta > 0 ? '' : `<span>${ITENS[it].nome.split(' ').pop()}</span>`) + (it === 'trio' && k.item ? `<b>${3 - k.usos}</b>` : '') : '<span>Item</span>'; b.setAttribute('aria-label', k.item ? 'Usar ' + ITENS[k.item].nome : 'Sem item'); }
+      if (f || floor(t * 8) !== S.vt) { S.vt = floor(t * 8); $('q-vel').textContent = Math.round(k.v * 8.6) + ' km/h'; }
       if (f || floor(t * 20) !== S.mp) { S.mp = floor(t * 20); mc.clearRect(0, 0, 168, 168); mc.drawImage(mapa.c, 0, 0); for (const k of S.karts.slice().reverse()) { mc.beginPath(); mc.arc(13 + (k.x - mapa.a) * mapa.e, 13 + (k.z - mapa.b) * mapa.e, k.eu ? 10 : 7, 0, 7); mc.fillStyle = k.eu ? OU : k.cor; mc.fill(); mc.lineWidth = 3; mc.strokeStyle = k.eu ? AZ : BR; mc.stroke(); } }
       $('q-der').style.setProperty('--e', lim(k.carga / 2.7) * 360 + 'deg'); $('q-der').dataset.n = k.der ? nivel(k) : 0;
     }
@@ -178,13 +179,17 @@
       for (const r of o.userData.rodas) { r.o.rotation.x -= k.v * dt / r.r; if (r.frente) r.e.rotation.y = -(k.stv || 0) * .45; }
       if (k.pil) { if (k.pil.userData.mexe) k.pil.userData.mexe(t + k.i * .01, 0); else HK.caes.mexe(k.pil, { t, sentado: true }); }
       const perto = k.eu || hypot(k.x - S.eu.x, k.z - S.eu.z) < 45; if (!perto) return; const cx = cos(k.h), cz = sin(k.h), bx = -sin(k.h), bz = cos(k.h);
-      if (k.turbo > 0 && random() < dt * 90) for (const l of [-.3, .3]) po(k.x + cx * l + bx * 1.7, k.y + .6, k.z + cz * l + bz * 1.7, sorteia(['#ff9d1c', OU, CO]), 1, 2.5);
-      if (k.der && k.alt < .1) { const n = nivel(k); if (random() < dt * 70) { const l = k.der * -.8; po(k.x + cx * l + bx, k.y + .2, k.z + cz * l + bz, ['#ffffff', '#ffce34', '#ff7a1a', '#4f8bff'][n], 1, n ? 3.6 : 1.6); } } else if (abs(k.d) > S.P.w + .6 && k.v > 6 && !S.P.def.cerca && random() < dt * 40) po(k.x + bx, k.y + .2, k.z + bz, '#ffe6b0', 1, 2.5);
+      // freio em brasa, fogo do turbo, faíscas, água, poeira
+      const a = V.atual || {}, q0 = o.userData, seco = a.molh < .35, vx = sin(k.m) * k.v, vz = -cos(k.m) * k.v, no = (x, z) => [k.x + (cx * x + bx * z) * k.tam, k.z + (cz * x + bz * z) * k.tam], ou = q => (random() - .5) * q; k.calor = max(0, min(1, (k.calor || 0) + dt * (k.der || k.gira > 0 ? 1.3 : -.45))); q0.brasa.color.setRGB(k.calor * 3.2, k.calor * k.calor * .95, k.calor * k.calor * .12); q0.so.visible = k.alt < 1.5; q0.so.material.opacity = (.62 - .2 * (a.molh || 0)) * max(0, 1 - k.alt / 1.5); q0.so.position.y = .035 - k.alt / k.tam;
+      const f = V.solta, chance = r => random() < dt * r; if (k.turbo > 0) for (const l of [-.34, .34]) for (let i = 0; i < 2; i++) if (chance(70)) { const [x, z] = no(l, 1.75); f.f(x, k.y + .6, z, vx * .55 + bx * 7 + ou(2), ou(2) + .6, vz * .55 + bz * 7 + ou(2), .22, i ? [3.4, 1.5, .25] : [1, 1.5, 3.4]); }
+      const n = k.der ? nivel(k) : 0; if (k.der && k.alt < .1) for (const l of [-.86, .86]) for (let i = 0; i < 2; i++) if (chance(60)) { const [x, z] = no(l, 1.1); f.f(x, k.y + .08, z, vx * .35 + ou(5) + cx * l * 2.5, 1.5 + random() * 3.5, vz * .35 + ou(5) + cz * l * 2.5, .5, [[2.6, 2.2, 1.6], [3.4, 2.2, .5], [3.6, 1.1, .2], [1, 1.7, 3.8]][n]); }
+      if (k.raspou > S.t - .18 || (k.caiu > S.t - .12)) for (let i = 0; i < 5; i++) if (chance(80)) { const l = k.d > 0 ? .9 : -.9, [x, z] = no(k.caiu > S.t - .12 ? ou(1.4) : l, ou(2)); f.f(x, k.y + .25, z, vx * .5 + ou(6), 1 + random() * 4, vz * .5 + ou(6), .6); }
+      if (k.v > 21 && k.alt < .1 && chance(k.eu ? 9 : 3)) for (let i = 0; i < 4; i++) { const [x, z] = no(ou(.9), 1.3); f.f(x, k.y + .06, z, vx * .5 + ou(2), 1 + random() * 2, vz * .5 + ou(2), .4); }
+      const fora = abs(k.d) > S.P.w + .6; if (k.v > 6 && k.alt < .2) { if (!seco) { for (const l of [-.86, .86]) if (chance(26 * lim(k.v / 24))) { const [x, z] = no(l, 1.5), b = .8 - .5 * a.noite; f.n(x, k.y + .3, z, vx * .55 + ou(1.5), 1.6 + random() * 1.6, vz * .55 + ou(1.5), .55, k.eu ? .22 : .4, [b * .92, b * .97, b * 1.05], .8); } } else if (fora && !S.P.def.cerca || (S.P.def.enfeite === 'dunas' && chance(20))) { if (chance(34)) { const [x, z] = no(ou(1.8), 1.3), b = 1 - .7 * a.noite; f.n(x, k.y + .25, z, vx * .3 + ou(2), 1 + random(), vz * .3 + ou(2), .6, .34, [b, b * .84, b * .58], .8); } } else if (k.der && chance(28)) { const [x, z] = no(k.der * -.86, 1.2), b = .95 - .65 * a.noite; f.n(x, k.y + .2, z, vx * .2 + ou(1), .8, vz * .2 + ou(1), .5, .2, [b, b, b], .7); } }
       if (k.sup > 0 && random() < dt * 40) po(k.x + (random() - .5) * 2, k.y + random() * 3, k.z + (random() - .5) * 2, sorteia([OU, AZ, BR]), 1, 3);
     }
-    function desenha(dt, larg, alt) {
-      if (S.contado) passo(min(dt, 1 / 30)); const k = S.eu, r = larg < alt, calmo = ctx.calmo(), fim = S.acabou > 0, s = 1 - exp(-dt * 12), c0 = HK.CFG.ceus[S.def.ceu]; W.sol.target.position.set(k.x, k.y, k.z); W.sol.target.updateMatrixWorld(); W.clima(1, [{ ...c0, ate: 1e9 }, { ...c0, ate: 2e9 }], -1); W.fundo(t, dt); cena.fog.near = 70; cena.fog.far = 260;
-      pecas.nuvens.position.set(k.x * .6, 0, k.z * .6); pecas.nuvens.material.color.set(BR).lerp(new T.Color(c0.sol), .3);
+    function desenha(dt, larg, alt, real) {
+      if (S.contado) passo(min(dt, 1 / 30)); const k = S.eu, r = larg < alt, calmo = ctx.calmo(), fim = S.acabou > 0, s = 1 - exp(-dt * 12); W.sol.target.position.set(k.x + sin(k.h) * 7, k.y, k.z - cos(k.h) * 7); W.sol.target.updateMatrixWorld(); W.fundo(t, dt);
       for (const q of S.karts) poeKart(q, dt);
       // mascote ao volante
       const o = k.o; o.updateMatrixWorld(true); v3.set(0, .38, .34); o.userData.corpo.localToWorld(v3); M.grupo.position.copy(v3); M.grupo.quaternion.copy(o.quaternion).multiply(q4.setFromEuler(eul.set(0, o.userData.corpo.rotation.y, 0))); M.grupo.scale.setScalar(.86 * k.tam); M.roteiro = fim && S.lugar <= 3 ? calmo ? 'calmo' : 'festa' : 'volante'; M.gestos.golpe = k.stv || 0; M.anima('parado', (t / 3) % 1, dt, t / 3); M.rosto(k.gira > 0 ? 'susto' : fim ? S.lugar <= 3 ? 'alegre' : 'normal' : k.turbo > 0 || k.sup > 0 ? 'alegre' : 'foco', s); M.pivo.rotation.y = PI; M.gira.rotation.x = 0; ctx.armario().anima(t, lim(k.v / 30)); const pisca = k.inv > 0 && k.gira <= 0 && !fim && floor(t * 12) % 2; M.grupo.visible = o.visible = !pisca; M.mat.color.setRGB(1, 1, 1); M.mat.emissive.setRGB(k.sup > 0 ? .25 : 0, k.sup > 0 ? .18 : 0, 0);
@@ -195,8 +200,9 @@
       for (const p of S.pocas) { const q = mundoDe(p.i, p.d); p.o.visible = true; p.o.position.set(q.x, q.y + .03, q.z); p.o.scale.setScalar(min(1, p.t * 5)); } for (const q of S.tiros) if (q.o && q.x !== undefined) { q.o.position.set(q.x, q.y + (q.tipo === 'coco' ? .1 + abs(sin(q.t * 9)) * .5 : 1.1), q.z); q.o.rotation.set(q.tipo === 'coco' ? -q.t * 12 : 0, -rumo({ i: floor(q.i) }), q.tipo === 'missil' ? q.t * 6 : 0, 'YXZ'); if (random() < dt * 60) po(q.x, q.y + .8, q.z, q.tipo === 'coco' ? '#8ff0a0' : sorteia([CO, OU]), 1, 2); }
       // câmera
       let fov, rumoC = k.h + (k.der ? k.der * -.12 : 0); if (fim) { const a = S.contado ? k.h + PI + .5 : k.h + lim(S.acabou / 2.6) * (PI + .5); rumoC = a; } if (corte) camH = rumoC; camH += ang(rumoC - camH) * (corte ? 1 : 1 - exp(-dt * (fim ? 3 : 5))); const dd = (r ? 6.6 : 6) * (k.sup > 0 ? 1.35 : 1) * (fim ? r ? 1.12 : .95 : 1); pos.set(k.x - sin(camH) * dd, k.y * .75 + chaoEm(k) * .25 + (fim ? 2.1 : 3.15) * (k.sup > 0 ? 1.3 : 1), k.z + cos(camH) * dd); const ad = fim ? 0 : 5, lado = fim && !r ? 1.9 : 0; alvo.set(k.x + sin(camH) * ad - cos(camH) * lado, k.y + (fim ? r ? -1 : 1 : 1.15), k.z - cos(camH) * ad - sin(camH) * lado); fov = (r ? 74 : 58) + (calmo ? 0 : min(14, max(0, k.v / S.D.vmax - .9) * 32)); if (fim) fov = r ? 56 : 48;
-      const c = corte ? 1 : 1 - exp(-dt * 14); corte = false; cam.position.lerp(pos, c); olha.lerp(alvo, c); cam.fov += (fov - cam.fov) * (1 - exp(-dt * 5)); cam.updateProjectionMatrix(); cam.lookAt(olha); if (S.treme && !calmo) cam.rotation.z += sin(t * 70) * S.treme * .05; render();
+      const c = corte ? 1 : 1 - exp(-dt * 14); corte = false; cam.position.lerp(pos, c); olha.lerp(alvo, c); cam.fov += (fov - cam.fov) * (1 - exp(-dt * 5)); cam.updateProjectionMatrix(); cam.lookAt(olha); if (S.treme && !calmo) cam.rotation.z += sin(t * 70) * S.treme * .05; cam.updateMatrixWorld(); for (const q of S.karts) if (!q.eu) q.o.visible = hypot(q.x - cam.position.x, q.z - cam.position.z) > 3.1 * q.tam; V.quadro(dt, k, calmo); V.mede(real || 0); V.desenha();
     }
-    return { comeca, passo, desenha, hud, limpa, pistas, cmd, livre, feitas, aberto, MODOS, ITENS, usa, get S() { return S; }, ativo: () => S && !S.acabou };
+    const VIS = [['', 'automático'], ['max', 'máximo'], ['leve', 'leve']], botaoVis = () => $('q-visual').textContent = 'Visual: ' + VIS.find(v => v[0] === (salvo.visual || ''))[1]; $('q-visual').onclick = () => { const i = VIS.findIndex(v => v[0] === (salvo.visual || '')); salvo.visual = VIS[(i + 1) % 3][0]; ctx.grava(); botaoVis(); }; botaoVis();
+    return { V, comeca, passo, desenha, hud, limpa, pistas, cmd, livre, feitas, aberto, MODOS, ITENS, usa, get S() { return S; }, ativo: () => S && !S.acabou };
   };
 }
