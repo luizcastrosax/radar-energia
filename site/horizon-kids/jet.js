@@ -9,7 +9,7 @@
   const MODOS = [
     { nome: 'Fácil', vel: -.6, vao: 1.08, hp: .9, cad: 1.06, premio: 1, item: 'capitao', vidas: 5 },
     { nome: 'Intermediário', vel: 3.4, vao: .86, hp: 2.6, cad: .78, premio: 1.5, item: 'mascaraouro', vidas: 5, cor: '#ffc07a', novo: 'Novidades: rivais de jet ski, gaivotas e redemoinhos' },
-    { nome: 'Difícil', vel: 6.2, vao: .78, hp: 3.9, cad: .64, premio: 2, item: 'coroamar', vidas: 5, cor: '#ff7a86', chuva: true, novo: 'Tempestade: raios, ondas e chefões furiosos' }
+    { nome: 'Difícil', vel: 6.2, vao: .78, hp: 3.4, cad: .64, premio: 2, item: 'coroamar', vidas: 5, cor: '#ff7a86', chuva: true, novo: 'Tempestade: raios, ondas e chefões furiosos' }
   ];
   // ataque que cada chefão aprende no Intermediário e no Difícil
   const APRENDE = { siri: ['onda', 'corre'], rainha: ['bate', 'corre'], gaivota: ['onda', 'corre'], polvo: ['onda', 'rede'], pirata: ['bate', 'corre'], baiacu: ['bate', 'corre'], espada: ['onda', 'bate'], serpente: ['corre', 'rede'], tubarao: ['bate', 'bate'] };
@@ -144,7 +144,7 @@
       if (!pecas.bolha) { pecas.bolha = new T.Mesh(new T.SphereGeometry(1, 24, 16), new T.MeshLambertMaterial({ color: '#bff0ff', emissive: '#2a6f8f', transparent: true, opacity: .42, depthWrite: false })); pecas.bolha.frustumCulled = false; } G.add(pecas.bolha); pecas.bolha.visible = false; if (!pecas.mira) { pecas.mira = HK.JET.M.alvo(); pecas.mira.visible = false; G.add(pecas.mira); }
       S.chefe = { d, o, hp: d.hp, x: 0, f: 1, longe: 62, t: 0, prox: 2.6, tonto: 0, fora: 0, ataca: 0, corre: null, escudo: false, escT: d.escudo ? d.escudo[1] : 0, ult: '' }; HK.som.trovao(); HK.som.ritmo(1.2 + S.n * .01); S.treme = .5; aviso(d.nome, d.dica); if (!S.acertos && !aulas.includes('tiro') && !aula && S.n < 2) aulas.unshift('tiro'); hud();
     }
-    const matChefe = [], perto = () => max(18, S.vel * 1.15); // distância da luta: dá sempre cerca de 1 segundo para reagir
+    const matChefe = [], perto = () => min(33, max(18, S.vel * 1.15)); // distância da luta: dá sempre cerca de 1 segundo para reagir
     function chefe(dt) {
       const c = S.chefe, d = c.d; c.t += dt; c.tonto = max(0, c.tonto - dt); c.ataca = max(0, c.ataca - dt); if (c.fora) { c.fora += dt; return; }
       if (d.escudo && !c.corre && c.t > 2) { c.escT -= dt; if (c.escT <= 0) { c.escudo = !c.escudo; c.escT = d.escudo[c.escudo ? 0 : 1]; if (c.escudo) HK.som.relogio(); else { HK.som.quebra(); po(c.x, 2, -c.longe, '#bff0ff', 16, 6); } hud(); } }
@@ -161,7 +161,7 @@
         else if (a === 'rede') { for (const f of [0, 1, 2]) poe('rede', f, S.dist + c.longe - 1); HK.som.lado(); c.prox += .3; if (!S.vistas.rede) { S.vistas.rede = 1; aviso('Redes!', 'Mergulhe!'); } }
         else if (a === 'corre') { c.corre = { t: 0, f: S.faixa, ok: false }; HK.som.buzina(); }
       }
-      if (c.t > 90) fogeChefe(d.nome + ' cansou!');
+      if (c.t > 120) fogeChefe(d.nome + ' cansou!');
     }
     function fogeChefe(txt) { const c = S.chefe, n = Math.round((20 + S.n * 5) * S.D.premio); c.fora = .01; c.corre = null; c.escudo = false; S.fim = S.dist + 95; S.ganhas += n; S.pts += 500 + S.n * 100; HK.som.festa(); aviso(txt, `+${n} moedas`); for (const q of S.obs) if (q.tipo !== 'rampa' && !q.ok) { q.ok = true; arremessa(q); } for (const k of ['#ffce34', '#ffffff', '#9fe8ff', '#0046dc']) po(c.x, 2, -c.longe, k, 14, 9); hud(); }
 
