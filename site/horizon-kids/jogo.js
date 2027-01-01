@@ -108,8 +108,8 @@
     else if (E.modo === 'mare-fim' && (e.code === 'Space' || e.code === 'Enter') && !/BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); correMare(); }
   });
   addEventListener('keyup', e => { if (AV) AV.tecla(e, false); });
-  let ini = null;
-  cv.addEventListener('pointerdown', e => { if (E.modo === 'inicio' && M) { M.gestos.proximo(); HK.som.abre(); HK.som.pulo(); } ini = { x: e.clientX, y: e.clientY, t: performance.now() }; cv.setPointerCapture(e.pointerId); });
+  let ini = null; const pCao = new THREE.Vector3(), tocouCao = e => { const p = MR.onde(pCao); if (!p) return false; const d = cam.position.distanceTo(p); p.project(cam); const r = alt / d * .85; return Math.hypot((p.x + 1) / 2 * larg - e.clientX, (1 - p.y) / 2 * alt - e.clientY) < max(44, r * .75); };
+  cv.addEventListener('pointerdown', e => { if ((E.modo === 'inicio' || E.modo === 'loja' || E.modo === 'mare-fim') && M && tocouCao(e)) { HK.som.abre(); MR.carinho(); } else if (E.modo === 'inicio' && M) { M.gestos.proximo(); HK.som.abre(); HK.som.pulo(); } ini = { x: e.clientX, y: e.clientY, t: performance.now() }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e => {
     if (!ini || ini.feito) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (max(abs(dx), abs(dy)) < (E.modo === 'mare' ? 18 : 24)) return;
     const c = E.modo === 'mare' ? MR.cmd : cmd; ini.feito = true; abs(dx) > abs(dy) ? c.lado(dx > 0 ? 1 : -1) : dy < 0 ? c.cima() : c.baixo();
@@ -243,6 +243,7 @@
   // ---------- desenho ----------
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), um = new THREE.Vector3(1, 1, 1), eixoY = new THREE.Vector3(0, 1, 0);
   const alvoPos = new THREE.Vector3(), alvoOlha = new THREE.Vector3(), olha = new THREE.Vector3(0, 1, 0); let corte = true, inclina = 0, deita = 0, vira = 0, pipaV = 0, pipa;
+  const CAO = { chegou: 1, obs: [] }; // o que o cachorro precisa saber da Viagem para correr junto
   function desenha(dt) {
     const t = E.t, retrato = larg / alt < 1, jogando = E.modo === 'jogo' || E.modo === 'pausa', caido = E.modo === 'fim' || (E.modo === 'ranking' && telaDe === 'fim');
     for (const o of obs) { const g = o.o; if (o.voa) { o.voa.vy -= 26 * dt; g.position.x += o.voa.vx * dt; g.position.y += o.voa.vy * dt; g.position.z += o.voa.vz * dt; g.rotation.x += o.voa.g * dt; g.rotation.z += o.voa.g * dt; } else if (o.tipo === 'siri') { g.position.x = o.x; g.position.y = .06 * abs(sin(t * 18)); g.rotation.z = .1 * sin(t * 18); } const u = g.userData; if (o.gira && !o.voa) { g.position.z = -o.s; if (u.rola) u.rola.rotation.x = o.s * 1.8; else if (o.larga) g.scale.y = 1 + .12 * sin(t * 6); } if (o.cai && !o.voa) { const h = max(0, min(13, (o.s - E.dist - E.vel * .85) * .75)); u.cai.position.y = h; u.cai.visible = o.s - E.dist < 52; u.alvo.visible = h > .1; u.alvo.scale.setScalar(1 + .12 * sin(t * 12)); if (!h && !o.pousou) { o.pousou = 1; if (o.s > E.dist) { W.solta(o.x, .2, zMundo(o.s), '#ffd9a8', 8, 4); E.treme = max(E.treme, .15); } } } if (u.chama) u.chama.scale.set(1 + .1 * sin(t * 17 + o.x), 1 + .22 * sin(t * 13 + o.x), 1); }
@@ -260,7 +261,7 @@
     M.anima(clipe, fase, dt, t / 3); const corpo = M.corpo; if (!jogando) M.rosto(corpo.rosto, s); else if (E.modo === 'jogo') M.rosto('normal', s);
     const viraAlvo = jogando ? (E.chegou > .8 ? 0 : PI) : E.modo === 'loja' && vitrine === 'pescoco' ? vira : E.modo === 'loja' ? .55 + .5 * sin(t * .8) : .12 * sin(t * .7); vira += (viraAlvo - vira) * s;
     if (E.modo === 'loja' && vitrine === 'pescoco') vira = (vira + dt * .9 + PI) % (PI * 2) - PI;
-    { const loja = E.modo === 'loja' && /^(cao|theo|pingo)$/.test(vitrine), i = loja ? HK.item(vendo) : !jogando && !caido && salvo.usa.cao && HK.item(salvo.usa.cao); MR.palco(i ? i.cao : '', t, dt, loja, retrato); M.sombraCao = loja; }
+    { const loja = E.modo === 'loja' && /^(cao|theo|pingo)$/.test(vitrine), i = loja ? HK.item(vendo) : !jogando && salvo.usa.cao && HK.item(salvo.usa.cao); if (jogando) { const q = salvo.usa.cao && HK.item(salvo.usa.cao); CAO.dist = E.dist; CAO.x = E.x; CAO.y = E.y; CAO.vel = E.vel; CAO.ar = E.y > .02; CAO.voo = E.voo; CAO.rola = E.desliza; CAO.parado = E.cai > 0 || E.chegou > .8; if (E.chegou && !CAO.fest) MR.festejaCao(); CAO.fest = E.chegou > 0; MR.acompanha(CAO, q ? q.cao : '', t, dt, obs); } else MR.palco(i ? i.cao : '', t, dt, loja, retrato, caido ? E.x : 0); M.sombraCao = loja; }
     M.pivo.rotation.y = vira + corpo.vira; A.anima(t, jogando ? min(1, E.vel / 22) : .06);
     inclina += ((jogando ? (C.faixas[E.faixa] - E.x) * .16 : 0) - inclina) * s; deita += ((jogando && E.desliza > 0 ? 1.05 : 0) - deita) * (1 - exp(-dt * 18));
     M.grupo.position.set(E.x + corpo.x, E.y - deita * .53 + corpo.y, 0); M.grupo.rotation.set(0, -inclina * 1.4, -inclina + corpo.incl);
@@ -442,7 +443,7 @@
     const real = (agora - antes) / 1000; antes = agora; let dt = min(.06, max(0, real));
     if (E.modo === 'pausa') return;
     if (/^(jogo|mare)$/.test(E.modo) && real < .3 && !HK.teste) { soma += real; if (++quadros === 90) { const m = soma / 90; if (m > .024 && dpr > 1) { dpr = max(1, dpr - .5); ajusta(); } else if (m > .03 && R.shadowMap.enabled && !HK.teste) { W.sol.castShadow = false; } soma = quadros = 0; } }
-    if (AV.S && /^fase/.test(E.modo)) { MR.palco(''); let r = dt; while (r > 0 && E.modo === 'fase') { const p = min(r, 1 / 90); AV.passo(p); r -= p; } if (E.modo !== 'fase') AV.S.t += dt; AV.desenha(dt, larg, alt); return; }
+    if (AV.S && /^fase/.test(E.modo)) { const q = salvo.usa.cao && HK.item(salvo.usa.cao); let r = dt; while (r > 0 && E.modo === 'fase') { const p = min(r, 1 / 90); AV.passo(p); r -= p; } if (E.modo !== 'fase') AV.S.t += dt; MR.segue(AV.S, q ? q.cao : '', AV.S.t, dt); AV.desenha(dt, larg, alt); return; }
     if (MR.S && (/^mare/.test(E.modo) || fimMare())) { let r = dt; while (r > 0 && E.modo === 'mare') { const p = min(r, 1 / 90); MR.passo(p); r -= p; } if (E.modo === 'mare') MR.hud(); MR.desenha(dt); return; }
     E.t += dt; if (E.modo === 'jogo') { let r = dt; while (r > 0 && E.modo === 'jogo') { const p = min(r, 1 / 90); passo(p); r -= p; } hud(); }
     desenha(dt);

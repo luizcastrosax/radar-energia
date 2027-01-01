@@ -79,26 +79,55 @@
     function chamaTurma() { soltaTurma(); const base = []; M.pivo.traverse(o => base.push(o)); const dados = base.map(o => o.userData); for (const o of base) o.userData = {}; turma = { base, l: [0, 1].map(i => { const c = M.pivo.clone(true), l = []; c.traverse(o => { l.push(o); if (o.isMesh) { o.material = luz[i][o.geometry.attributes.color ? 0 : 1]; o.castShadow = false; } }); const g = junta(c); cena.add(g); return { g, l, x: 0, novo: true }; }) }; base.forEach((o, i) => o.userData = dados[i]); }
     function soltaTurma() { if (turma) for (const c of turma.l) cena.remove(c.g); turma = null; }
 
+    // ---------- o cachorro correndo ao lado ----------
+    const TQ = HK.criaTruques({ W, cena }); let pede = '', feste = false, recorde = false, passos = [], virado = PI; const visto = () => Object.keys(caes).find(k => caes[k].visible);
+    // trilha por distância: o cachorro passa em cada ponto exatamente como o mascote passou (salta e desce junto)
+    function rastro(S) { const u = trilha[trilha.length - 1]; if (u && (S.dist < u[0] || S.dist > u[0] + 8)) trilha = []; trilha.push([S.dist, S.x, S.y]); while (trilha.length > 3 && trilha[1][0] < S.dist - 3) trilha.shift(); }
+    function corre(c, k, S, t, dt, parado, obs, premio) {
+      fase += (parado ? 0 : min(30, 12 + S.vel * .55)) * dt;
+      const alvo = S.dist - .8; let i = trilha.length - 1; while (i > 0 && trilha[i][0] > alvo) i--; const a = trilha[i], b = trilha[min(i + 1, trilha.length - 1)], f = b[0] > a[0] ? max(0, min(1, (alvo - a[0]) / (b[0] - a[0]))) : 1, x = a[1] + (b[1] - a[1]) * f, y = a[2] + (b[2] - a[2]) * f, dx = b[1] - a[1], lado = S.x > 1.1 ? -.66 : .66;
+      c.userData.lado = (c.userData.lado === undefined ? lado : c.userData.lado) + (lado - (c.userData.lado || 0)) * (1 - Math.exp(-dt * 5)); const chega = S.chegou || 0; S.chegou = min(1, chega + dt * 2.2);
+      c.position.set(x + c.userData.lado + (1 - S.chegou) * c.userData.lado * 5, y + (1 - S.chegou) * S.chegou * 2.4, .8 + (1 - S.chegou) * 2); c.rotation.y = PI - max(-.6, min(.6, dx * 6)); mexe(c, { anda: fase, ar: y > .35 && S.ar, t });
+      if (!parado && y < .1 && random() < dt * 9) W.solta(c.position.x, .08, c.position.z + .4, '#fff2d0', 1, 1.6);
+      let livre = 99, perto = 99; for (const o of obs) { if (o.voa || o.ok || o.passou) continue; const d = o.s - S.dist; if (d < -2) continue; if (abs(o.x - c.position.x) < 1.7) livre = min(livre, d); if (abs(o.x - S.x) < .9 && d > 0) perto = min(perto, d); }
+      TQ.aplica(c, { tipo: k, t, dt, fino: k === 'mLulu', ar: S.ar || y > .1, livre, perigo: !parado && !S.ar && perto < S.vel * 1.5 && perto > S.vel * .7, quieto: parado || S.chegou < 1 || S.voo > 0 || S.rola > 0, premio, pede: parado ? '' : pede }); pede = '';
+    }
+
     return {
       onda, raio, chamaTurma,
-      limpa() { for (const k in caes) caes[k].visible = false; capa.visible = espada.visible = corte.visible = false; for (const q of ondas) q.o.visible = false, q.k = 1; for (const q of raios) q.o.visible = false, q.v = 0; soltaTurma(); trilha = []; saindo = null; },
+      limpa() { for (const k in caes) caes[k].visible = false; capa.visible = espada.visible = corte.visible = false; for (const q of ondas) q.o.visible = false, q.k = 1; for (const q of raios) q.o.visible = false, q.v = 0; soltaTurma(); trilha = []; passos = []; saindo = null; feste = recorde = false; pede = ''; TQ.limpa(); },
+      cava() { pede = 'cava'; }, festeja() { pede = 'festa'; },
       // O companheiro vai embora feliz (nunca se machuca)
       vaiEmbora(tipo, x, y) { if (caes[tipo]) { if (saindo) caes[saindo.tipo].visible = false; const c = caes[tipo]; saindo = { tipo, k: 0, x: c.position.x, y: c.position.y, z: c.position.z, lado: x > 1 ? 1 : x < -1 ? -1 : random() < .5 ? 1 : -1 }; } },
       item(o, t) { const u = o.userData; if (u.cao) mexe(u.cao, { t, sentado: true }); if (u.pano) u.pano.userData.onda(t, 1); },
-      // Fora da corrida: o cachorro escolhido fica sentado ao lado do mascote; no armário vem para a frente e gira
-      palco(tipo, t, dt, loja, retrato) { roupa(usa()); for (const k in caes) { const c = caes[k]; c.visible = k === tipo; if (!c.visible) continue; if (loja) { c.position.set(0, 0, .6); c.rotation.y = .25 + t * .55; mexe(c, { t, anda: 0 }); } else { c.position.set(retrato ? .74 : 1.1, 0, .2); c.rotation.y = -.35; mexe(c, { t, sentado: true }); } } },
-      desenha(S, t, dt, fim, F) {
-        roupa(usa());
-        // trilha por distância: o cachorro passa em cada ponto exatamente como o mascote passou (salta e desce junto)
-        trilha.push([S.dist, S.x, S.y]); while (trilha.length > 3 && trilha[1][0] < S.dist - 3) trilha.shift();
-        const parado = S.conta || S.acabou; fase += (parado ? 0 : min(30, 12 + S.vel * .55)) * dt;
+      // Fora da corrida: o cachorro escolhido fica ao lado do mascote; no armário vem para a frente e gira
+      palco(tipo, t, dt, loja, retrato, x = 0) {
+        if (TQ.agora() === 'bola') TQ.limpa();
+        roupa(usa()); for (const k in caes) { const c = caes[k]; c.visible = k === tipo; if (!c.visible) continue; const pe = TQ.emPe();
+          if (loja) { c.position.set(0, 0, .6); c.rotation.y = .25 + t * .55; } else { c.position.set(x + (retrato ? .68 : 1.1), 0, .2); c.rotation.y = -.35; }
+          mexe(c, { t, sentado: !loja && !pe, anda: 0 }); TQ.aplica(c, { tipo: k, t, dt, fino: k === 'mLulu', parado: true, quieto: loja, pede }); pede = ''; }
+      },
+      // um toque nele: brinca e solta corações
+      carinho() { const k = visto(); if (!k) return; pede = TQ.carinho(k); const c = caes[k]; for (const q of ['#ff6f91', '#ff9db5', '#ffffff']) W.solta(c.position.x, c.position.y + 1.1, c.position.z + .3, q, 5, 3.5); HK.som.latido(k === 'mLulu'); },
+      onde(v) { const k = visto(); return k ? v.copy(caes[k].position).setY(caes[k].position.y + .55) : null; },
+      // Viagem: vai junto só de companhia
+      acompanha(S, tipo, t, dt, obs) { roupa(usa()); for (const k in caes) caes[k].visible = k === tipo; if (tipo) { rastro(S); corre(caes[tipo], tipo, S, t, dt, S.parado, obs); } },
+      // Aventura: segue os passos do mascote pelas plataformas
+      segue(S, tipo, t, dt) {
+        roupa(usa()); for (const k in caes) caes[k].visible = k === tipo; if (!tipo) return; const c = caes[tipo], u = passos[passos.length - 1], salto = u ? Math.hypot(S.x - u[0], S.y - u[1], S.d - u[2]) : 9;
+        if (salto > 3) passos = [[S.x + .01, S.y, S.d - 1.15], [S.x, S.y, S.d]]; else if (salto > .06) passos.push([S.x, S.y, S.d]);
+        let falta = 1.15, i = passos.length - 1, p = passos[i]; while (i > 0) { const a = passos[i], b = passos[i - 1], l = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (l >= falta) { const f = falta / l; p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; break; } falta -= l; p = b; i--; } if (i > 2) passos.splice(0, i - 2);
+        const x0 = c.userData.ax === undefined ? p[0] : c.userData.ax, d0 = c.userData.ad === undefined ? p[2] : c.userData.ad, vx = p[0] - x0, vd = p[2] - d0, v = min(12, Math.hypot(vx, vd) / max(dt, .001)); c.userData.ax = p[0]; c.userData.ad = p[2];
+        if (v > .4) { const q = Math.atan2(vx, -vd), d = Math.atan2(sin(q - virado), cos(q - virado)); virado += d * (1 - Math.exp(-dt * 12)); } const parado = v < .4, alto = S.escala || p[1] > S.y + .5 || !S.chao; fase += v * 1.9 * dt;
+        c.position.set(p[0], p[1], S.d - p[2]); c.rotation.y = virado; mexe(c, { anda: fase, ar: !parado && alto, t, sentado: parado && !TQ.emPe() }); TQ.aplica(c, { tipo, t, dt, fino: tipo === 'mLulu', parado, ar: alto, quieto: !parado || alto, pede: S.acabou && !S.feste ? (S.feste = 1, 'festa') : '' });
+      },
+      desenha(S, t, dt, fim, F, premio) {
+        roupa(usa()); rastro(S); const parado = S.conta || S.acabou;
+        if (S.festa > 0 && !feste) pede = 'festa'; feste = S.festa > 0; if (S.passouRec && !recorde) pede = 'festa'; recorde = !!S.passouRec;
         for (const k in caes) {
           const c = caes[k], meu = S.escudo && S.monta === k && !fim, sai = saindo && saindo.tipo === k && !fim; c.visible = !!(meu || sai); if (!c.visible) continue;
-          if (sai && !meu) { const q = saindo; q.k += dt; c.position.set(q.x + q.lado * q.k * 7, abs(sin(q.k * 7)) * .55, q.z - q.k * 5); c.rotation.y = q.lado > 0 ? PI * .68 : -PI * .68; mexe(c, { anda: t * 26, ar: abs(sin(q.k * 7)) > .5, t }); if (random() < dt * 14) W.solta(c.position.x, c.position.y + 1, c.position.z, '#ff6f91', 1, 2.5); if (q.k > 1.1) { saindo = null; c.visible = false; } continue; }
-          const alvo = S.dist - .8; let i = trilha.length - 1; while (i > 0 && trilha[i][0] > alvo) i--; const a = trilha[i], b = trilha[min(i + 1, trilha.length - 1)], f = b[0] > a[0] ? max(0, min(1, (alvo - a[0]) / (b[0] - a[0]))) : 1, x = a[1] + (b[1] - a[1]) * f, y = a[2] + (b[2] - a[2]) * f, dx = b[1] - a[1], lado = S.x > 1.1 ? -.66 : .66;
-          c.userData.lado = (c.userData.lado === undefined ? lado : c.userData.lado) + (lado - (c.userData.lado || 0)) * (1 - Math.exp(-dt * 5)); const chega = S.chegou || 0; S.chegou = min(1, chega + dt * 2.2);
-          c.position.set(x + c.userData.lado + (1 - S.chegou) * c.userData.lado * 5, y + (1 - S.chegou) * S.chegou * 2.4, .8 + (1 - S.chegou) * 2); c.rotation.y = PI - max(-.6, min(.6, dx * 6)); mexe(c, { anda: fase, ar: y > .35 && S.ar, t });
-          if (!parado && y < .1 && random() < dt * 9) W.solta(c.position.x, .08, c.position.z + .4, '#fff2d0', 1, 1.6);
+          if (sai && !meu) { const q = saindo; if (!q.k) { TQ.limpa(); c.corpo.position.set(0, 0, 0); c.corpo.rotation.set(0, 0, 0); } q.k += dt; c.position.set(q.x + q.lado * q.k * 7, abs(sin(q.k * 7)) * .55, q.z - q.k * 5); c.rotation.y = q.lado > 0 ? PI * .68 : -PI * .68; mexe(c, { anda: t * 26, ar: abs(sin(q.k * 7)) > .5, t }); if (random() < dt * 14) W.solta(c.position.x, c.position.y + 1, c.position.z, '#ff6f91', 1, 2.5); if (q.k > 1.1) { saindo = null; c.visible = false; } continue; }
+          corre(c, k, S, t, dt, parado, S.obs, premio);
         }
         // capa
         capa.visible = S.voo > 0 && S.vooTipo === 'capa' && !fim; if (capa.visible) { pano.userData.onda(t * 1.5, 1.25); pano.rotation.x = .16 + .06 * sin(t * 6); if (random() < dt * 45) W.solta(S.x + (random() - .5) * .9, S.y + 1.2 + random() * .4, 1.2, ['#0046dc', '#ffce34', '#ffffff'][floor(random() * 3)], 1, 1.5); }

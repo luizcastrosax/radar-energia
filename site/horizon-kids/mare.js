@@ -232,7 +232,7 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
       for (const k of ['gelo', 'fogo']) if (S[k] > 0 && S[k] <= dt) { S.inv = max(S.inv, 1); S.abrigo = true; }
       for (const k of ['espada', 'golpe', 'turma', 'lento', 'mola', 'gelo', 'fogo', 'gigante', 'dobro', 'raspou', 'manobra', 'brisa', 'inv', 'livra', 'rola', 'querPular', 'susto']) S[k] = max(0, S[k] - dt);
       S.troca = min(1, S.troca + dt / Q.troca); { const k = S.troca, e = 1 - (1 - k) * (1 - k); S.x = S.x0 + (F[S.faixa] - S.x0) * e; }
-      if (S.escudo && S.monta === 'mSalsicha' && (S.cava -= dt) <= 0) { S.cava = Q.cava; S.bonusC += 5; HK.som.letra(); aviso('Pingo achou moedas!', '+5'); for (const c of ['#ffce34', '#c98a4b']) W.solta(S.x + .6, S.y + .3, 1, c, 9, 5); }
+      if (S.escudo && S.monta === 'mSalsicha' && S.cava > 1 && S.cava - dt <= 1 && !S.ar && S.voo <= 0) PD.cava(); if (S.escudo && S.monta === 'mSalsicha' && (S.cava -= dt) <= 0) { S.cava = Q.cava; S.bonusC += 5; HK.som.letra(); aviso('Pingo achou moedas!', '+5'); for (const c of ['#ffce34', '#c98a4b']) W.solta(S.x + .6, S.y + .3, 1, c, 9, 5); }
       if (S.raio > 0) { S.raio = max(0, S.raio - dt); if ((S.raioT -= dt) <= 0) { S.raioT = .13; const o = S.obs.filter(o => !o.voa && !o.ok && o.s - S.dist > 3 && o.s - S.dist < 80).sort((a, b) => a.s - b.s)[0]; if (o) { PD.raio(o.x, S.dist - o.s); estoura(o); } } }
       for (const r of S.rampas) if (r.anda && !r.parou) { const d = max(0, r.s0 - S.dist) * r.anda; if (!d) r.parou = true; for (const q of r.pecas) q.o.position.z = -(q.s + d); for (const c of r.moedas) c.s = c.b + d; r.d = d; if (!r.buz && r.s0 - S.dist < S.vel * 1.9) { r.buz = 1; buzina(); } }
       // altura
@@ -320,7 +320,8 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
       S.dobro > 0 && !S.gelo && !S.fogo ? M.mat.color.setRGB(1, .72, .08) : M.mat.color.setRGB(1, 1, 1); // corpo dourado
       if (S.gelo > 0) M.mat.emissive.setRGB(.05, .16, .24); else if (S.fogo > 0) M.mat.emissive.setRGB(.32 + .1 * sin(t * 20), .08, 0); else if (S.dobro > 0) { const k = .8 + .2 * sin(t * 8); M.mat.emissive.setRGB(.5 * k, .3 * k, 0); } else if (S.raio > 0) { M.mat.emissive.setRGB(.2, .15, 0); if (random() < dt * 60) W.solta(S.x + (random() - .5) * 1.4, S.y + random() * 2, 0, '#ffe23c', 1, 4); } else if (S.lento > 0) M.mat.emissive.setRGB(.02, .08, .2); else M.mat.emissive.setRGB(0, 0, 0);
       if (S.lento > .5 && floor(t * 1.4) !== S.tique) { S.tique = floor(t * 1.4); PD.onda(S.x, S.y, '#9cc6ff', 7, 1.1); }
-      PD.desenha(S, t, dt, fim, F);
+      PD.desenha(S, t, dt, fim, F, () => { S.bonusC += 3; HK.som.letra(); aviso(`${MONTA[S.monta] ? MONTA[S.monta][3] : 'Ele'} buscou a bolinha!`, '+3'); });
+      if (fim && salvo.usa.cao) { PD.palco(HK.item(salvo.usa.cao).cao, t, dt, false, r, S.x); if (!S.caoViu && S.tf > .5) { S.caoViu = 1; if (S.acendeu || S.recD || S.selos.length) PD.festeja(); } }
       tam += ((S.gigante > 0 && !fim ? (S.gigante < 1.2 && floor(t * 8) % 2 ? 1.35 : 1.75) : 1) - tam) * s; M.grupo.scale.setScalar(tam); if (S.gigante > 0 && !S.ar && !S.acabou && floor(S.fase * 2) !== S.pisada) { S.pisada = floor(S.fase * 2); S.treme = max(S.treme, .1); W.solta(S.x, S.y + .1, .2, '#ffe0a0', 4, 3); }
       if (!fim && S.vel > 22 && !S.ar && !S.acabou && random() < dt * S.vel) W.solta(S.x + (random() - .5) * .7, S.y + .1, .5, '#ffffff', 1, 2.5);
       if (farol) { const on = S.acendeu ? S.tf > 1.1 : P().farol > 0; if (on && S.acendeu && !S.brilhou) { S.brilhou = true; HK.som.poder(); aviso('O farol acendeu!', S.acendeu.nome); for (const c of ['#ffce34', '#ffffff', '#ff5a3c', '#0046dc']) W.solta(0, 2.5, 0, c, 16, 8); } farol.position.set(r ? -5.6 : 5.4, 0, -S.dist - (r ? 27 : 14)); farol.userData.luz.material.color.set(on ? '#fff6c0' : '#4a5468'); farol.userData.facho.visible = on; farol.userData.facho.rotation.y = calmo ? .5 : t * .9; }
@@ -330,6 +331,6 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
       const k = corte ? 1 : 1 - exp(-dt * (fim ? 4 : 9)); corte = false; cam.position.lerp(pos, k); olha.lerp(alvo, k); cam.fov += (fov - cam.fov) * k; cam.updateProjectionMatrix(); S.treme = max(0, S.treme - dt); cam.lookAt(olha); if (S.treme && !calmo) cam.rotation.z += sin(t * 70) * S.treme * .05; render();
     }
 
-    return { palco: (...a) => PD.palco(...a), faseEm, folgaEm, praiaEm, get S() { return S; }, cmd, comeca, limpa, passo, desenha, hud, guarda, resumo, pontos, carteira, velEm, conta() { S.conta = 3; $('m-conta').textContent = 3; $('m-conta').hidden = false; }, ativo: () => S && !S.acabou, sai() { if (S && !S.contado) { S.contado = true; guarda(); } } };
+    return { palco: (...a) => PD.palco(...a), acompanha: (...a) => PD.acompanha(...a), segue: (...a) => PD.segue(...a), carinho: () => PD.carinho(), onde: v => PD.onde(v), festejaCao: () => PD.festeja(), faseEm, folgaEm, praiaEm, get S() { return S; }, cmd, comeca, limpa, passo, desenha, hud, guarda, resumo, pontos, carteira, velEm, conta() { S.conta = 3; $('m-conta').textContent = 3; $('m-conta').hidden = false; }, ativo: () => S && !S.acabou, sai() { if (S && !S.contado) { S.contado = true; guarda(); } } };
   };
 }
