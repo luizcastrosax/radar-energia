@@ -9,7 +9,7 @@ HK.CFG = {
   palavra: 'HORIZONTAL', premioPalavra: 100,
   poderes: { ima: 9, coco: 5.5 },
   // Armário. preco = compra com moedas do jogo (ou sai na caixa surpresa); raro = libera sozinho ao somar tantos km corridos.
-  slots: [['tenis', 'Tênis'], ['camiseta', 'Camiseta UV'], ['cabeca', 'Chapéu'], ['oculos', 'Óculos'], ['pescoco', 'Pescoço e capa']],
+  slots: [['tenis', 'Tênis'], ['cao', 'Cachorros'], ['theo', 'Roupas do Theo'], ['pingo', 'Roupas do Pingo'], ['camiseta', 'Camiseta UV'], ['cabeca', 'Chapéu'], ['oculos', 'Óculos'], ['pescoco', 'Pescoço e capa']],
   itens: [
     { id: 'classico', slot: 'tenis', nome: 'Clássico', preco: 0,    a: '#0046dc', b: '#f7f5f1', c: '#ffc000', d: '#0a2a8a' },
     { id: 'coral',    slot: 'tenis', nome: 'Coral',    preco: 150,  a: '#ff5a3c', b: '#fff6ea', c: '#ffd23c', d: '#a8261a' },
@@ -34,7 +34,20 @@ HK.CFG = {
     { id: 'colar',    slot: 'pescoco', nome: 'Colar de flores', preco: 300 },
     { id: 'medalha',  slot: 'pescoco', nome: 'Medalha',         raro: 15 },
     { id: 'capa',     slot: 'pescoco', nome: 'Capa de herói',   preco: 600 },
-    { id: 'capaouro', slot: 'pescoco', nome: 'Capa dourada',    raro: 42 }
+    { id: 'capaouro', slot: 'pescoco', nome: 'Capa dourada',    raro: 42 },
+    // Cachorros: quem está em uso começa a Corrida da Maré junto e vale uma vida. cao = modelo
+    { id: 'theo',     slot: 'cao', nome: 'Theo',               preco: 500, cao: 'mLulu' },
+    { id: 'pingo',    slot: 'cao', nome: 'Pingo',              preco: 500, cao: 'mSalsicha' },
+    { id: 'tlaco',    slot: 'theo', nome: 'Lacinho',           preco: 80,  cao: 'mLulu' },
+    { id: 'tbandana', slot: 'theo', nome: 'Bandana',           preco: 120, cao: 'mLulu' },
+    { id: 'tsueter',  slot: 'theo', nome: 'Suéter',            preco: 200, cao: 'mLulu' },
+    { id: 'tpraia',   slot: 'theo', nome: 'Camisa de praia',   preco: 250, cao: 'mLulu' },
+    { id: 'tchuva',   slot: 'theo', nome: 'Capa de chuva',     preco: 350, cao: 'mLulu' },
+    { id: 'prefri',   slot: 'pingo', nome: 'Refri do Pingo',   preco: 200, cao: 'mSalsicha' },
+    { id: 'photdog',  slot: 'pingo', nome: 'Cachorro-quente',  preco: 300, cao: 'mSalsicha' },
+    { id: 'phorizontal', slot: 'pingo', nome: 'Camisa Horizontal', preco: 150, cao: 'mSalsicha' },
+    { id: 'psueter',  slot: 'pingo', nome: 'Suéter',           preco: 200, cao: 'mSalsicha' },
+    { id: 'pcolete',  slot: 'pingo', nome: 'Colete salva-vidas', preco: 250, cao: 'mSalsicha' }
   ],
   caixa: { primeira: 450, intervalo: 900, chanceItem: .4, moedas: 60 },
   // Corrida: viagem pelo litoral de Alagoas, do sul para o norte, na ordem real. comp = metros até a chegada; duas bandeiras (1/3 e 2/3) salvam o ponto. O céu muda de ceu para ceu2 no caminho.

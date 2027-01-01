@@ -1,4 +1,4 @@
-// Corrida da Maré: companheiros (Lulu e Salsicha) e efeitos dos poderes no mascote. As regras ficam em mare.js; aqui é só o que se vê.
+// Corrida da Maré: companheiros (Theo, o Lulu, e Pingo, o salsicha) e efeitos dos poderes no mascote. As regras ficam em mare.js; aqui é só o que se vê.
 {
   const T = THREE, { Molde, malha } = HK.base, { sin, cos, PI, min, max, abs, floor, random, sqrt } = Math, AZ = '#0046dc', OU = '#ffce34', BR = '#ffffff', CO = '#ff5a3c', Y = new T.Vector3(0, 1, 0);
   const junta = (...l) => { const g = new T.Group(); g.add(...l); return g; }, cheia = m => { const o = malha(m); o.frustumCulled = false; return o; };
@@ -41,6 +41,8 @@
     if (P.orelhas) P.orelhas.forEach((o, i) => o.rotation.z = (i ? 1 : -1) * (sentado ? .12 : .35 + .4 * abs(ar ? 1 : sin(anda + .5))));
   }
 
+  HK.caes = { Liso, elipse, lulu, salsicha, mexe };
+
   // ---------- modelos dos itens ----------
   const letraH = (m, x, y, z, e, cor, f = .03) => { for (const s of [-1, 1]) m.cx(.09 * e, .4 * e, f, cor, x + .13 * e * s, y, z); m.cx(.26 * e, .09 * e, f, cor, x, y, z); };
   function laminaEspada(e = 1) { const m = new Molde(), L = .95 * e, w = .1 * e; for (const s of [-1, 1]) { m.tri([[0, 0, .035 * e * s], [w * s, 0, 0], [w * .85 * s, L * .82, 0]], s > 0 ? '#bfeeff' : '#7fd2ff'); m.tri([[0, 0, .035 * e * s], [w * .85 * s, L * .82, 0], [0, L, 0]], s > 0 ? '#bfeeff' : '#7fd2ff'); m.tri([[0, 0, -.035 * e * s], [w * s, 0, 0], [w * .85 * s, L * .82, 0]], '#9fe0ff'); m.tri([[0, 0, -.035 * e * s], [w * .85 * s, L * .82, 0], [0, L, 0]], '#9fe0ff'); } const o = new T.Mesh(m.geo(), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); o.frustumCulled = false; const c = new Molde(); c.cx(.42 * e, .09 * e, .11 * e, OU, 0, -.03 * e, 0); for (const s of [-1, 1]) c.esf(.06 * e, OU, .21 * e * s, -.03 * e, 0, 8); c.cil(.04 * e, .045 * e, .24 * e, 8, AZ, 0, -.18 * e, 0); c.esf(.062 * e, OU, 0, -.32 * e, 0, 8); return junta(o, cheia(c)); }
@@ -58,9 +60,9 @@
   function ES() { return '#0a2a8a'; }
 
   // ---------- efeitos na corrida ----------
-  HK.criaPoderes = ({ W, M, cena }) => {
+  HK.criaPoderes = ({ W, M, cena, usa }) => {
     const caes = { mLulu: lulu(), mSalsicha: salsicha() }; for (const k in caes) { caes[k].visible = false; caes[k].scale.setScalar(k === 'mLulu' ? .9 : .94); cena.add(caes[k]); }
-    let trilha = [], saindo = null, fase = 0, turma = null;
+    const roupa = HK.criaRoupeiro(caes); let trilha = [], saindo = null, fase = 0, turma = null;
     // Capa azul com o H, presa às costas (escala do próprio mascote)
     const capa = junta(panoCapa(.42, .66)), pano = capa.children[0]; { const m = new Molde(); m.add(new T.TorusGeometry(.2, .022, 6, 22).scale(1, .55, 1), OU, 0, .02, 0, PI / 2); capa.add(cheia(m)); pano.position.set(0, .26, -.115); } capa.visible = false; M.osso.add(capa);
     // Espada na mão direita e o rastro do golpe
@@ -83,7 +85,10 @@
       // O companheiro vai embora feliz (nunca se machuca)
       vaiEmbora(tipo, x, y) { if (caes[tipo]) { if (saindo) caes[saindo.tipo].visible = false; const c = caes[tipo]; saindo = { tipo, k: 0, x: c.position.x, y: c.position.y, z: c.position.z, lado: x > 1 ? 1 : x < -1 ? -1 : random() < .5 ? 1 : -1 }; } },
       item(o, t) { const u = o.userData; if (u.cao) mexe(u.cao, { t, sentado: true }); if (u.pano) u.pano.userData.onda(t, 1); },
+      // Fora da corrida: o cachorro escolhido fica sentado ao lado do mascote; no armário vem para a frente e gira
+      palco(tipo, t, dt, loja, retrato) { roupa(usa()); for (const k in caes) { const c = caes[k]; c.visible = k === tipo; if (!c.visible) continue; if (loja) { c.position.set(0, 0, .6); c.rotation.y = .25 + t * .55; mexe(c, { t, anda: 0 }); } else { c.position.set(retrato ? .74 : 1.1, 0, .2); c.rotation.y = -.35; mexe(c, { t, sentado: true }); } } },
       desenha(S, t, dt, fim, F) {
+        roupa(usa());
         // trilha por distância: o cachorro passa em cada ponto exatamente como o mascote passou (salta e desce junto)
         trilha.push([S.dist, S.x, S.y]); while (trilha.length > 3 && trilha[1][0] < S.dist - 3) trilha.shift();
         const parado = S.conta || S.acabou; fase += (parado ? 0 : min(30, 12 + S.vel * .55)) * dt;

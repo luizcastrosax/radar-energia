@@ -260,11 +260,12 @@
     M.anima(clipe, fase, dt, t / 3); const corpo = M.corpo; if (!jogando) M.rosto(corpo.rosto, s); else if (E.modo === 'jogo') M.rosto('normal', s);
     const viraAlvo = jogando ? (E.chegou > .8 ? 0 : PI) : E.modo === 'loja' && vitrine === 'pescoco' ? vira : E.modo === 'loja' ? .55 + .5 * sin(t * .8) : .12 * sin(t * .7); vira += (viraAlvo - vira) * s;
     if (E.modo === 'loja' && vitrine === 'pescoco') vira = (vira + dt * .9 + PI) % (PI * 2) - PI;
+    { const loja = E.modo === 'loja' && /^(cao|theo|pingo)$/.test(vitrine), i = loja ? HK.item(vendo) : !jogando && !caido && salvo.usa.cao && HK.item(salvo.usa.cao); MR.palco(i ? i.cao : '', t, dt, loja, retrato); M.sombraCao = loja; }
     M.pivo.rotation.y = vira + corpo.vira; A.anima(t, jogando ? min(1, E.vel / 22) : .06);
     inclina += ((jogando ? (C.faixas[E.faixa] - E.x) * .16 : 0) - inclina) * s; deita += ((jogando && E.desliza > 0 ? 1.05 : 0) - deita) * (1 - exp(-dt * 18));
     M.grupo.position.set(E.x + corpo.x, E.y - deita * .53 + corpo.y, 0); M.grupo.rotation.set(0, -inclina * 1.4, -inclina + corpo.incl);
     M.gira.rotation.x = -deita + (E.giro > 0 ? (1 - E.giro) * PI * 2 : 0);
-    M.grupo.visible = !(jogando && E.inv > 0 && E.coco <= 0 && floor(t * 12) % 2);
+    M.grupo.visible = !M.sombraCao && !(jogando && E.inv > 0 && E.coco <= 0 && floor(t * 12) % 2);
     M.mat.emissive.setRGB(E.coco > 0 ? .16 + .1 * sin(t * 20) : 0, E.coco > 0 ? .13 : 0, E.escudo ? .16 : 0);
     if (E.coco > 0 && jogando && random() < .5) W.solta(E.x, .4, .5, random() < .5 ? '#8ff0a0' : '#ffffff', 1, 2);
 
@@ -274,7 +275,7 @@
     // câmera
     let fov;
     if (jogando) { fov = (retrato ? 70 : 56) + (E.coco > 0 ? 7 : 0) + (calmo ? 0 : min(15, max(0, E.vel - 20) * 1.05)); alvoPos.set(E.x * .72, 3.7 + E.y * (E.voo > 0 ? .75 : .25), retrato ? 6.6 : 6.3); alvoOlha.set(E.x * .62, 1.25 + E.y * (E.voo > 0 ? .7 : .2), -5); }
-    else if (E.modo === 'loja') { fov = 42; const l = retrato ? 0 : 1.0; const pe = vitrine === 'tenis', d = pe ? (retrato ? 4.4 : 3.5) : (retrato ? 5.4 : 4.4); alvoPos.set(-l, pe ? .95 : 1.35, d); alvoOlha.set(-l, retrato ? (pe ? .2 : .42) : (pe ? .5 : .95), 0); }
+    else if (E.modo === 'loja') { fov = 42; const l = retrato ? 0 : 1.0; const pe = vitrine === 'tenis' || M.sombraCao, d = M.sombraCao ? (retrato ? 4.9 : 4.3) : pe ? (retrato ? 4.4 : 3.5) : (retrato ? 5.4 : 4.4); alvoPos.set(-l, pe ? .95 : 1.35, d); alvoOlha.set(-l, retrato ? (pe ? .2 : .42) : (pe ? .5 : .95), 0); }
     else { fov = retrato ? 48 : 44; const l = retrato ? 0 : 1.45; alvoPos.set(-l, retrato && !caido ? 1.35 : 1.15, retrato ? (caido ? 5.3 : 6) : 4.5); alvoOlha.set(-l, retrato ? (caido ? .3 : .3) : .95, 0); if (caido) alvoPos.x += E.x, alvoOlha.x += E.x; }
     const k = corte ? 1 : 1 - exp(-dt * (jogando ? 7 : 4)); corte = false;
     cam.position.lerp(alvoPos, k); olha.lerp(alvoOlha, k); cam.fov += (fov - cam.fov) * k; cam.updateProjectionMatrix();
@@ -441,7 +442,7 @@
     const real = (agora - antes) / 1000; antes = agora; let dt = min(.06, max(0, real));
     if (E.modo === 'pausa') return;
     if (/^(jogo|mare)$/.test(E.modo) && real < .3 && !HK.teste) { soma += real; if (++quadros === 90) { const m = soma / 90; if (m > .024 && dpr > 1) { dpr = max(1, dpr - .5); ajusta(); } else if (m > .03 && R.shadowMap.enabled && !HK.teste) { W.sol.castShadow = false; } soma = quadros = 0; } }
-    if (AV.S && /^fase/.test(E.modo)) { let r = dt; while (r > 0 && E.modo === 'fase') { const p = min(r, 1 / 90); AV.passo(p); r -= p; } if (E.modo !== 'fase') AV.S.t += dt; AV.desenha(dt, larg, alt); return; }
+    if (AV.S && /^fase/.test(E.modo)) { MR.palco(''); let r = dt; while (r > 0 && E.modo === 'fase') { const p = min(r, 1 / 90); AV.passo(p); r -= p; } if (E.modo !== 'fase') AV.S.t += dt; AV.desenha(dt, larg, alt); return; }
     if (MR.S && (/^mare/.test(E.modo) || fimMare())) { let r = dt; while (r > 0 && E.modo === 'mare') { const p = min(r, 1 / 90); MR.passo(p); r -= p; } if (E.modo === 'mare') MR.hud(); MR.desenha(dt); return; }
     E.t += dt; if (E.modo === 'jogo') { let r = dt; while (r > 0 && E.modo === 'jogo') { const p = min(r, 1 / 90); passo(p); r -= p; } hud(); }
     desenha(dt);

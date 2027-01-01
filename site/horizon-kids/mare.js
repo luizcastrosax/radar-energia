@@ -76,7 +76,7 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
     const chama = new T.Group(); { for (let k = 0; k < 9; k++) { const a = k * PI * 2 / 9, o = new T.Mesh(new T.ConeGeometry(.26, 1.3, 6).translate(0, .65, 0), new T.MeshBasicMaterial({ color: ['#ff3b1c', '#ff8a1c', '#ffce34'][k % 3], transparent: true, opacity: .8, depthWrite: false })); o.position.set(cos(a) * .55, .1 + (k % 2) * .5, sin(a) * .4 + .1); o.rotation.x = .55; chama.add(o); } }
     const aro = new T.Group(); { const g = moedaH('#ffdf3d', '#f59a00', '#c26a00'), mt = new T.MeshLambertMaterial({ vertexColors: true, emissive: '#6a4a00' }); for (let k = 0; k < 6; k++) { const o = new T.Mesh(g, mt); o.scale.setScalar(.72); aro.add(o); } } aro.position.y = 1.05; // moedas em órbita
     for (const o of [bola, chama, aro]) { o.visible = false; M.grupo.add(o); }
-    let tam = 1; const PD = HK.criaPoderes({ W, M, cena });
+    let tam = 1; const PD = HK.criaPoderes({ W, M, cena, usa: () => armario().usa });
     W.faz.mPortal = () => { const g = W.faz.portal(), p = HK.placa('HORIZONTAL', 6.4, .95, 0, 7.4, .2, '#ffce34', '#0046dc'); g.add(p); return g; };
     const vento = new T.Group(); { const m = new Molde(); for (const [y, r] of [[.45, .95], [1.05, 1.1], [1.6, .9]]) for (let k = 0; k < 2; k++) m.add(new T.TorusGeometry(r, .03, 5, 18, PI * .7), k ? '#ffffff' : '#ffce34', 0, y, 0, PI / 2, 0, k * PI + y); vento.add(malha(m, false)); } vento.visible = false; M.grupo.add(vento);
 
@@ -102,6 +102,8 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
       if (p.ult) { p.media = p.media ? p.media * .6 + p.ult * .4 : p.ult; p.ult = 0; } const nov = p.farol > 1 ? 0 : lim((Q.novato.ate - p.media) / (Q.novato.ate - Q.novato.pleno));
       S = { t: 0, dist: 0, faixa: 1, de: 1, x: 0, x0: 0, troca: 1, y: 0, vy: 0, ar: 0, rola: 0, querRolar: false, querPular: 0, vel: Q.vel[0][1], obs: [], itens: [], cenas: [], rampas: [], mares: [], conchas: [], filas: [], rota: [], trechos: [], comuns: 0, douradas: 0, seqs: 0, seguidas: 0, escudo: false, brisa: 0, inv: 0, livra: 0, cai: 0, fase: 0, treme: 0, susto: 0, acabou: 0, conta: 0, prox: 30 + 14 * nov, faixaGera: 1, desdeAberto: 0, proxItem: 175, proxLetra: 45, proxCamisa: 330, proxPortal: 14, proxVento: 25, proxLoja: 0, portais: [], vidas: 0, ini: (ctx.praia + p.jogos - 1) % N, voo: 0, vooTipo: '', vooMax: 1, pousa: false, mola: 0, gelo: 0, fogo: 0, gigante: 0, dobro: 0, espada: 0, golpe: 0, raio: 0, raioT: 0, turma: 0, lento: 0, cava: 0, chegou: 0, proxMonta: 95 - 60 * nov, nov, abrigo: false, raspou: 0, monta: '', bonusC: 0, bonusP: 0, letras: p.letras, ultimo: '', selos: [], novos: [], avisados: [], recAntes: p.dist, passouRec: false, banco: { m: 0, c: 0, s: 0, q: 0 },
         aulas: p.jogos <= Q.aulas || nov > .8 ? [['jangada', 'lado'], ['cesto', 'cima'], ['vela', 'baixo']] : [], aula: null };
+      // cachorro escolhido no armário: começa junto, e o próximo companheiro da pista demora o intervalo normal
+      const meu = salvo.usa.cao && HK.item(salvo.usa.cao); if (meu) { S.escudo = true; S.monta = meu.cao; S.chegou = 1; S.cava = Q.cava; S.proxMonta = S.vel * Q.companheiroCada[0]; HK.som.latido(meu.cao === 'mLulu'); }
       gera(); hud(true); modo('mare'); $('m-dica').hidden = $('m-mare').hidden = $('m-conta').hidden = true; corte = false; HK.som.ritmo(1); HK.som.musica(true); HK.mede(salvo.id, 'mare'); document.activeElement.blur();
     }
     const cedo = t => S.nov * exp(-t / Q.novato.tempo), calma = t => max(0, t - S.nov * Q.novato.tempo * (1 - exp(-t / Q.novato.tempo)));
@@ -164,7 +166,7 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
     // Companheiros: um por vez, sem prazo, até a primeira batida. [ao pegar, vantagem, ao salvar]
     const MONTA = {
       mPrancha: ['Prancha Horizontal!', 'Surfa por cima da maré', 'A prancha segurou!', 'Prancha'], mSkate: ['Skate Horizontal!', 'Cada salto é uma manobra', 'O skate segurou!', 'Skate'], mPatinete: ['Patinete Horizontal!', 'Puxa as moedas do lado', 'O patinete segurou!', 'Patinete'],
-      mLulu: ['O Lulu chegou!', 'Corre com você e busca moedas', 'O Lulu te salvou!', 'Lulu'], mSalsicha: ['O Salsicha chegou!', 'Corre com você e cava moedas', 'O Salsicha te salvou!', 'Salsicha']
+      mLulu: ['O Theo chegou!', 'Corre com você e busca moedas', 'O Theo te salvou!', 'Theo'], mSalsicha: ['O Pingo chegou!', 'Corre com você e cava moedas', 'O Pingo te salvou!', 'Pingo']
     }, CAO = /Lulu|Salsicha/, montado = () => S.escudo && !CAO.test(S.monta);
     const PODERES = ['mCapa', 'mEspada', 'mRaio', 'mTurma', 'mRelogio', 'mGelo', 'mFogo', 'coco', 'mOuro', 'mBrisa', 'mSacola', 'mTenis', 'pipa']; // saem todos antes de repetir
     function voa(tipo, dur) { // moedas no céu e nada derruba
@@ -230,7 +232,7 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
       for (const k of ['gelo', 'fogo']) if (S[k] > 0 && S[k] <= dt) { S.inv = max(S.inv, 1); S.abrigo = true; }
       for (const k of ['espada', 'golpe', 'turma', 'lento', 'mola', 'gelo', 'fogo', 'gigante', 'dobro', 'raspou', 'manobra', 'brisa', 'inv', 'livra', 'rola', 'querPular', 'susto']) S[k] = max(0, S[k] - dt);
       S.troca = min(1, S.troca + dt / Q.troca); { const k = S.troca, e = 1 - (1 - k) * (1 - k); S.x = S.x0 + (F[S.faixa] - S.x0) * e; }
-      if (S.escudo && S.monta === 'mSalsicha' && (S.cava -= dt) <= 0) { S.cava = Q.cava; S.bonusC += 5; HK.som.letra(); aviso('Salsicha achou moedas!', '+5'); for (const c of ['#ffce34', '#c98a4b']) W.solta(S.x + .6, S.y + .3, 1, c, 9, 5); }
+      if (S.escudo && S.monta === 'mSalsicha' && (S.cava -= dt) <= 0) { S.cava = Q.cava; S.bonusC += 5; HK.som.letra(); aviso('Pingo achou moedas!', '+5'); for (const c of ['#ffce34', '#c98a4b']) W.solta(S.x + .6, S.y + .3, 1, c, 9, 5); }
       if (S.raio > 0) { S.raio = max(0, S.raio - dt); if ((S.raioT -= dt) <= 0) { S.raioT = .13; const o = S.obs.filter(o => !o.voa && !o.ok && o.s - S.dist > 3 && o.s - S.dist < 80).sort((a, b) => a.s - b.s)[0]; if (o) { PD.raio(o.x, S.dist - o.s); estoura(o); } } }
       for (const r of S.rampas) if (r.anda && !r.parou) { const d = max(0, r.s0 - S.dist) * r.anda; if (!d) r.parou = true; for (const q of r.pecas) q.o.position.z = -(q.s + d); for (const c of r.moedas) c.s = c.b + d; r.d = d; if (!r.buz && r.s0 - S.dist < S.vel * 1.9) { r.buz = 1; buzina(); } }
       // altura
@@ -328,6 +330,6 @@ const prancha = new T.Group(), rides = {}; for (const n of ['mPrancha', 'mSkate'
       const k = corte ? 1 : 1 - exp(-dt * (fim ? 4 : 9)); corte = false; cam.position.lerp(pos, k); olha.lerp(alvo, k); cam.fov += (fov - cam.fov) * k; cam.updateProjectionMatrix(); S.treme = max(0, S.treme - dt); cam.lookAt(olha); if (S.treme && !calmo) cam.rotation.z += sin(t * 70) * S.treme * .05; render();
     }
 
-    return { faseEm, folgaEm, praiaEm, get S() { return S; }, cmd, comeca, limpa, passo, desenha, hud, guarda, resumo, pontos, carteira, velEm, conta() { S.conta = 3; $('m-conta').textContent = 3; $('m-conta').hidden = false; }, ativo: () => S && !S.acabou, sai() { if (S && !S.contado) { S.contado = true; guarda(); } } };
+    return { palco: (...a) => PD.palco(...a), faseEm, folgaEm, praiaEm, get S() { return S; }, cmd, comeca, limpa, passo, desenha, hud, guarda, resumo, pontos, carteira, velEm, conta() { S.conta = 3; $('m-conta').textContent = 3; $('m-conta').hidden = false; }, ativo: () => S && !S.acabou, sai() { if (S && !S.contado) { S.contado = true; guarda(); } } };
   };
 }

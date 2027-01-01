@@ -34,9 +34,11 @@
   HK.criaArmario = M => {
     const pecas = {}, nele = {};
     return {
+      usa: {},
       veste(usa) {
+        this.usa = usa;
         M.calca(item(usa.tenis) || item('classico')); M.camiseta(usa.camiseta && item(usa.camiseta));
-        for (const [slot] of HK.CFG.slots) { if (slot === 'tenis' || slot === 'camiseta' || nele[slot] === usa[slot]) continue; if (nele[slot]) M.osso.remove(pecas[nele[slot]]); nele[slot] = usa[slot]; if (usa[slot]) M.osso.add(pecas[usa[slot]] = pecas[usa[slot]] || FAZ[usa[slot]]()); }
+        for (const [slot] of HK.CFG.slots) { if (slot === 'tenis' || slot === 'camiseta' || /^(cao|theo|pingo)$/.test(slot) || nele[slot] === usa[slot]) continue; if (nele[slot]) M.osso.remove(pecas[nele[slot]]); nele[slot] = usa[slot]; if (usa[slot]) M.osso.add(pecas[usa[slot]] = pecas[usa[slot]] || FAZ[usa[slot]]()); }
       },
       anima(t, vento) { for (const s in nele) for (const p of (nele[s] && pecas[nele[s]].userData.soltos) || []) p.rotation.x = p.userData.base + vento * .75 + Math.sin(t * (4 + vento * 9) + p.position.x * 20) * (.05 + vento * .12); }
     };
@@ -45,7 +47,7 @@
   HK.fotos = () => {
     const f = {}, R = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R.setSize(150, 112); R.outputEncoding = T.sRGBEncoding;
     const c = new T.Scene(), cam = new T.PerspectiveCamera(28, 150 / 112, .01, 20); c.add(new T.HemisphereLight('#fff', '#c9d6f5', .75)); const l = new T.DirectionalLight('#fff', .7); l.position.set(1, 2, 3); c.add(l);
-    for (const i of HK.CFG.itens) if (FAZ[i.id]) { const o = FAZ[i.id](); if (/^capa/.test(i.id)) o.rotation.y = PI; c.add(o); const b = new T.Box3().setFromObject(o), m = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()), d = Math.max(s.y, s.x * .75) * 2.35 + s.z * .5; cam.position.set(m.x + d * .22, m.y + d * .2, m.z + d); cam.lookAt(m); R.render(c, cam); f[i.id] = R.domElement.toDataURL(); c.remove(o); }
+    for (const i of HK.CFG.itens) if (FAZ[i.id] || i.cao) { const o = i.cao ? HK.fotoCao(i) : FAZ[i.id](); if (/^capa/.test(i.id)) o.rotation.y = PI; c.add(o); const b = new T.Box3().setFromObject(o), m = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()), d = i.cao ? Math.max(s.y, s.x * .75) * 1.75 + s.z * .4 : Math.max(s.y, s.x * .75) * 2.35 + s.z * .5; cam.position.set(m.x + d * .22, m.y + d * .2, m.z + d); cam.lookAt(m); R.render(c, cam); f[i.id] = R.domElement.toDataURL(); c.remove(o); }
     R.dispose(); R.forceContextLoss(); return f;
   };
 }
