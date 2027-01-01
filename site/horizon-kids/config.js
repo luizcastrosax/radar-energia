@@ -26,6 +26,9 @@ HK.CFG = {
     { id: 'palha',    slot: 'cabeca', nome: 'Chapéu de palha',  preco: 350 },
     { id: 'coroa',    slot: 'cabeca', nome: 'Coroa',            raro: 21 },
     { id: 'taca',     slot: 'cabeca', nome: 'Taça',              premio: 1 },
+    { id: 'capitao',  slot: 'cabeca', nome: 'Quepe de capitão',  premio: 2 },
+    { id: 'coroamar', slot: 'cabeca', nome: 'Coroa dos mares',   premio: 4 },
+    { id: 'mascaraouro', slot: 'oculos', nome: 'Máscara de ouro', premio: 3 },
     { id: 'guerreiro',slot: 'cabeca', nome: 'Guerreiro',        raro: 60 },
     { id: 'sol',      slot: 'oculos', nome: 'Óculos de sol',    preco: 250 },
     { id: 'mergulho', slot: 'oculos', nome: 'Mergulho',         preco: 400 },
@@ -73,6 +76,7 @@ HK.CFG = {
     dia:      { topo: '#0a9fd8', hor: '#e8fbf0', mar: '#00b8b0', sol: '#fffbe8', solF: .72, amb: .60, noite: 0,   dir: [-.2, .95, -.3] },
     tarde:    { topo: '#2f86d8', hor: '#ffe9bf', mar: '#1fb0ae', sol: '#ffe2a8', solF: .74, amb: .56, noite: 0,   dir: [-.6, .6, -.45] },
     por:      { topo: '#5a4fc0', hor: '#ffb37a', mar: '#3c8fb8', sol: '#ffb070', solF: .72, amb: .50, noite: .35, dir: [-.62, .38, -.68] },
+    tormenta: { topo: '#22304f', hor: '#8fa3b8', mar: '#2c7f8c', sol: '#dbe6ff', solF: .52, amb: .58, noite: .25, dir: [.3, .8, -.5] },
     noite:    { topo: '#07124a', hor: '#2f55a8', mar: '#14509a', sol: '#a9c4ff', solF: .48, amb: .56, noite: 1,   dir: [.35, .7, -.6] },
     festa:    { topo: '#0a1450', hor: '#6a4f9c', mar: '#14509a', sol: '#ffd9ec', solF: .54, amb: .62, noite: 1,   dir: [.35, .7, -.6] }
   },
