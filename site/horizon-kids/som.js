@@ -49,7 +49,15 @@
     }
   }
   const ef = f => (...a) => { if (ac && ligado) f(ac.currentTime, ...a); };
+  // Motor do kart: um som contínuo que sobe com a velocidade (v de 0 a 1,5)
+  let mt = null;
+  function motor(v, derrapa) {
+    if (!ac) return; if (!mt) { if (!v) return; const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(geral); o.start(); o2.start(); mt = { o, o2, f, g, d: 0 }; }
+    const t = ac.currentTime; mt.g.gain.setTargetAtTime(v ? .05 + .03 * Math.min(1, v) : 0, t, .06); mt.o.frequency.setTargetAtTime(48 + 78 * v, t, .05); mt.o2.frequency.setTargetAtTime(24.3 + 39 * v, t, .05); mt.f.frequency.setTargetAtTime(380 + 620 * v, t, .05);
+    if (derrapa && ligado && t > mt.d) { mt.d = t + .11; ruido(t, .13, .1, 1500, geral); }
+  }
   HK.som = {
+    motor,
     abre, get ligado() { return ligado; },
     liga(v) { ligado = v; if (geral) geral.gain.value = v ? .55 * volume : 0; if (ac) altoFalante(); },
     volume(v) { volume = v; if (geral) geral.gain.value = ligado ? .55 * v : 0; },

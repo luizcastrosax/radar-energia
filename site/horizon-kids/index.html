@@ -60,6 +60,12 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fundo)}button:f
 #botoes{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:190px;height:190px;pointer-events:none}#b-pula{position:absolute;right:0;bottom:0;width:96px;height:96px}#b-gira{position:absolute;right:106px;bottom:0;background:var(--azul);color:#fff;box-shadow:0 5px 0 var(--fundo)}#b-bomba{position:absolute;right:6px;bottom:108px;width:76px;height:76px;background:#2f9e44;color:#fff;box-shadow:0 5px 0 #17632a}
 #t-mapa,#t-etapas,#t-jet-fases{background:#0a2a8a66}#t-etapas,#t-jet-fases{justify-content:flex-start}.lista-f{display:grid;gap:12px;width:100%;max-width:520px;pointer-events:auto;overflow-y:auto;padding:4px 4px 10px}.lista-f button{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;color:#0a2a8a;padding:12px 16px;font-size:19px}.lista-f button:disabled{background:#c5d1ec;color:#43558a;box-shadow:none;cursor:default}.lista-f b{font:400 36px 'Lilita One',sans-serif;color:var(--azul)}.lista-f button:disabled b{color:inherit}.lista-f span{flex:1}.lista-f small{display:block;font:700 14px Nunito,sans-serif}.lista-f i{display:flex}
 #k-linha{display:flex;align-items:center;gap:10px;margin-top:10px}#k-ilha{background:var(--coral);border-radius:9px;padding:0 10px;font-size:15px;line-height:26px;flex:none}#k-trilha{flex:1;max-width:220px;height:10px;border-radius:6px;background:#0a2a8a99;overflow:hidden}#k-trilha i{display:block;height:100%;width:var(--p,0%);background:#fff;border-radius:6px}#k-turbo,#k-chefe{margin-top:8px;width:150px;background:#0a2a8ae0;border-radius:12px;padding:5px 10px 8px;font-size:14px;font-weight:900}#k-turbo i,#k-chefe i{display:block;height:8px;border-radius:5px;background:#ffffff33;margin-top:3px;overflow:hidden}#k-turbo u,#k-chefe u{display:block;height:100%;background:var(--sol);border-radius:5px}#k-turbo.on{background:#ff5a3c}#k-turbo.on u{background:#fff}#k-chefe{position:absolute;left:50%;top:206px;transform:translateX(-50%);width:230px;text-align:center}#k-chefe u{background:#ff5a3c}#k-dica{bottom:21%}.x[hidden],#k-poder[hidden]{display:none!important}.x{position:fixed;z-index:5;width:88px;height:88px;pointer-events:auto;box-shadow:none;display:grid;place-content:center;justify-items:center;padding:0 9px;color:#fff;background:radial-gradient(closest-side,#0a2a8a 82%,transparent 83%),conic-gradient(#3d9bff var(--e,0deg),#ffffff55 0)}.x svg{width:30px;fill:#cfe0ff}.x span{font:900 11px/1.05 Nunito,sans-serif}.x b{position:absolute;right:-2px;top:-2px;width:28px;height:28px;border-radius:50%;background:#ff5a3c;color:#fff;font:900 16px/28px Nunito,sans-serif}#x-super{left:max(16px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom))}#x-missil{right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom))}#x-super[data-m=jet]{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 108px);left:max(20px,env(safe-area-inset-left))}#x-missil[data-m=jet]{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 120px);right:max(24px,env(safe-area-inset-right))}#x-super.pronto{background:radial-gradient(closest-side,#ffce34 86%,#0046dc 87%);color:#0a2a8a;animation:pulsa .6s infinite alternate}#x-super.pronto svg{fill:#0046dc;width:34px}#x-super.usando{background:radial-gradient(closest-side,#0046dc 80%,transparent 81%),conic-gradient(var(--sol) var(--e,0deg),#ffffff44 0)}#x-missil.tem{background:radial-gradient(closest-side,#0046dc 82%,transparent 83%),conic-gradient(#3d9bff var(--e,0deg),#fff 0)}#x-missil.tem svg{fill:#ffce34}@media(prefers-reduced-motion:reduce){#x-super.pronto{animation:none}}#k-poder{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:96px;height:96px;pointer-events:auto;background:radial-gradient(closest-side,#0a2a8a 82%,transparent 83%),conic-gradient(var(--sol) var(--e,0deg),#ffffff55 0);color:#fff;box-shadow:none;display:grid;place-content:center;justify-items:center;font-size:12px;line-height:1.05;padding:0 12px}#k-poder svg{width:34px;fill:#9fb4ec}#k-poder span{font:900 12px/1.05 Nunito,sans-serif}#k-poder.pronto{background:radial-gradient(closest-side,var(--sol) 84%,#fff 85%);color:#0a2a8a;animation:pulsa .8s infinite alternate}#k-poder.pronto svg{fill:#0046dc}@keyframes pulsa{to{transform:scale(1.09)}}@media(prefers-reduced-motion:reduce){#k-poder.pronto{animation:none}}#k-poderes{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:100%;max-width:520px;pointer-events:auto}#k-poderes button{padding:7px 0;border-radius:11px;background:#fff;box-shadow:0 3px 0 #0a2a8a;line-height:0}#k-poderes svg{width:22px;fill:#0046dc}#k-poderes button[aria-pressed=true]{background:var(--sol)}#k-poderes .no{background:#ffffff66}#k-poderes .no svg{fill:#0a2a8a66}#k-pnome{margin:0;max-width:520px;text-align:center;font-weight:900;font-size:15px;min-height:2.5em}#w-poder{display:flex;align-items:center;gap:12px;background:var(--sol);color:#0a2a8a;border-radius:18px;padding:10px 18px;font:400 22px/1.1 'Lilita One','Arial Black',sans-serif;align-self:center}#w-poder[hidden]{display:none}#w-poder svg{width:40px;fill:#0046dc}#w-poder small{display:block;font:900 13px/1.2 Nunito,sans-serif}#k-modos{width:100%;max-width:520px;pointer-events:auto}#k-modos button{padding:10px 4px;font-size:15px}#k-modos .cad{width:13px;fill:#7d8db8;margin-right:5px;vertical-align:-2px}#k-sobre{margin:0;max-width:520px;text-align:center}#t-jet-fases{gap:10px}#k-atira{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:104px;height:104px;background:#12b5e8;color:#fff;box-shadow:0 5px 0 #0a6f95;font-size:18px;pointer-events:auto}#k-gotas{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:64px;margin-inline:auto;margin-top:5px}#k-gotas i{width:8px;height:8px;border-radius:50%;background:#ffffff40}#k-gotas i.on{background:#fff}.lista-f button.jet{background:#12b5e8;color:#fff}.lista-f svg{width:24px;fill:#c5d1ec}.lista-f svg.on,.estrelas svg.on{fill:#ffb400}.estrelas{display:flex;gap:6px}.estrelas svg{width:64px;fill:#ffffff80;filter:drop-shadow(0 3px 0 #0a2a8a)}
+#t-kart-pistas{background:#0a2a8a66;justify-content:flex-start;gap:10px}#t-kart-pistas .abas,#q-sobre{width:100%;max-width:520px;pointer-events:auto}#q-sobre{text-align:center}#q-modos button{padding:10px 4px;font-size:15px}#q-modos .cad{width:13px;fill:#7d8db8;margin-right:5px;vertical-align:-2px}.lista-f svg.tr{width:54px;flex:none;fill:none;stroke:#0046dc;stroke-width:5;stroke-linejoin:round}.lista-f button:disabled svg.tr{stroke:#8fa0c8}.lista-f button.kart{background:#ff5a3c;color:#fff}.lista-f button.kart b,.lista-f button.jet b{color:#fff}
+#q-area{position:absolute;inset:0;pointer-events:auto;touch-action:none}#q-pos{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(max(16px,env(safe-area-inset-top)) + 52px);font:400 74px/1 'Lilita One','Arial Black',sans-serif;color:#fff;text-shadow:0 4px 0 #0a2a8a,0 0 10px #0a2a8a}#q-pos small{font-size:38px;vertical-align:28px}#q-pos[data-p="1"]{color:var(--sol)}#q-mapa{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(16px,env(safe-area-inset-top)) + 58px);width:96px;height:96px}
+#q-conta{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:120px;line-height:1;color:#fff;text-shadow:0 6px 0 var(--fundo)}#q-conta.vai{color:var(--sol)}#q-conta[hidden]{display:none}#q-dica{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 122px)}@media(min-aspect-ratio:1/1){#q-dica{bottom:auto;top:max(14px,env(safe-area-inset-top));max-width:46%;font-size:15px;padding:8px 14px}}@media(min-aspect-ratio:1/1) and (max-height:520px){#t-kart-fim{gap:6px;justify-content:center}#t-kart-fim h2{font-size:34px}#t-kart-fim .baixo{gap:7px;max-width:440px}#t-kart-fim .estrelas svg{width:34px}#t-kart-fim #y-l{width:100%;display:grid;grid-template:repeat(3,auto)/1fr 1fr;grid-auto-flow:column;font-size:14px;white-space:nowrap}#t-kart-fim #y-l li{padding:3px 12px}#t-kart-fim #y-x{font-size:13px;padding:6px 12px}#t-kart-fim .grande{font-size:22px;min-height:46px;padding:4px 24px}}
+#q-item{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(28px,env(safe-area-inset-bottom));width:96px;height:96px;background:#0a2a8a99;color:#cfe0ff;box-shadow:inset 0 0 0 4px #ffffff80;display:grid;place-content:center;justify-items:center;padding:0 8px;pointer-events:auto}#q-item svg{width:40px;fill:#fff}#q-item span{font:900 13px/1.05 Nunito,sans-serif}#q-item.tem{background:var(--sol);color:#0a2a8a;box-shadow:0 5px 0 #d98a00}#q-item.tem svg{fill:#0046dc}#q-item b{position:absolute;right:-2px;top:-2px;width:28px;height:28px;border-radius:50%;background:#ff5a3c;color:#fff;font:900 16px/28px Nunito,sans-serif}
+#q-der{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));width:108px;height:108px;box-shadow:none;color:#fff;font-size:16px;pointer-events:auto;--c:#fff;background:radial-gradient(closest-side,#0046dc 84%,transparent 85%),conic-gradient(var(--c) var(--e,0deg),#ffffff66 0)}#q-der[data-n="1"]{--c:#ffce34}#q-der[data-n="2"]{--c:#ff7a1a}#q-der[data-n="3"]{--c:#ff3d8b}
+#y-l{list-style:none;margin:0;padding:0;background:#fff;color:#0a2a8a;border-radius:18px;overflow:hidden;width:250px;text-align:left;font-size:17px}#y-l li{display:flex;gap:12px;padding:5px 16px}#y-l b{width:1.9em}#y-l .eu{background:var(--sol);font-weight:900}
 #t-pausa{z-index:4}
 .grande small{display:block;font:900 14px/1.1 Nunito,sans-serif}#t-inicio .dupla{flex-wrap:nowrap}#t-inicio .dupla .grande{font-size:24px;min-height:60px;padding:6px 22px}#t-inicio #correr{padding:8px 52px;font-size:34px}
 #i-mare,#i-rec{display:block}@media(max-width:480px){#teclas{display:none}}
@@ -87,7 +93,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
 #tabela{list-style:none;margin:0;padding:0;overflow-y:auto;background:#fff;color:#0a2a8a;border-radius:18px;touch-action:pan-y}#tabela li{display:flex;gap:12px;align-items:center;padding:10px 16px;font-size:18px}#tabela li+li{border-top:2px solid #e6edfa}#tabela b{width:2.2em}#tabela span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tabela small{display:block;font:700 13px Nunito,sans-serif;opacity:.75}#tabela strong{font:400 20px 'Lilita One','Arial Black',sans-serif}#tabela .eu{background:var(--sol)}#tabela:empty{display:none}
 #r-aviso{margin:0;background:#0a2a8ad9;border-radius:14px;padding:10px 14px}
 @media(min-aspect-ratio:1/1){
- #t-mapa .topo,#t-etapas .topo,#t-jet-fases .topo{max-width:520px}.coluna{align-items:flex-start;text-align:left;justify-content:center;gap:4vh;padding-left:max(6vw,env(safe-area-inset-left))}
+ #t-mapa .topo,#t-etapas .topo,#t-jet-fases .topo,#t-kart-pistas .topo{max-width:520px}.coluna{align-items:flex-start;text-align:left;justify-content:center;gap:4vh;padding-left:max(6vw,env(safe-area-inset-left))}
  .baixo{align-items:flex-start}#t-loja .topo{align-items:center}.fila{justify-content:flex-start}#t-loja .topo{position:absolute;top:18px;left:0;padding:0 6vw}
  h1{font-size:clamp(44px,min(9vw,19vh),128px)}h2{font-size:clamp(36px,min(7vw,15vh),84px)}
  #lista{flex-wrap:wrap;overflow:visible}#aviso{top:20%}
@@ -106,7 +112,7 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
   <div class="baixo">
     <p class="legenda"><span id="i-mare"></span><span id="i-rec"></span></p>
     <button class="grande" id="correr">Correr<small>Corrida da Maré</small></button>
-    <div class="fila dupla"><button class="grande azul" id="jogar">Viagem<small>14 praias</small></button><button class="grande azul" id="aventura">Aventura<small>Fases</small></button></div>
+    <div class="fila dupla"><button class="grande azul" id="jogar">Viagem<small>14 praias</small></button><button class="grande azul" id="aventura">Aventura<small>Fases, jet e kart</small></button></div>
     <div class="fila"><button id="abre-loja">Armário · <i class="moeda"></i><span id="i-moe">0</span></button><button id="abre-rank">Ranking</button><button id="abre-conta" hidden>Entrar</button><button class="som"></button><button id="instalar" hidden>Instalar o jogo</button></div>
     <p class="legenda" id="i-dica" hidden></p>
     <p class="legenda" id="oficial" hidden>Versão com cadastro e ranking de todos: <a href="https://horizontalmodapraia.com/horizon-kids/" target="_blank" rel="noopener">horizontalmodapraia.com/horizon-kids</a></p>
@@ -158,6 +164,23 @@ dl{display:flex;margin:0;background:#fff;color:#0a2a8a;border-radius:20px;overfl
   <div id="k-modos" class="abas"></div><p id="k-sobre" class="legenda"></p>
   <div id="k-poderes"></div><p id="k-pnome"></p>
   <div id="ilhas" class="lista-f"></div>
+</section>
+<section id="t-kart" hidden>
+  <div id="q-area"></div>
+  <header class="barra"><div class="chip num" id="q-volta">Volta 1/3</div><div class="chip num"><i class="moeda"></i><span id="q-moe">0</span></div><button id="q-pausa" class="pausar" aria-label="Pausar"></button></header>
+  <div id="q-pos" aria-label="Posição"></div><canvas id="q-mapa" width="168" height="168" aria-hidden="true"></canvas>
+  <div id="q-conta" hidden></div><div id="q-dica" class="dica" hidden></div>
+  <button id="q-item" class="acao"></button><button id="q-der" class="acao">Derrapar</button>
+</section>
+<section id="t-kart-fim" class="coluna" hidden>
+  <h2 id="y-t"></h2>
+  <div class="baixo"><div id="y-e" class="estrelas" role="img"></div><ol id="y-l"></ol><p class="legenda" id="y-x"></p><button class="grande" id="y-vai"></button>
+    <div class="fila"><button id="y-zero" hidden>Repetir</button><button id="y-mapa">Pistas</button><button id="y-casa">Início</button></div></div>
+</section>
+<section id="t-kart-pistas" class="coluna" hidden>
+  <div class="topo"><h2>Horizon Kart</h2><button id="fecha-pistas">Voltar</button></div>
+  <div id="q-modos" class="abas"></div><p id="q-sobre" class="legenda"></p>
+  <div id="q-pistas" class="lista-f"></div>
 </section>
 <section id="t-mapa" class="coluna" hidden>
   <div class="topo"><h2>Aventura</h2><button id="fecha-mapa">Voltar</button></div>
@@ -240,31 +263,33 @@ addEventListener('error', () => { const c = document.getElementById('carrega'); 
 </script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
-<script src="config.js?v=27"></script>
-<script src="mascote-glb.js?v=27"></script>
-<script src="gestos.js?v=27"></script>
-<script src="mascote.js?v=27"></script>
-<script src="mundo.js?v=27"></script>
-<script src="cenarios.js?v=27"></script>
-<script src="chefes.js?v=27"></script>
-<script src="medida.js?v=27"></script>
-<script src="itens.js?v=27"></script>
-<script src="som.js?v=27"></script>
-<script src="ranking.js?v=27"></script>
-<script src="conta.js?v=27"></script>
-<script src="fases.js?v=27"></script>
-<script src="aventura.js?v=27"></script>
-<script src="temas.js?v=27"></script>
-<script src="pontos.js?v=27"></script>
-<script src="poderes.js?v=27"></script>
-<script src="roupas.js?v=27"></script>
-<script src="truques.js?v=27"></script>
-<script src="extras.js?v=27"></script>
-<script src="jetmodelos.js?v=27"></script>
-<script src="jetchefes.js?v=27"></script>
-<script src="jet.js?v=27"></script>
-<script src="mare.js?v=27"></script>
-<script src="jogo.js?v=27"></script>
-<script src="instalar.js?v=27"></script>
+<script src="config.js?v=28"></script>
+<script src="mascote-glb.js?v=28"></script>
+<script src="gestos.js?v=28"></script>
+<script src="mascote.js?v=28"></script>
+<script src="mundo.js?v=28"></script>
+<script src="cenarios.js?v=28"></script>
+<script src="chefes.js?v=28"></script>
+<script src="medida.js?v=28"></script>
+<script src="itens.js?v=28"></script>
+<script src="som.js?v=28"></script>
+<script src="ranking.js?v=28"></script>
+<script src="conta.js?v=28"></script>
+<script src="fases.js?v=28"></script>
+<script src="aventura.js?v=28"></script>
+<script src="temas.js?v=28"></script>
+<script src="pontos.js?v=28"></script>
+<script src="poderes.js?v=28"></script>
+<script src="roupas.js?v=28"></script>
+<script src="truques.js?v=28"></script>
+<script src="extras.js?v=28"></script>
+<script src="jetmodelos.js?v=28"></script>
+<script src="jetchefes.js?v=28"></script>
+<script src="jet.js?v=28"></script>
+<script src="kartpistas.js?v=28"></script>
+<script src="kart.js?v=28"></script>
+<script src="mare.js?v=28"></script>
+<script src="jogo.js?v=28"></script>
+<script src="instalar.js?v=28"></script>
 </body>
 </html>

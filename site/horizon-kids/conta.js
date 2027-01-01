@@ -12,7 +12,7 @@
     r.itens = [...new Set([...(principal.itens || []), ...(outro.itens || [])])];
     for (const k of ['recorde', 'moedas', 'metros', 'palavras']) r[k] = Math.max(principal[k] || 0, outro[k] || 0);
     const a = principal.mare, b = outro.mare; if (a && b) { const frente = m => m.farol * 1e9 + m.m + m.c * 10 + m.s * 100, f = frente(a) >= frente(b) ? a : b; r.mare = { ...f }; for (const k of ['dist', 'pontos', 'jogos']) r.mare[k] = Math.max(a[k] || 0, b[k] || 0); }
-    r.etapas = melhor(principal.etapas, outro.etapas); r.fases = melhor(principal.fases, outro.fases); { const a = principal.jet || {}, b = outro.jet || {}, f = { ...(b.f || {}) }; for (const k in a.f || {}) f[k] = f[k] ? { e: Math.max(f[k].e, a.f[k].e), p: Math.max(f[k].p, a.f[k].p) } : a.f[k]; if (principal.jet || outro.jet) r.jet = { ...b, ...a, f, ilha: Math.max(a.ilha || 0, b.ilha || 0) }; } return r;
+    r.etapas = melhor(principal.etapas, outro.etapas); r.fases = melhor(principal.fases, outro.fases); { const a = principal.jet || {}, b = outro.jet || {}, f = { ...(b.f || {}) }; for (const k in a.f || {}) f[k] = f[k] ? { e: Math.max(f[k].e, a.f[k].e), p: Math.max(f[k].p, a.f[k].p) } : a.f[k]; if (principal.jet || outro.jet) r.jet = { ...b, ...a, f, ilha: Math.max(a.ilha || 0, b.ilha || 0) }; } { const a = principal.kart || {}, b = outro.kart || {}, f = { ...(b.f || {}) }; for (const k in a.f || {}) f[k] = f[k] ? { e: Math.max(f[k].e, a.f[k].e), p: 0, t: Math.min(f[k].t || 1e9, a.f[k].t || 1e9) } : a.f[k]; if (principal.kart || outro.kart) r.kart = { ...b, ...a, f }; } return r;
   }
 
   HK.criaConta = ({ salvo, grava, mudou, ocupado }) => {

@@ -13,6 +13,7 @@
 
   function missil() { const g = new T.Group(), m = new Liso(); m.cil(.2, .2, .8, 14, AZ, 0, 0, 0, PI / 2); elipse(m, OU, 0, 0, -.48, .2, .2, .34); m.cil(.205, .205, .12, 14, BR, 0, 0, .1, PI / 2); m.cil(.13, .2, .16, 12, '#22336b', 0, 0, .46, PI / 2); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; m.add(new T.ConeGeometry(.16, .42, 4).scale(.2, 1, 1).translate(0, .25, 0).rotateZ(a), CO, 0, 0, .32); } for (const s of [-1, 1]) { m.esf(.07, BR, s * .1, .15, -.3, 8); m.esf(.036, '#14100e', s * .1, .17, -.36, 6); } g.add(liso(m)); return g; }
 
+  HK.missilModelo = missil;
   HK.criaExtras = ({ W, cena, salvo, salva, aviso, palavra, calmo }) => {
     const letras = [...palavra].map(l => { const o = new T.Mesh(new T.BoxGeometry(.52, .52, .52)); W.vesteLetra(o, l); o.castShadow = true; o.visible = false; o.frustumCulled = false; cena.add(o); return { o, v: 0 }; });
     const misseis = Array.from({ length: 4 }, () => { const o = missil(); o.visible = false; cena.add(o); return { o, v: 0 }; });
