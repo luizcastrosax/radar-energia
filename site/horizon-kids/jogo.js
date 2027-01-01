@@ -18,7 +18,7 @@
   const cv = $('cena'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
   R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 400), W = HK.criaMundo(cena);
-  let M, A, AV, MR, JT, vitrine = 'tenis', dpr = min(devicePixelRatio || 1, 2), larg = 1, alt = 1;
+  let M, A, AV, MR, JT, XT, vitrine = 'tenis', dpr = min(devicePixelRatio || 1, 2), larg = 1, alt = 1;
   function ajusta() { larg = innerWidth; alt = innerHeight; R.setPixelRatio(dpr); R.setSize(larg, alt, false); cam.aspect = larg / alt; cam.updateProjectionMatrix(); }
   addEventListener('resize', ajusta); ajusta();
 
@@ -102,6 +102,7 @@
   addEventListener('keydown', e => {
     if (E.modo === 'fase') { if (e.code === 'KeyP' || e.code === 'Escape') pausa(); else AV.tecla(e, true); return; }
     if (e.repeat) return;
+    if (/^(jogo|mare|jet)$/.test(E.modo) && (e.code === 'KeyH' || e.code === 'KeyM')) { e.preventDefault(); e.code === 'KeyH' ? XT.usaSuper() : E.modo !== 'jogo' && XT.usaMissil(); return; }
     if (E.modo === 'jet') { const f = TECLA_J[e.code]; if (f) { e.preventDefault(); f(); } else if (e.code === 'KeyP' || e.code === 'Escape') pausa(); return; }
     if (E.modo === 'mare') { const f = TECLA_M[e.code]; if (f) { e.preventDefault(); f(); } else if (e.code === 'KeyP' || e.code === 'Escape') pausa(); return; }
     if (E.modo === 'jogo') { if (TECLA[e.code]) { e.preventDefault(); TECLA[e.code](); } else if (e.code === 'KeyP' || e.code === 'Escape') pausa(); }
@@ -142,7 +143,7 @@
     i.fim = true; W.solta(i.x, 1, 0, '#ffffff', 14, 5);
     if (i.tipo === 'letra') {
       E.letras++; pintaLetras(); HK.som.letra();
-      if (E.letras === C.palavra.length) { E.letras = 0; E.completas++; salvo.palavras++; E.ganhas += C.premioPalavra; const v = E.vidas < C.vidasMax; if (v) E.vidas++; HK.som.festa(); for (const c of ['#0046dc', '#ffce34', '#ffffff', '#ff5a3c']) W.solta(E.x, 1.4, -1, c, 16, 7); aviso('HORIZONTAL!', `+${C.premioPalavra} moedas${v ? ' e +1 vida' : ''}`); setTimeout(pintaLetras, 1200); $('palavra').querySelectorAll('i').forEach(x => x.className = 'on'); }
+      if (E.letras === C.palavra.length) { E.letras = 0; E.completas++; salvo.palavras++; E.ganhas += C.premioPalavra; const v = E.vidas < C.vidasMax; if (v) E.vidas++; HK.som.festa(); for (const c of ['#0046dc', '#ffce34', '#ffffff', '#ff5a3c']) W.solta(E.x, 1.4, -1, c, 16, 7); aviso('HORIZONTAL!', `+${C.premioPalavra} moedas${v ? ' e +1 vida' : ''}`); XT.completou(); setTimeout(pintaLetras, 1200); $('palavra').querySelectorAll('i').forEach(x => x.className = 'on'); }
       for (const q of itens) if (q.tipo === 'letra' && !q.fim) W.vesteLetra(q.o, C.palavra[E.letras]);
     } else if (i.tipo === 'coco_ouro') { HK.som.poder(); if (E.chefe && !E.tiro) E.tiro = { t: 0, x: i.x, o: W.pega('coco_ouro') };
     } else if (i.tipo === 'pipa') {
@@ -164,6 +165,7 @@
   function bate(o) {
     for (const q of obs) if (q.s === o.s && !q.fixo && (q === o || o.barra)) arremessa(q);
     W.solta(E.x, 1, -.6, '#ffffff', 12, 5);
+    if (XT.firme()) { XT.segura(); if (!o.voa) arremessa(o); E.ganhas += 2; E.treme = .15; return; }
     if (E.coco > 0) { HK.som.desliza(); E.treme = .2; return; }
     HK.som.bate(); E.treme = .5; HK.vibra(60);
     if (E.escudo) { E.escudo = false; E.inv = 1.2; aviso('A camisa segurou!'); return; }
@@ -264,6 +266,7 @@
     const viraAlvo = jogando ? (E.chegou > .8 ? 0 : PI) : E.modo === 'loja' && vitrine === 'pescoco' ? vira : E.modo === 'loja' ? .55 + .5 * sin(t * .8) : .12 * sin(t * .7); vira += (viraAlvo - vira) * s;
     if (E.modo === 'loja' && vitrine === 'pescoco') vira = (vira + dt * .9 + PI) % (PI * 2) - PI;
     { const loja = E.modo === 'loja' && /^(cao|theo|pingo)$/.test(vitrine), i = loja ? HK.item(vendo) : !jogando && salvo.usa.cao && HK.item(salvo.usa.cao); if (jogando) { const q = salvo.usa.cao && HK.item(salvo.usa.cao); CAO.dist = E.dist; CAO.x = E.x; CAO.y = E.y; CAO.vel = E.vel; CAO.ar = E.y > .02; CAO.voo = E.voo; CAO.rola = E.desliza; CAO.parado = E.cai > 0 || E.chegou > .8; if (E.chegou && !CAO.fest) MR.festejaCao(); CAO.fest = E.chegou > 0; MR.acompanha(CAO, q ? q.cao : '', t, dt, obs); } else MR.palco(i ? i.cao : '', t, dt, loja, retrato, caido ? E.x : 0); M.sombraCao = loja; }
+    if (jogando) XT.passo(dt, { dist: E.dist, x: E.x, y: E.y, vel: E.vel, parado: E.chegou > 0 || E.cai > 0 || E.retorno > 0, alvos: m => obs.filter(o => { if (o.x === undefined) o.x = 0; return !o.voa && !o.passou && !o.fixo && o.s - E.dist > .8 && o.s - E.dist < m; }).sort((a, b) => a.s - b.s), estoura: o => { arremessa(o); E.ganhas += 2; HK.som.quebra(); }, moeda: (x, s) => moeda(s, x, .75), treme: n => E.treme = max(E.treme, n), chefe: E.chefe && !E.chefe.voa ? { x: E.chefe.x, longe: E.chefe.longe, fere: () => { if (t - (E.feriu || -9) > 2.5) { E.feriu = t; acertaChefe(); } } } : null, acabou: () => E.inv = max(E.inv, 1) });
     M.pivo.rotation.y = vira + corpo.vira; A.anima(t, jogando ? min(1, E.vel / 22) : .06);
     inclina += ((jogando ? (C.faixas[E.faixa] - E.x) * .16 : 0) - inclina) * s; deita += ((jogando && E.desliza > 0 ? 1.05 : 0) - deita) * (1 - exp(-dt * 18));
     M.grupo.position.set(E.x + corpo.x, E.y - deita * .53 + corpo.y, 0); M.grupo.rotation.set(0, -inclina * 1.4, -inclina + corpo.incl);
@@ -347,7 +350,7 @@
     for (const l of [obs, itens]) for (const o of l) if (abs(o.s - E.dist) < 14) o.o.visible = false; if (E.chefe) E.chefe.o.visible = false; if (E.tiro) E.tiro.o.visible = false; $('chefe').hidden = true; moedas = moedas.filter(m => abs(m.s - E.dist) > 9); for (const p of portais) if (abs(p.s - E.dist) < 14) p.o.visible = false;
     E.y = 0; E.vy = 0; E.giro = 0; E.desliza = 0; E.coco = 0; E.escudo = false; E.inv = 0; fimAula(); modo('fim'); $('aviso').classList.remove('vai');
   }
-  function inicio() { setTimeout(atualiza, 1500); if (JT) JT.limpa(); if (AV) AV.limpa(); if (MR) { if (MR.S && !MR.S.contado) MR.sai(); MR.limpa(); A.veste(salvo.usa); const q = MR.resumo(); if (q.dist && q.dist !== salvo.mareEnviado) registraMare(); $('i-mare').textContent = q.dist ? `Recorde: ${mil(q.dist)} m · ${q.texto}` : 'Escape da maré e acenda o farol da vila'; } E.etapa = CASA; zera(); E.modo = 'inicio'; $('abre-conta').hidden = !CT.pode; $('abre-conta').textContent = CT.nome || 'Entrar'; $('oficial').hidden = CT.pode; $('i-rec').textContent = salvo.recorde ? `Viagem: ${mil(salvo.recorde)} m, ${praiaEm(salvo.recorde).nome}` : ''; $('i-moe').textContent = salvo.moedas; HK.som.musica(false); modo('inicio'); }
+  function inicio() { setTimeout(atualiza, 1500); if (XT) XT.fim(); if (JT) JT.limpa(); if (AV) AV.limpa(); if (MR) { if (MR.S && !MR.S.contado) MR.sai(); MR.limpa(); A.veste(salvo.usa); const q = MR.resumo(); if (q.dist && q.dist !== salvo.mareEnviado) registraMare(); $('i-mare').textContent = q.dist ? `Recorde: ${mil(q.dist)} m · ${q.texto}` : 'Escape da maré e acenda o farol da vila'; } E.etapa = CASA; zera(); E.modo = 'inicio'; $('abre-conta').hidden = !CT.pode; $('abre-conta').textContent = CT.nome || 'Entrar'; $('oficial').hidden = CT.pode; $('i-rec').textContent = salvo.recorde ? `Viagem: ${mil(salvo.recorde)} m, ${praiaEm(salvo.recorde).nome}` : ''; $('i-moe').textContent = salvo.moedas; HK.som.musica(false); modo('inicio'); }
   // ---------- armário ----------
   let fotos, aba = 'tenis', vendo = 'classico', prova = {};
   const tem = id => salvo.itens.includes(id), kmTotal = () => salvo.metros / 1000, km = v => v.toFixed(v < 10 ? 1 : 0).replace('.', ',');
@@ -420,7 +423,7 @@
     $('r-aviso').textContent = aviso; $('r-aviso').hidden = !aviso;
   }
   function abreRanking() { if (E.modo !== 'conta') { telaDe = E.modo; abaRank = telaDe === 'fim' ? 'viagem' : 'mare'; } $('tabela').textContent = ''; modo('ranking'); $('r-nome').value = salvo.nome || ''; $('t-ranking').querySelector('output').textContent = ''; $('r-form').hidden = CT.pode; $('r-conta').hidden = !CT.pode || !!CT.nome; Promise.all([salvo.nome && salvo.enviado !== salvo.recorde ? registra() : 0, MR.resumo().dist !== (salvo.mareEnviado || 0) ? registraMare() : 0]).then(pintaRanking); clearInterval(aoVivo); aoVivo = setInterval(() => { if (E.modo !== 'ranking') return clearInterval(aoVivo); if (!document.hidden) pintaRanking(); }, 8000); }
-  $('jogar').onclick = () => { HK.som.abre(); etapas(); }; $('fecha-etapas').onclick = inicio; $('f-etapas').onclick = () => { inicio(); etapas(); }; $('pausar').onclick = pausa; $('continuar').onclick = volta; $('sair').onclick = () => { if (pausado === 'jogo') { mede('saiu', E.dist); guarda(); } inicio(); }; $('casa').onclick = $('n-casa').onclick = inicio; $('correr').onclick = $('n-denovo').onclick = correMare; $('m-pausa').onclick = pausa; $('n-loja').onclick = () => { inicio(); abreLoja(); }; $('abre-loja').onclick = $('f-loja').onclick = () => { zera(); abreLoja(); }; $('aventura').onclick = () => { HK.som.abre(); AV.mapa(); }; $('fecha-mapa').onclick = inicio; $('v-mapa').onclick = () => { inicio(); AV.mapa(); }; $('v-casa').onclick = inicio; $('k-pausa').onclick = pausa; $('k-poder').onpointerdown = e => { e.preventDefault(); JT.cmd.poder(); }; $('k-atira').onpointerdown = e => { e.preventDefault(); JT.cmd.atira(); }; $('w-casa').onclick = inicio; $('w-mapa').onclick = () => JT.fases(); $('fecha-ilhas').onclick = () => { inicio(); AV.mapa(); }; $('a-pausa').onclick = pausa;
+  $('jogar').onclick = () => { HK.som.abre(); etapas(); }; $('fecha-etapas').onclick = inicio; $('f-etapas').onclick = () => { inicio(); etapas(); }; $('pausar').onclick = pausa; $('continuar').onclick = volta; $('sair').onclick = () => { if (pausado === 'jogo') { mede('saiu', E.dist); guarda(); } inicio(); }; $('casa').onclick = $('n-casa').onclick = inicio; $('correr').onclick = $('n-denovo').onclick = correMare; $('m-pausa').onclick = pausa; $('n-loja').onclick = () => { inicio(); abreLoja(); }; $('abre-loja').onclick = $('f-loja').onclick = () => { zera(); abreLoja(); }; $('aventura').onclick = () => { HK.som.abre(); AV.mapa(); }; $('fecha-mapa').onclick = inicio; $('v-mapa').onclick = () => { inicio(); AV.mapa(); }; $('v-casa').onclick = inicio; $('k-pausa').onclick = pausa; $('x-super').onpointerdown = e => { e.preventDefault(); XT.usaSuper(); }; $('x-missil').onpointerdown = e => { e.preventDefault(); XT.usaMissil(); }; $('k-poder').onpointerdown = e => { e.preventDefault(); JT.cmd.poder(); }; $('k-atira').onpointerdown = e => { e.preventDefault(); JT.cmd.atira(); }; $('w-casa').onclick = inicio; $('w-mapa').onclick = () => JT.fases(); $('fecha-ilhas').onclick = () => { inicio(); AV.mapa(); }; $('a-pausa').onclick = pausa;
   // Versão nova no site: recarrega sozinho, só na tela inicial. Alguns navegadores reabrem a aba com a cópia antiga guardada.
   const MINHA = +((document.querySelector('script[src*="jogo.js?v="]') || { src: '' }).src.split('v=')[1] || 0); let olhou = 0;
   async function atualiza() {
@@ -443,7 +446,7 @@
   function quadro(agora) {
     requestAnimationFrame(quadro);
     const real = (agora - antes) / 1000; antes = agora; let dt = min(.06, max(0, real));
-    if (E.modo === 'pausa') return;
+    if (XT) XT.pinta(E.modo); if (E.modo === 'pausa') return;
     if (/^(jogo|mare|jet)$/.test(E.modo) && real < .3 && !HK.teste) { soma += real; if (++quadros === 90) { const m = soma / 90; if (m > .024 && dpr > 1) { dpr = max(1, dpr - .5); ajusta(); } else if (m > .03 && R.shadowMap.enabled && !HK.teste) { W.sol.castShadow = false; } soma = quadros = 0; } }
     if (AV.S && /^fase/.test(E.modo)) { const q = salvo.usa.cao && HK.item(salvo.usa.cao); let r = dt; while (r > 0 && E.modo === 'fase') { const p = min(r, 1 / 90); AV.passo(p); r -= p; } if (E.modo !== 'fase') AV.S.t += dt; MR.segue(AV.S, q ? q.cao : '', AV.S.t, dt); AV.desenha(dt, larg, alt); return; }
     if (JT.S && /^jet/.test(E.modo)) { let r = dt; while (r > 0 && E.modo === 'jet') { const p = min(r, 1 / 90); JT.passo(p); r -= p; } if (E.modo === 'jet') JT.hud(); JT.desenha(dt, larg, alt); return; }
@@ -453,8 +456,8 @@
   }
   const fontes = document.fonts ? Promise.race([document.fonts.load("60px 'Lilita One'"), new Promise(r => setTimeout(r, 2500))]).catch(() => 0) : 0;
   Promise.all([HK.criaMascote(), fontes]).then(([m]) => {
-    M = m; cena.add(M.grupo); pipa = W.faz.pipa(); M.grupo.add(pipa); A = HK.criaArmario(M); A.veste(salvo.usa); grava(); HK.ranking.abre(); AV = HK.criaAventura({ cena, cam, W, M, salvo, salva, modo, aviso, calmo, liberaRaros, armario: () => A, jet: () => JT.fases(), render: () => R.render(cena, cam) }); JT = HK.criaJet({ cena, cam, W, M, salvo, salva, modo, aviso, toque, casa: () => { inicio(); MR.palco(''); }, calmo: () => calmo, liberaRaros, vibra: n => HK.vibra(n), armario: () => A, limpaTela: () => $('aviso').classList.remove('vai'), carona: (...a) => { const q = salvo.usa.cao && HK.item(salvo.usa.cao); MR.carona(q ? q.cao : '', ...a); }, render: () => R.render(cena, cam) }); MR = HK.criaMare({ cena, cam, W, M, salvo, salva, modo, aviso, liberaRaros, registra: () => registraMare(), toque, praia: CASA, calmo: () => calmo, modoAtual: () => fimMare() ? 'mare-fim' : E.modo, armario: () => A, limpaTela: () => $('aviso').classList.remove('vai'), render: () => R.render(cena, cam) }); zera(); inicio(); atualiza(); { let i = 0; const l = ['dunas', 'vila', 'mangue', 'falesia', 'coqueiral', 'piscina'], prox = () => { if (E.modo === 'jogo' || E.modo === 'fase' || E.modo === 'mare') return setTimeout(prox, 1500); W.prepara(l[i++]); if (i < l.length) setTimeout(prox, 350); }; setTimeout(prox, 900); } $('carrega').remove(); HK.mede(salvo.id, 'abriu'); CT.abre().then(pendente); addEventListener('online', pendente);
-    HK.jogo = { E, AV, MR, JT, cmd, pausa, volta, comeca, passo, desenha, salvo, ver: () => ({ obs, itens, moedas }) };
+    M = m; cena.add(M.grupo); pipa = W.faz.pipa(); M.grupo.add(pipa); A = HK.criaArmario(M); A.veste(salvo.usa); grava(); HK.ranking.abre(); AV = HK.criaAventura({ cena, cam, W, M, salvo, salva, modo, aviso, calmo, liberaRaros, armario: () => A, jet: () => JT.fases(), render: () => R.render(cena, cam) }); XT = HK.criaExtras({ W, cena, salvo, salva, aviso, palavra: C.palavra, calmo: () => calmo }); JT = HK.criaJet({ extras: () => XT, cena, cam, W, M, salvo, salva, modo, aviso, toque, casa: () => { inicio(); MR.palco(''); }, calmo: () => calmo, liberaRaros, vibra: n => HK.vibra(n), armario: () => A, limpaTela: () => $('aviso').classList.remove('vai'), carona: (...a) => { const q = salvo.usa.cao && HK.item(salvo.usa.cao); MR.carona(q ? q.cao : '', ...a); }, render: () => R.render(cena, cam) }); MR = HK.criaMare({ extras: () => XT, cena, cam, W, M, salvo, salva, modo, aviso, liberaRaros, registra: () => registraMare(), toque, praia: CASA, calmo: () => calmo, modoAtual: () => fimMare() ? 'mare-fim' : E.modo, armario: () => A, limpaTela: () => $('aviso').classList.remove('vai'), render: () => R.render(cena, cam) }); zera(); inicio(); atualiza(); { let i = 0; const l = ['dunas', 'vila', 'mangue', 'falesia', 'coqueiral', 'piscina'], prox = () => { if (E.modo === 'jogo' || E.modo === 'fase' || E.modo === 'mare') return setTimeout(prox, 1500); W.prepara(l[i++]); if (i < l.length) setTimeout(prox, 350); }; setTimeout(prox, 900); } $('carrega').remove(); HK.mede(salvo.id, 'abriu'); CT.abre().then(pendente); addEventListener('online', pendente);
+    HK.jogo = { E, AV, MR, JT, XT, cmd, pausa, volta, comeca, passo, desenha, salvo, ver: () => ({ obs, itens, moedas }) };
     requestAnimationFrame(t => { antes = t; quadro(t); });
   }).catch(e => { console.error(e); $('carrega').textContent = 'Não foi possível abrir o jogo neste navegador.'; });
 }
